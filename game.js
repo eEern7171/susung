@@ -141,7 +141,13 @@
     }
 
     const pick = (name) => ['L', 'R'].map((side) => joints[name + side]);
-    wearUniform(THREE, index === 0 ? 'shirt' : 'polo', {
+    // 옷 밖으로 튀어나오지 않게 옷 속의 몸을 조금 줄인다.
+    spine.children[0].scale.set(0.9, 0.98, 0.95);
+    for (const arm of pick('arm')) {
+      arm.children[0].scale.set(0.82, 0.84, 0.82);
+      arm.children[0].position.y = -0.07;
+    }
+    const outfit = wearUniform(THREE, index === 0 ? 'shirt' : 'polo', {
       spine, arms: pick('arm'), legs: pick('leg'), shins: pick('shin'), feet: [feet.L, feet.R], torso: TORSO, leg: LEG, footShape: SHAPES.foot,
     });
 
@@ -186,6 +192,7 @@
       });
       hips.position.y = Math.max(...heights) + SOLE;
       spine.scale.setScalar(1 + (man.breathing ? Math.sin(time * 2.6 + index) * 0.008 : 0));
+      outfit.update(time);
       const p = geometry.attributes.position;
       seeds.forEach(([angle, radius, offset], i) => {
         const life = (time * 0.7 + offset) % 1;
@@ -524,6 +531,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '교복에 주름이 지고, 움직이면 옷자락이 흔들려요.',
       '교복을 일자 핏으로 평평하게 바꾸고, 홍염은 하얀 양말, 청뢰는 검은 양말을 신었어요.',
       '교복 허리는 넉넉하게, 소매와 가슴은 날씬하게 바꿨어요.',
       '홍염과 청뢰가 교복과 슬리퍼를 입었어요.',

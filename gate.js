@@ -1,5 +1,5 @@
 'use strict';
-// 비밀번호 창. banner.bin은 비밀번호로 암호화한 배너 영상이라, 비밀번호가 없으면 파일을 받아도 열 수 없다.
+// 비밀번호 창. banner.bin(배너 영상)과 face.bin(캐릭터 선택 사진)은 같은 비밀번호로 암호화해서, 비밀번호가 없으면 파일을 받아도 열 수 없다.
 // 파일 모양: 'SSB1' + 소금 16바이트 + iv 12바이트 + 암호문(AES-GCM). 열쇠는 PBKDF2로 만든다.
 const Gate = (() => {
   const $ = (id) => document.getElementById(id);
@@ -12,33 +12,42 @@ const Gate = (() => {
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(clean(password)), 'PBKDF2', false, ['deriveBits']);
     return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ROUNDS }, base, 256));
   }
-  // 열리면 영상 주소, 비밀번호가 틀리면 null
+  // 열리면 내용, 비밀번호가 틀리면 null
   async function unlock(file, raw) {
     try {
       const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
-      const film = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: file.subarray(20, 32) }, key, file.subarray(32));
-      return URL.createObjectURL(new Blob([film], { type: 'video/mp4' }));
+      return await crypto.subtle.decrypt({ name: 'AES-GCM', iv: file.subarray(20, 32) }, key, file.subarray(32));
     } catch { return null; }
   }
-  async function load() {
+  async function load(name) {
     if (!location.protocol.startsWith('http') || !globalThis.crypto?.subtle) return null;
     try {
-      const r = await fetch('banner.bin', { cache: 'no-cache', signal: AbortSignal.timeout(20000) });
+      const r = await fetch(name, { cache: 'no-cache', signal: AbortSignal.timeout(20000) });
       if (!r.ok) return null;
       const file = new Uint8Array(await r.arrayBuffer());
       return new TextDecoder().decode(file.subarray(0, 4)) === 'SSB1' ? file : null;
     } catch { return null; }
   }
 
+  const address = (content, type) => URL.createObjectURL(new Blob([content], { type }));
+  // 사진은 영상과 같은 소금을 써서 같은 열쇠로 열린다. 사진 파일이 없으면 null
+  async function openFace(raw) {
+    const file = await load('face.bin');
+    const face = file && await unlock(file, raw);
+    return face && address(face, 'image/jpeg');
+  }
+  const opened = (film, raw) => ({ film: address(film, 'video/mp4'), face: openFace(raw) });
+
   async function open() {
-    const file = await load();
+    const file = await load('banner.bin');
     if (!file) return null; // 잠긴 영상이 없으면 캐릭터 배너로 그냥 시작한다
     const salt = file.subarray(4, 20), id = toText(salt);
     try {
       // 이 기기에서 한 번 열었으면 다시 묻지 않는다. 비밀번호를 바꾸면 소금이 달라져서 다시 묻는다.
       const saved = JSON.parse(localStorage.getItem('gate'));
-      const film = saved && saved.id === id && await unlock(file, toBytes(saved.key));
-      if (film) return film;
+      const raw = saved && saved.id === id && toBytes(saved.key);
+      const film = raw && await unlock(file, raw);
+      if (film) return opened(film, raw);
     } catch { /* 저장이 막힌 브라우저 */ }
 
     $('home').inert = true;
@@ -62,7 +71,7 @@ const Gate = (() => {
         $('gateInput').value = '';
         $('gate').hidden = true;
         $('home').inert = false;
-        resolve(film);
+        resolve(opened(film, raw));
       };
     });
   }

@@ -878,6 +878,7 @@
     resize();
     $('home').hidden = true;
     $('sheet').hidden = $('picker').hidden = $('modes').hidden = true;
+    closeSelect();
     $('stage').inert = $('panel').inert = false;
   }
 
@@ -917,6 +918,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '1대1 전투를 누르면 캐릭터 선택 화면이 나와요. 30초 안에 고르면 돼요.',
       '발밑의 색깔 원과 빛이 없어지고, 내 캐릭터 발밑에만 흰 원이 보여요.',
       '회복할 때 양형우는 쫀드기를 먹고, 청뢰는 한쪽 무릎을 꿇어요. 체력은 모두 200이 되었어요.',
       '방어가 없어지고 초록색 회복이 생겼어요. 한 판에 3번, 체력을 25 채워요.',
@@ -1009,6 +1011,70 @@
     $('closePicker').onclick = closePicker;
   }
 
+  // ── 1대1 전투 전의 캐릭터 선택 화면 ─────────────────────────
+  const SELECT_SECONDS = 30, ROSTER = 18; // 고를 시간, 칸 수
+  const RANDOM = -1;
+  const faces = ['face-0.jpg', 'face-1.jpg'];
+  let choice = 0, selectTimer = 0;
+  function choose(index) {
+    choice = index;
+    const fighter = FIGHTERS[index];
+    [...$('roster').querySelectorAll('button')].forEach((tile, i) => tile.setAttribute('aria-pressed', i - 1 === index));
+    $('chosenFace').hidden = !fighter;
+    if (fighter) $('chosenFace').src = faces[index];
+    $('chosenName').textContent = fighter ? fighter.name : '무작위';
+    $('chosenSkills').replaceChildren(...Object.values(fighter ? fighter.skills : {}).map((skill) => {
+      const line = make('li', '', skill.name);
+      line.append(make('small', '', skill.desc));
+      return line;
+    }));
+  }
+  function openSelect() {
+    const tile = (name, face, onclick) => {
+      const button = make('button', 'tile'), frame = make('span', 'frame', face ? '' : '?');
+      button.type = 'button';
+      if (face) frame.append(Object.assign(make('img'), { src: face, alt: '' }));
+      button.append(frame, make('span', '', name));
+      button.onclick = onclick;
+      return button;
+    };
+    const tiles = [tile('무작위', null, () => choose(RANDOM)), ...FIGHTERS.map((f, i) => tile(f.name, faces[i], () => choose(i)))];
+    while (tiles.length < ROSTER) { // 나중에 새 캐릭터가 들어올 빈칸
+      const empty = make('div', 'tile');
+      empty.append(make('span', 'frame'));
+      tiles.push(empty);
+    }
+    $('roster').replaceChildren(...tiles);
+    choose(picked);
+    $('select').hidden = false;
+    $('roster').children[choice + 1].focus({ preventScroll: true });
+    const end = performance.now() + SELECT_SECONDS * 1000;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+      $('selectTime').textContent = left;
+      if (left === 0) finishSelect(); // 시간이 다 되면 지금 고른 캐릭터로 시작한다
+    };
+    clearInterval(selectTimer);
+    selectTimer = setInterval(tick, 250);
+    tick();
+  }
+  function closeSelect() {
+    clearInterval(selectTimer);
+    $('select').hidden = true;
+  }
+  function finishSelect() {
+    closeSelect();
+    pickFighter(choice === RANDOM ? Math.floor(Math.random() * FIGHTERS.length) : choice);
+    goOnline();
+  }
+  // 비밀번호로 연 사진으로 얼굴을 바꾼다.
+  function setFace(index, url) {
+    faces[index] = url;
+    if ($('select').hidden) return;
+    $('roster').children[index + 1].querySelector('img').src = url;
+    if (choice === index) $('chosenFace').src = url;
+  }
+
   let modesTimer = 0;
   function openModes() {
     clearTimeout(modesTimer);
@@ -1027,7 +1093,9 @@
     setUpPicker();
     $('play').onclick = openModes;
     $('closeModes').onclick = closeModes;
-    $('modeDuel').onclick = () => goOnline();
+    $('modeDuel').onclick = openSelect;
+    $('selectReady').onclick = finishSelect;
+    $('closeSelect').onclick = () => { closeSelect(); $('modeDuel').focus({ preventScroll: true }); };
     $('modeLocal').onclick = () => startOffline('local');
     $('modeAi').onclick = () => startOffline('ai');
     $('modePractice').onclick = () => startOffline('practice');
@@ -1051,6 +1119,7 @@
       if (event.key !== 'Escape') return;
       if (!$('picker').hidden) closePicker();
       else if (!$('sheet').hidden) closeSheet();
+      else if (!$('select').hidden) $('closeSelect').click();
       else if (!$('modes').hidden) closeModes();
       else if (homeOpen) closeNotice();
     });
@@ -1308,6 +1377,10 @@
   openHome();
   // 비밀번호로 연 배너 영상이 있으면 그것을 쓴다. 초대 링크도 비밀번호를 연 다음에 들어간다.
   const unlocked = await Gate.ready;
-  if (unlocked) { film.src = unlocked; banner = PHOTO_BANNER; }
+  if (unlocked) {
+    film.src = unlocked.film;
+    banner = PHOTO_BANNER;
+    unlocked.face.then((url) => { if (url) setFace(0, url); });
+  }
   if (roomFromLink()) goOnline(roomFromLink(), true);
 })();

@@ -23,7 +23,7 @@ const Gate = (() => {
   async function load() {
     if (!location.protocol.startsWith('http') || !globalThis.crypto?.subtle) return null;
     try {
-      const r = await fetch('banner.bin', { signal: AbortSignal.timeout(20000) });
+      const r = await fetch('banner.bin', { cache: 'no-cache', signal: AbortSignal.timeout(20000) });
       if (!r.ok) return null;
       const file = new Uint8Array(await r.arrayBuffer());
       return new TextDecoder().decode(file.subarray(0, 4)) === 'SSB1' ? file : null;

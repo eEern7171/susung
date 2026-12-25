@@ -136,7 +136,8 @@
     const spine = joint(hips, 0, 0);
     part('torso', spine);
     part('neck', spine, 0, 0.775 * TORSO + 0.035);
-    part('head', spine, 0, 0.775 * TORSO + 0.365);
+    const head = part('head', spine, 0, 0.775 * TORSO + 0.365);
+    if (index === 0) head.add(buildHair(THREE, 0.3)); // 홍염만 머리카락이 있다
 
     const joints = { spine };
     const feet = {};
@@ -655,6 +656,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '홍염에게 검은 머리카락이 생겼어요.',
       '캐릭터 선택이나 게임 방법을 다시 누르면 창이 닫혀요.',
       '1대1 전투는 빨간색, AI와 대전은 파란색으로 바꿨어요.',
       '모드 화면에서 1대1 전투와 AI와 대전의 자리를 바꿨어요.',

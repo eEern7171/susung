@@ -101,10 +101,10 @@ body { position: relative; }
 .mode::before { content: ''; position: absolute; inset: .7cqh; background: linear-gradient(#0c132a33 35%, #070a14e6); }
 .mode span { color: inherit; position: relative; display: grid; justify-items: center; font: 400 min(6cqh, 3.6cqw)/1.05 "Song Myung", serif; text-shadow: 0 .3cqh .3cqh #000, 0 0 1cqh #000; }
 .mode b { color: inherit; font-size: 1.35em; font-weight: 400; }
-#home .mode.duel { left: 71%; top: 15%; width: 25%; height: 77%; border-width: 4px; background-image: url(mode-duel.jpg); background-position: 0 50%; }
+#home .mode.duel { left: 71%; top: 15%; width: 25%; height: 77%; border-width: 4px; border-color: #e0484e; color: #ff9a94; background-image: url(mode-duel-red.jpg); background-position: 0 50%; }
 #home .mode.local { left: 32.5%; top: 15%; width: 35%; height: 42.5%; background-image: url(mode-local.jpg); }
 #home .mode.practice { left: 32.5%; top: 63.5%; width: 35%; height: 28.5%; background-image: url(mode-practice.jpg); }
-#home .mode.ai { left: 4%; top: 15%; width: 25%; height: 77%; border-color: #e0484e; color: #ff9a94; background-image: url(mode-ai.jpg); background-position: 100% 50%; }
+#home .mode.ai { left: 4%; top: 15%; width: 25%; height: 77%; background-image: url(mode-ai-blue.jpg); background-position: 100% 50%; }
 #home .mode:not(:disabled) { transition: transform .15s, filter .15s; }
 #home .mode:not(:disabled):hover { transform: scale(1.02); filter: brightness(1.15); }
 

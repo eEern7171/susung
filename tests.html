@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>규칙 테스트</title>
+<pre id="out"></pre>
+<script src="rules.js"></script>
+<script>
+const lines = [];
+const check = (name, ok) => lines.push((ok ? '통과  ' : '실패  ') + name);
+const R = Rules;
+// 원하는 플레이어가 선공인 전투를 만든다.
+const battle = (first, seed = 0) => {
+  let s;
+  do s = R.createBattle(seed++); while (s.current !== first);
+  return s;
+};
+const last = (x) => x.events[x.events.length - 1];
+
+{
+  const s = battle(0), before = JSON.stringify(s);
+  const x = R.takeTurn(s, 'punch');
+  check('원래 상태를 바꾸지 않는다', JSON.stringify(s) === before);
+  check('같은 상태와 행동은 같은 결과', JSON.stringify(x) === JSON.stringify(R.takeTurn(s, 'punch')));
+  check('한 턴에 한 명만 행동하고 차례가 넘어간다',
+    x.events.length === 2 && x.events[0].player === 0 && x.state.current === 1 && x.state.turn === 2 && x.state.players[0].hp === 120);
+  check('상대 차례에는 행동할 수 없다', R.canUse(s, 0, 'punch') && !R.canUse(s, 1, 'punch') && !R.canUse(x.state, 0, 'punch'));
+  check('다시 내 차례로 돌아온다', R.takeTurn(x.state, 'charge').state.current === 0);
+}
+{
+  const s = battle(0);
+  let threw = false;
+  try { R.takeTurn(s, 'blast'); } catch { threw = true; }
+  check('주력이 부족한 기술은 거부', threw);
+  check('없는 기술은 거부', !R.canUse(s, 0, 'toString') && !R.canUse(s, 0, 'thunder'));
+}
+{
+  const g = R.takeTurn(battle(1), 'guard').state;
+  const x = R.takeTurn(g, 'punch');
+  check('방어하면 다음 피해가 줄어든다', g.players[1].guard && x.events[0].guarded && x.events[0].damage <= 5);
+  check('내 차례가 오면 방어가 풀린다', !x.state.players[1].guard);
+  const y = R.takeTurn(R.takeTurn(battle(0), 'guard').state, 'spear');
+  check('번개창은 방어를 무시한다', !y.events[0].guarded && y.events[0].damage >= 20);
+}
+{
+  const s = battle(0);
+  s.players[1].hp = 5; s.players[1].burn = 1;
+  const x = R.takeTurn(s, 'charge');
+  check('화상으로 쓰러지면 바로 끝난다', x.state.winner === 0 && last(x).type === 'end');
+}
+{
+  const N = 6000, wins = [0, 0];
+  let first = 0, draws = 0, turns = 0, valid = true;
+  for (let i = 0; i < N; i++) {
+    let s = R.createBattle(i * 7919);
+    const starter = s.current;
+    while (s.winner === null) {
+      s = R.takeTurn(s, R.chooseAi(s, s.current)).state;
+      valid = valid && s.players.every((p) => p.hp >= 0 && p.energy >= 0 && p.energy <= 10);
+    }
+    if (s.winner === 'draw') draws++;
+    else { wins[s.winner]++; if (s.winner === starter) first++; }
+    turns += s.turn;
+  }
+  check('자동 대전 6000판이 정상 종료', valid);
+  const pct = (n) => (n / N * 100).toFixed(1) + '%';
+  lines.push('', `승률: 홍염 ${pct(wins[0])} / 청뢰 ${pct(wins[1])} / 무승부 ${pct(draws)}`,
+    `먼저 시작한 쪽 승률: ${pct(first)}`, `평균 ${(turns / N).toFixed(1)}턴`);
+}
+document.getElementById('out').textContent = lines.join('\n');
+</script>
+</html>

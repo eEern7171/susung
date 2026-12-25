@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>수성대전</title>
+<meta name="theme-color" content="#14161f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dokdo&family=Song+Myung&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="home">
+  <div class="fog-edge"></div>
+  <div class="fog">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#8d97b8"/><stop offset=".45" stop-color="#cdd8f6"/><stop offset="1" stop-color="#8e98b6"/>
+        </linearGradient>
+        <radialGradient id="moon"><stop offset="0" stop-color="#eef3ff"/><stop offset="1" stop-color="#dfe8ff" stop-opacity="0"/></radialGradient>
+        <filter id="far" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter>
+        <filter id="near" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.5"/></filter>
+      </defs>
+      <rect width="1600" height="900" fill="url(#sky)"/>
+      <circle cx="800" cy="430" r="430" fill="url(#moon)"/>
+      <!-- 먼 산과 성루 -->
+      <g fill="#a3aecb" filter="url(#far)">
+        <path d="M0 560 L190 400 L340 510 L520 380 L700 540 L980 420 L1200 520 L1400 360 L1600 480 V900 H0Z"/>
+        <path d="M1130 470 q90 -14 120 -70 h130 q30 56 120 70 l-40 16 v70 h-290 v-70Z"/>
+        <path d="M1070 610 q110 -16 140 -80 h210 q30 64 140 80 l-50 18 v160 h-390 v-160Z"/>
+      </g>
+      <!-- 가까운 성벽 -->
+      <g fill="#7d88a8" filter="url(#near)" transform="translate(-40 0) scale(1.1 1)">
+        <path d="M0 700 h60 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h40 V900 H0Z"/>
+      </g>
+      <!-- 성벽 위에서 마주 선 두 사람 -->
+      <g transform="translate(145 125) scale(.82)" stroke="#3b4260" fill="none" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+        <g id="fighter">
+          <circle cx="650" cy="462" r="35" fill="#3b4260" stroke="none"/>
+          <path d="M650 500 L646 572" stroke-width="28"/>
+          <path d="M638 516 L612 556 L632 592 M662 516 L700 542 L738 528 M640 580 L608 634 L596 694 M654 580 L690 630 L694 694"/>
+        </g>
+        <use href="#fighter" transform="translate(1610 0) scale(-1 1)"/>
+      </g>
+    </svg>
+    <div class="snow" id="snow"></div>
+  </div>
+
+  <h1 class="logo"><span class="logo-name">수성대전</span><span class="logo-sub">한 턴씩, 끝까지</span></h1>
+
+  <nav class="home-menu">
+    <button type="button" class="play" id="playAi" disabled>PLAY</button>
+    <button type="button" id="playOnline" disabled>방 만들기</button>
+    <button type="button" id="playLocal" disabled>한 기기에서 둘이</button>
+    <button type="button" id="openHelp">게임 방법</button>
+  </nav>
+
+  <form class="join" id="joinForm">
+    <label for="joinLink">방 번호로 들어가기</label>
+    <div>
+      <input id="joinLink" autocomplete="off" inputmode="numeric" placeholder="6자리 숫자">
+      <button id="joinButton" disabled>입장</button>
+    </div>
+  </form>
+
+  <div class="home-side">
+    <button type="button" class="arrow" id="lowMode" aria-pressed="false"><i></i><span>저사양 그래픽<small id="lowState">꺼짐</small></span></button>
+    <button type="button" class="arrow" id="openLog"><i></i><span>업데이트 로그</span></button>
+  </div>
+  <p id="homeNotice" role="status">불러오는 중…</p>
+
+  <section class="sheet" id="sheet" role="dialog" aria-labelledby="sheetTitle" hidden>
+    <h2 id="sheetTitle"></h2>
+    <ul id="sheetList"></ul>
+    <button type="button" id="closeSheet">닫기</button>
+  </section>
+</div>
+<main id="stage">
+  <canvas id="scene" aria-label="3D 전투 화면"></canvas>
+  <div id="hud">
+    <section class="status" id="status0"></section>
+    <div id="center"><div id="turn"></div><button type="button" id="goHome">홈</button></div>
+    <section class="status" id="status1"></section>
+  </div>
+  <div id="room" hidden>방 번호<strong id="roomCode"></strong></div>
+  <div id="popups"></div>
+</main>
+<footer id="panel">
+  <p id="message" aria-live="polite">불러오는 중…</p>
+  <div id="buttons"></div>
+</footer>
+<script src="rules.js"></script>
+<script src="online.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

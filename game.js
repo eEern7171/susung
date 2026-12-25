@@ -1,0 +1,781 @@
+// 화면 담당: 3D, 애니메이션, 버튼. 승패나 피해량은 rules.js가 결정한다.
+(async function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const { CONFIG, FIGHTERS } = Rules;
+
+  let THREE, renderer;
+  try {
+    THREE = await import('three');
+    renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: true });
+  } catch (error) {
+    console.error(error);
+    $('homeNotice').textContent = THREE
+      ? '이 브라우저에서 3D(WebGL)를 켤 수 없어요. 최신 크롬이나 엣지로 열어 주세요.'
+      : '3D 라이브러리를 받지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.';
+    return;
+  }
+
+  // ── 무대 ───────────────────────────────────────────────
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x252b40);
+  scene.fog = new THREE.Fog(0x252b40, 14, 32);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+  renderer.shadowMap.enabled = true;
+  let homeOpen = true, lowMode = false;
+
+  scene.add(new THREE.HemisphereLight(0xdde6ff, 0x4a4358, 2));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.5);
+  sun.position.set(0.5, 7, 8);
+  sun.castShadow = true;
+  scene.add(sun);
+
+  const mesh = (geometry, material, parent, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(geometry, material);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  };
+  const ground = mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({ color: 0x353c55 }), scene, 0, -0.3, 0);
+  ground.rotation.x = -Math.PI / 2;
+  const arena = mesh(new THREE.CylinderGeometry(4.6, 4.9, 0.3, 48), new THREE.MeshStandardMaterial({ color: 0x737c9c }), scene, 0, -0.15, 0);
+  arena.receiveShadow = true;
+  const ring = mesh(new THREE.TorusGeometry(4.3, 0.035, 8, 80), new THREE.MeshBasicMaterial({ color: 0xe5e9ff }), scene, 0, 0.01, 0);
+  ring.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI * 2 + 0.2;
+    const height = 1.5 + (i % 4) * 0.9;
+    mesh(new THREE.BoxGeometry(0.9, height, 0.9), new THREE.MeshStandardMaterial({ color: 0x434b69 }),
+      scene, Math.cos(angle) * 11, height / 2 - 0.3, Math.sin(angle) * 11);
+  }
+
+  // ── 졸라맨: 관절마다 그룹을 두고 회전시킨다 ────────────────
+  // turn은 몸을 카메라 쪽으로 살짝 트는 각도다. 공격할 때는 0이라 상대를 똑바로 본다.
+  const POSES = {
+    idle: { turn: 0.55, spine: 0.06, armL: -0.45, foreL: -0.75, armR: 0.15, foreR: -0.75, legL: -0.5, shinL: 0.55, legR: 0.35, shinR: 0.2 },
+    windup: { turn: 0.3, spine: -0.1, armL: -1.2, foreL: -0.8, armR: 0.8, foreR: -1.9, legL: -0.5, shinL: 0.6, legR: 0.5, shinR: 0.4 },
+    punch: { turn: 0, spine: 0.35, armL: 0.5, foreL: -1.5, armR: -1.8, foreR: 0, legL: -0.8, shinL: 0.7, legR: 0.7, shinR: 0.1 },
+    cast: { turn: 0, spine: 0.2, armL: -1.7, foreL: 0, armR: -1.7, foreR: 0, legL: -0.5, shinL: 0.5, legR: 0.5, shinR: 0.1 },
+    raise: { turn: 0.4, spine: -0.15, armL: -2.9, foreL: -0.2, armR: -2.9, foreR: -0.2, legL: -0.2, shinL: 0.2, legR: 0.2, shinR: 0.2 },
+    guard: { turn: 0.2, spine: 0.25, armL: -1.5, foreL: -1.5, armR: -1.4, foreR: -1.6, legL: -0.6, shinL: 0.9, legR: 0.3, shinR: 0.7 },
+    hit: { turn: 0.2, spine: -0.5, armL: -0.9, foreL: -0.3, armR: -1.1, foreR: -0.3, legL: -0.6, shinL: 0.3, legR: 0.1, shinR: 0.5 },
+    limp: { turn: 0, spine: 0, armL: -0.3, foreL: -0.2, armR: 0.3, foreR: -0.2, legL: -0.1, shinL: 0.2, legR: 0.1, shinR: 0.1 },
+    win: { turn: 0.9, spine: -0.05, armL: -0.2, foreL: -0.3, armR: -3, foreR: 0, legL: -0.1, shinL: 0.1, legR: 0.15, shinR: 0 },
+  };
+  const TORSO = 0.8;  // 몸통 길이 비율 (1이 원래 길이)
+  const LEG = 0.6;    // 허벅지와 종아리 각각의 길이
+  const SHOULDER = 0.305; // 몸 중심에서 어깨까지의 거리
+  const SPREAD = 0.13, SOLE = 0.05;
+
+  const smooth = (points, detail) => new THREE.LatheGeometry(
+    new THREE.SplineCurve(points.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(detail)
+      .map((p) => p.setX(Math.max(0, p.x))), 36);
+  // 위쪽 관절(0)에서 아래로 뻗는, 끝이 둥근 마디
+  const segment = (length, top, bottom) => {
+    const points = [];
+    for (let i = 0; i <= 8; i++) {
+      const a = (i / 8) * Math.PI / 2;
+      points.push(new THREE.Vector2(Math.sin(a) * bottom, -length + bottom * 0.45 * (1 - Math.cos(a))));
+    }
+    for (let i = 8; i >= 0; i--) {
+      const a = (i / 8) * Math.PI / 2;
+      points.push(new THREE.Vector2(Math.sin(a) * top, top * 0.6 * Math.cos(a)));
+    }
+    return new THREE.LatheGeometry(points, 24);
+  };
+  const SHAPES = {
+    torso: smooth([[0, -0.13], [0.08, -0.115], [0.145, -0.04], [0.165, 0.06], [0.155, 0.2], [0.172, 0.36],
+      [0.232, 0.53], [0.258, 0.64], [0.225, 0.72], [0.12, 0.765], [0, 0.775]], 48).scale(1, TORSO, 0.74),
+    neck: new THREE.CylinderGeometry(0.062, 0.066, 0.14, 24),
+    head: new THREE.SphereGeometry(0.3, 40, 28),
+    upperArm: segment(0.41, 0.085, 0.066),
+    foreArm: segment(0.37, 0.066, 0.056),
+    hand: new THREE.SphereGeometry(0.1, 24, 18),
+    thigh: segment(LEG, 0.105, 0.08),
+    shin: segment(LEG - 0.02, 0.08, 0.062),
+    foot: new THREE.SphereGeometry(1, 28, 20),
+  };
+  {
+    // 바닥이 평평한 발
+    const p = SHAPES.foot.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, Math.max(p.getY(i), -0.5));
+    SHAPES.foot.scale(0.092, SOLE * 2, 0.165);
+    SHAPES.foot.computeVertexNormals();
+  }
+
+  function createStickman(index) {
+    const color = FIGHTERS[index].color;
+    const skin = new THREE.MeshStandardMaterial({ color: 0xe0a076, roughness: 0.55 });
+    const root = new THREE.Group();
+    const homeX = index === 0 ? -2.2 : 2.2;
+    const facing = index === 0 ? 1 : -1;
+    root.position.x = homeX;
+    root.rotation.order = 'YXZ';
+    scene.add(root);
+
+    const joint = (parent, x, y) => {
+      const g = new THREE.Group();
+      g.position.set(x, y, 0);
+      parent.add(g);
+      return g;
+    };
+    const part = (shape, parent, x = 0, y = 0, z = 0) => {
+      const m = mesh(SHAPES[shape], skin, parent, x, y, z);
+      m.castShadow = m.receiveShadow = true;
+      return m;
+    };
+    const hips = joint(root, 0, 1.02);
+    const spine = joint(hips, 0, 0);
+    part('torso', spine);
+    part('neck', spine, 0, 0.775 * TORSO + 0.035);
+    part('head', spine, 0, 0.775 * TORSO + 0.365);
+
+    const joints = { spine };
+    const feet = {};
+    for (const [side, sign] of [['L', facing], ['R', -facing]]) {
+      const arm = joints['arm' + side] = joint(spine, SHOULDER * sign, 0.65 * TORSO);
+      arm.rotation.z = 0.2 * sign;
+      part('upperArm', arm);
+      const fore = joints['fore' + side] = joint(arm, 0, -0.42);
+      part('foreArm', fore);
+      part('hand', fore, 0, -0.44);
+      const leg = joints['leg' + side] = joint(hips, 0.1 * sign, 0);
+      leg.rotation.z = SPREAD * sign;
+      part('thigh', leg);
+      const shin = joints['shin' + side] = joint(leg, 0, -LEG);
+      part('shin', shin);
+      feet[side] = joint(shin, 0, -LEG);
+      feet[side].rotation.z = -SPREAD * sign;
+      part('foot', feet[side], 0, 0, 0.06);
+    }
+
+    // 누구 편인지 보여 주는 발밑의 빛
+    const mark = mesh(new THREE.RingGeometry(0.62, 0.7, 48),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 }), scene, homeX, 0.015, 0);
+    mark.rotation.x = -Math.PI / 2;
+
+    const light = new THREE.PointLight(color, 2, 5);
+    light.position.set(0, 1.4, -0.7);
+    root.add(light);
+
+    // 몸 주위로 올라가는 주력 입자. 주력이 많을수록 많이 보인다.
+    const count = 60;
+    const seeds = Array.from({ length: count }, () => [Math.random() * 6.28, 0.3 + Math.random() * 0.35, Math.random()]);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+    const aura = new THREE.Points(geometry, new THREE.PointsMaterial({
+      color, size: 0.09, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    aura.frustumCulled = false;
+    root.add(aura);
+
+    const man = { root, joints, mark, homeX, facing, color, energy: CONFIG.startEnergy, boost: 0, breathing: true, turn: 0 };
+    man.setPose = (pose) => { man.turn = pose.turn; for (const k in joints) joints[k].rotation.x = pose[k]; };
+    man.pose = async (name, ms = 160) => {
+      const from = {};
+      const fromTurn = man.turn;
+      for (const k in joints) from[k] = joints[k].rotation.x;
+      await tween(ms, (t) => {
+        man.turn = fromTurn + (POSES[name].turn - fromTurn) * t;
+        for (const k in joints) joints[k].rotation.x = from[k] + (POSES[name][k] - from[k]) * t;
+      });
+    };
+    man.update = (time) => {
+      root.rotation.y = facing * (Math.PI / 2 - man.turn);
+      // 다리를 굽힌 만큼 골반을 내려서 발이 항상 바닥에 닿게 한다.
+      const heights = ['L', 'R'].map((side) => {
+        const a = joints['leg' + side].rotation.x, b = joints['shin' + side].rotation.x;
+        feet[side].rotation.x = -(a + b);
+        return LEG * (Math.cos(SPREAD) * Math.cos(a) * (1 + Math.cos(b)) - Math.sin(a) * Math.sin(b));
+      });
+      hips.position.y = Math.max(...heights) + SOLE;
+      spine.scale.setScalar(1 + (man.breathing ? Math.sin(time * 2.6 + index) * 0.008 : 0));
+      const p = geometry.attributes.position;
+      seeds.forEach(([angle, radius, offset], i) => {
+        const life = (time * 0.7 + offset) % 1;
+        const r = radius * (1 - life * 0.5);
+        p.setXYZ(i, Math.cos(angle + time) * r, life * 2.3, Math.sin(angle + time) * r);
+      });
+      p.needsUpdate = true;
+      geometry.setDrawRange(0, Math.min(count, Math.round(man.energy * 4 + man.boost * 25)));
+      light.intensity = 1 + man.energy * 0.35 + man.boost * 8;
+    };
+    man.reset = () => {
+      root.position.set(homeX, 0, 0);
+      root.rotation.set(0, 0, 0);
+      man.breathing = true;
+      man.boost = 0;
+      man.setPose(POSES.idle);
+    };
+    man.reset();
+    return man;
+  }
+
+  // ── 애니메이션 도구 ─────────────────────────────────────
+  const tweens = new Set();
+  function tween(ms, step) {
+    return new Promise((resolve) => tweens.add({ start: performance.now(), ms, step, resolve }));
+  }
+  const wait = (ms) => tween(ms, () => {});
+  let shake = 0;
+  const men = [createStickman(0), createStickman(1)];
+
+  function resize() {
+    const { clientWidth: w, clientHeight: h } = $('stage');
+    if (!w || !h) return;
+    renderer.setPixelRatio(lowMode ? Math.min(devicePixelRatio, 0.75) : Math.min(devicePixelRatio, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // 좁은 화면에서도 두 캐릭터가 모두 보이도록 거리를 맞춘다.
+    const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    camera.userData.distance = Math.max(6.2, 3.2 / (halfHeight * camera.aspect) + 0.6);
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe($('stage'));
+  resize();
+
+  renderer.setAnimationLoop(() => {
+    const now = performance.now();
+    for (const t of [...tweens]) {
+      const raw = Math.min(1, Math.max(0, (now - t.start) / t.ms));
+      t.step(raw * raw * (3 - 2 * raw));
+      if (raw === 1) { tweens.delete(t); t.resolve(); }
+    }
+    if (homeOpen) return; // 홈 화면에 가려져 있을 때는 그리지 않는다.
+    men.forEach((m) => m.update(now / 1000));
+    const d = camera.userData.distance || 8;
+    shake *= 0.88;
+    const jitter = () => (reducedMotion ? 0 : (Math.random() - 0.5) * shake);
+    const sway = reducedMotion ? 0 : Math.sin(now / 5000) * 0.35;
+    camera.position.set(sway + jitter(), 1.3 + d * 0.2 + jitter(), d);
+    camera.lookAt(0, 1.3, 0);
+    renderer.render(scene, camera);
+  });
+
+  function removeEffect(object) {
+    scene.remove(object);
+    object.geometry.dispose();
+    object.material.dispose();
+  }
+  const effect = (geometry, color, opacity = 0.85) => mesh(geometry, new THREE.MeshBasicMaterial({
+    color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  }), scene);
+
+  async function burst(x, color, size) {
+    const ball = effect(new THREE.SphereGeometry(1, 24, 16), color);
+    const wave = effect(new THREE.TorusGeometry(1, 0.05, 8, 40), color);
+    ball.position.set(x, 1.4, 0);
+    wave.position.set(x, 0.1, 0);
+    wave.rotation.x = Math.PI / 2;
+    await tween(420, (t) => {
+      ball.scale.setScalar(0.1 + size * t);
+      wave.scale.setScalar(0.1 + size * 1.6 * t);
+      ball.material.opacity = wave.material.opacity = 0.85 * (1 - t);
+    });
+    removeEffect(ball);
+    removeEffect(wave);
+  }
+
+  async function projectile(from, to, isLightning) {
+    const shot = effect(isLightning ? new THREE.ConeGeometry(0.12, 1.3, 8) : new THREE.SphereGeometry(0.24, 20, 14), from.color, 1);
+    if (isLightning) shot.rotation.z = -from.facing * Math.PI / 2;
+    const start = from.homeX + from.facing * 0.8;
+    await tween(isLightning ? 200 : 330, (t) => shot.position.set(start + (to.homeX - start) * t, 1.5, 0));
+    removeEffect(shot);
+  }
+
+  async function ultimate(from, to, isLightning) {
+    if (isLightning) {
+      const points = Array.from({ length: 9 }, (_, i) => new THREE.Vector3(
+        i === 8 ? 0 : (Math.random() - 0.5) * 0.9, 8 - i, 0));
+      const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0);
+      const bolt = effect(new THREE.TubeGeometry(curve, 48, 0.12, 6), 0xbfe5ff, 1);
+      bolt.position.x = to.homeX;
+      shake = 0.5;
+      tween(380, (t) => { bolt.material.opacity = 1 - t; }).then(() => removeEffect(bolt));
+      await wait(80);
+    } else {
+      const ball = effect(new THREE.SphereGeometry(0.75, 28, 20), from.color, 1);
+      await tween(450, (t) => { ball.scale.setScalar(0.05 + t); ball.position.set(from.homeX, 2.9, 0); });
+      await tween(330, (t) => ball.position.set(from.homeX + (to.homeX - from.homeX) * t, 2.9 - 1.4 * t, 0));
+      removeEffect(ball);
+      shake = 0.5;
+    }
+  }
+
+  function popup(player, text, color) {
+    const v = new THREE.Vector3(men[player].homeX, 2.7, 0).project(camera);
+    const el = document.createElement('div');
+    el.className = 'popup';
+    el.textContent = text;
+    el.style.color = color;
+    el.style.left = (v.x + 1) * 50 + '%';
+    el.style.top = `max(80px, ${(1 - v.y) * 50}%)`;
+    $('popups').append(el);
+    setTimeout(() => el.remove(), 1000);
+  }
+
+  // ── 상태 표시 ──────────────────────────────────────────
+  const make = (tag, className, text) => {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  };
+  const statusUi = FIGHTERS.map((fighter, i) => {
+    const box = $('status' + i);
+    box.style.setProperty('--color', '#' + fighter.color.toString(16).padStart(6, '0'));
+    const row = make('div', 'row');
+    const burn = make('span', 'burn');
+    const name = make('span', '', fighter.name);
+    row.append(name, burn);
+    const bar = make('div', 'bar'), fill = make('i');
+    bar.append(fill);
+    const pips = make('div', 'pips');
+    for (let n = 0; n < CONFIG.maxEnergy; n++) pips.append(make('i'));
+    const caption = make('div', 'caption');
+    box.append(row, bar, pips, caption);
+    return { name, burn, fill, pips, caption };
+  });
+  function showStatus(players) {
+    players.forEach((p, i) => {
+      const ui = statusUi[i];
+      const ratio = p.hp / CONFIG.maxHp;
+      ui.fill.style.width = ratio * 100 + '%';
+      ui.fill.classList.toggle('low', ratio <= 0.3);
+      [...ui.pips.children].forEach((pip, n) => pip.classList.toggle('on', n < p.energy));
+      ui.caption.textContent = `체력 ${p.hp} · 주력 ${p.energy}`;
+      ui.burn.textContent = [p.guard && '방어 중', p.burn && `화상 ${p.burn}턴`].filter(Boolean).join(' · ');
+      men[i].energy = p.energy;
+    });
+  }
+  const say = (text) => { $('message').textContent = text; };
+  // 받침이 있으면 앞, 없으면 뒤 조사를 붙인다.
+  const josa = (word, a, b) => word + ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? a : b);
+
+  // ── 규칙이 돌려준 사건을 차례대로 재생 ─────────────────────
+  async function playAttack(e) {
+    const me = men[e.player], foe = men[e.target];
+    const action = Rules.getActions(e.player)[e.actionId];
+    const lightning = e.player === 1;
+    const moveTo = (x, ms) => {
+      const from = me.root.position.x;
+      return tween(ms, (t) => { me.root.position.x = from + (x - from) * t; });
+    };
+    say(`${FIGHTERS[e.player].name}의 ${action.name}!`);
+    me.boost = action.cost / 8;
+    if (action.kind === 'melee') {
+      await Promise.all([me.pose('windup', 260), moveTo(foe.homeX - me.facing * 1.15, 300)]);
+      await me.pose('punch', 90);
+    } else if (action.kind === 'projectile') {
+      await me.pose('windup', 280);
+      await me.pose('cast', 110);
+      await projectile(me, foe, lightning);
+    } else {
+      await me.pose('raise', 420);
+      await wait(200);
+      if (!lightning) me.pose('cast', 600);
+      await ultimate(me, foe, lightning);
+    }
+
+    showStatus(e.players);
+    if (e.hit) {
+      popup(e.target, `${e.crit ? '치명타! ' : ''}-${e.damage}`, e.crit ? '#ffe14d' : '#ffffff');
+      shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : 0.15);
+      const recoil = foe.homeX + me.facing * (e.guarded ? 0.1 : 0.35);
+      const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
+      const effects = burst(foe.homeX, me.color, action.kind === 'ultimate' ? 2 : 0.7);
+      if (!e.guarded) await foe.pose('hit', 100);
+      await Promise.all([knock, effects]);
+      if (e.guarded) say(`${josa(FIGHTERS[e.target].name, '이', '가')} 공격을 막아냈다!`);
+      else if (action.burn) say(`${FIGHTERS[e.target].name}에게 화상을 입혔다!`);
+      else if (action.drain) say(`${FIGHTERS[e.target].name}의 주력이 줄었다!`);
+    } else {
+      popup(e.target, '빗나감', '#c3c6d4');
+      say('공격이 빗나갔다!');
+      await wait(300);
+    }
+    me.boost = 0;
+    const back = [me.pose('idle', 260), moveTo(me.homeX, 260)];
+    if (e.players[e.target].hp > 0 && !e.guarded) back.push(foe.pose('idle', 260));
+    await Promise.all(back);
+    await wait(350);
+  }
+
+  async function play(e) {
+    const man = men[e.player];
+    const name = FIGHTERS[e.player]?.name;
+    if (e.type === 'attack') return playAttack(e);
+    if (e.type === 'charge') {
+      say(`${josa(name, '이', '가')} 주력을 모은다!`);
+      man.boost = 1.5;
+      await man.pose('raise', 300);
+      showStatus(e.players);
+      popup(e.player, '주력 +', '#fff');
+      await wait(600);
+      man.boost = 0;
+      await man.pose('idle', 220);
+    } else if (e.type === 'guard') {
+      say(`${josa(name, '이', '가')} 방어 자세를 잡았다!`);
+      await man.pose('guard', 200);
+      showStatus(e.players);
+      await wait(400);
+    } else if (e.type === 'burn') {
+      say(`${josa(name, '이', '가')} 화상 피해를 입었다!`);
+      showStatus(e.players);
+      popup(e.player, `-${e.damage}`, '#ffb08f');
+      await burst(man.homeX, FIGHTERS[0].color, 0.5);
+      await wait(350);
+    } else if (e.type === 'turn') {
+      showStatus(e.players);
+      await Promise.all(men.map((m, i) => m.pose(e.players[i].guard ? 'guard' : 'idle', 150)));
+    } else if (e.type === 'end') {
+      const falling = men.filter((_, i) => e.players[i].hp <= 0);
+      await Promise.all(falling.map(async (m) => {
+        m.breathing = false;
+        m.pose('limp', 400);
+        // 뒤로 넘어진다. 화면 밖으로 나가지 않게 살짝 앞으로 옮긴다.
+        await tween(600, (t) => {
+          m.root.rotation.x = -t * Math.PI / 2;
+          m.root.position.set(m.homeX + m.facing * t * 1.6, 0.2 * t, 0);
+        });
+      }));
+      if (e.winner !== 'draw') await men[e.winner].pose('win', 300);
+    }
+  }
+
+  // ── 진행 ───────────────────────────────────────────────
+  // mode: 'ai' 컴퓨터, 'local' 한 기기에서 둘이, 'online' 친구와 온라인
+  // 온라인에서는 방 만든 사람(홍염)의 기기가 규칙을 계산해서 결과를 보내 준다.
+  let state = null, mode = 'ai', me = 0;
+  let game = 0;            // 판이 바뀌거나 연결이 끊기면 증가한다.
+  let playing = false, menuText = '';
+  let inbox = [];           // 애니메이션 중에 도착한 온라인 메시지
+  let net = null, ready = [false, false];
+  // 이 PC 안에서만 열리는 주소면 초대 링크를 보내도 친구가 열 수 없다.
+  const canShareLink = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+
+  function showButtons(list) {
+    $('buttons').replaceChildren(...list.map(({ title, detail, disabled, onClick }) => {
+      const button = make('button');
+      button.type = 'button';
+      button.disabled = !!disabled;
+      button.append(make('b', '', title), make('span', '', detail));
+      button.addEventListener('click', onClick);
+      return button;
+    }));
+  }
+
+  function markMe(player) {
+    statusUi.forEach((ui, i) => { ui.name.textContent = FIGHTERS[i].name + (i === player ? ' (나)' : ''); });
+  }
+
+  // ── 홈 화면 ────────────────────────────────────────────
+  function openHome(notice = '') {
+    homeOpen = true;
+    $('home').hidden = false;
+    $('stage').inert = $('panel').inert = true;
+    $('homeNotice').textContent = notice;
+    showCurrent(null);
+    showButtons([]);
+  }
+  function closeHome() {
+    homeOpen = false;
+    $('home').hidden = true;
+    $('sheet').hidden = true;
+    $('stage').inert = $('panel').inert = false;
+  }
+
+  function showResult(text) {
+    say(text);
+    showButtons([
+      { title: '다시 하기', detail: '같은 방식으로 한 판 더', onClick: () => startOffline(mode) },
+      { title: '홈으로', detail: '처음 화면으로', onClick: () => goHome() },
+    ]);
+  }
+
+  // 켜면 해상도를 낮추고 그림자와 눈을 끈다. 선택은 이 기기에 저장된다.
+  function setLowMode(on) {
+    lowMode = on;
+    sun.castShadow = !on;
+    document.body.classList.toggle('low', on);
+    $('lowMode').setAttribute('aria-pressed', on);
+    $('lowState').textContent = on ? '켜짐' : '꺼짐';
+    resize();
+    try { localStorage.setItem('lowMode', on ? '1' : '0'); } catch { /* 저장이 막힌 브라우저 */ }
+  }
+
+  const SHEETS = {
+    help: ['게임 방법', [
+      '한 턴에 한 명만 행동하고, 행동하면 상대 차례가 돼요.',
+      '기술을 쓰려면 주력이 필요해요. 내 차례가 올 때마다 1씩 회복해요.',
+      '주력 모으기: 주력 +4. 큰 기술을 준비할 때 써요.',
+      '방어: 다음 내 차례까지 받는 피해가 70% 줄고, 주력 +2.',
+      '상대 체력을 0으로 만들면 이겨요.',
+    ]],
+    log: ['업데이트 로그', [
+      '방을 만들고 방 번호 6자리로 들어올 수 있어요.',
+      '게임 이름을 수성대전으로 정하고 홈 화면을 만들었어요.',
+      '한 턴에 한 명씩 번갈아 행동하도록 바꿨어요.',
+      '캐릭터를 새 모양으로 바꾸고 비율을 다듬었어요.',
+      '게임을 가로 화면으로 바꿨어요.',
+      '초대 링크로 친구와 싸우는 온라인 1:1을 넣었어요.',
+    ]],
+  };
+  let sheetOpener = null;
+  function openSheet(name) {
+    const [title, items] = SHEETS[name];
+    sheetOpener = document.activeElement;
+    $('sheetTitle').textContent = title;
+    $('sheetList').replaceChildren(...items.map((item) => make('li', '', item)));
+    $('sheet').hidden = false;
+    $('closeSheet').focus();
+  }
+  function closeSheet() {
+    $('sheet').hidden = true;
+    if (sheetOpener) sheetOpener.focus();
+  }
+
+  function setUpHome() {
+    $('playAi').onclick = () => startOffline('ai');
+    $('playLocal').onclick = () => startOffline('local');
+    $('playOnline').onclick = () => goOnline();
+    $('joinForm').onsubmit = (event) => {
+      event.preventDefault();
+      const typed = $('joinLink').value.trim();
+      const code = (typed.match(/#room=(\d{6})$/) || typed.replace(/[\s-]/g, '').match(/^(\d{6})$/) || [])[1];
+      if (code) goOnline(code);
+      else $('homeNotice').textContent = '방 번호 6자리를 입력해 주세요.';
+    };
+    $('lowMode').onclick = () => setLowMode(!lowMode);
+    $('openHelp').onclick = () => openSheet('help');
+    $('openLog').onclick = () => openSheet('log');
+    $('closeSheet').onclick = closeSheet;
+    window.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+    $('goHome').onclick = () => {
+      const fighting = state && state.winner === null;
+      if (!fighting || confirm('대전을 그만두고 홈으로 갈까요?')) goHome();
+    };
+    for (let i = 0; i < 26; i++) {
+      const flake = make('i');
+      flake.style.left = Math.random() * 110 + '%';
+      flake.style.animationDuration = 9 + Math.random() * 12 + 's';
+      flake.style.animationDelay = -Math.random() * 20 + 's';
+      flake.style.scale = 0.5 + Math.random();
+      $('snow').append(flake);
+    }
+    let saved = null;
+    try { saved = localStorage.getItem('lowMode'); } catch { /* 저장이 막힌 브라우저 */ }
+    if (saved === '1') setLowMode(true);
+    for (const id of ['playAi', 'playOnline', 'playLocal', 'joinButton']) $(id).disabled = false;
+  }
+
+  function startOffline(newMode) {
+    closeHome();
+    mode = newMode;
+    me = 0;
+    markMe(mode === 'ai' ? 0 : -1);
+    startMatch(newBattle());
+  }
+
+  const newBattle = () => Rules.createBattle(crypto.getRandomValues(new Uint32Array(1))[0]);
+
+  function startMatch(battle) {
+    game += 1;
+    state = battle;
+    inbox = [];
+    ready = [false, false];
+    men.forEach((m) => m.reset());
+    showStatus(state.players);
+    beginTurn();
+  }
+
+  // 지금 누구 차례인지 화면에 표시한다. player가 null이면 표시를 지운다.
+  function showCurrent(player) {
+    men.forEach((m, i) => {
+      $('status' + i).classList.toggle('active', i === player);
+      m.mark.material.opacity = player === null || i === player ? 1 : 0.25;
+    });
+  }
+
+  function beginTurn() {
+    const player = state.current;
+    $('turn').textContent = `${state.turn}턴`;
+    showCurrent(player);
+    if (mode === 'local' || player === me) return askPlayer(player);
+    showButtons([]);
+    say(mode === 'ai' ? '상대 차례…' : '친구 차례예요. 고르는 중…');
+    if (mode === 'ai') playAi();
+  }
+
+  async function playAi() {
+    const current = game;
+    await wait(700);
+    if (current === game) act(Rules.chooseAi(state, state.current));
+  }
+
+  function askPlayer(player) {
+    say(mode === 'local' ? `${FIGHTERS[player].name} 차례! 무엇을 할까?` : '내 차례! 무엇을 할까?');
+    showButtons(Object.entries(Rules.getActions(player)).map(([id, a]) => ({
+      title: a.name,
+      detail: `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}`,
+      disabled: !Rules.canUse(state, player, id),
+      onClick: () => {
+        showButtons([]);
+        if (mode === 'online' && me === 1) net.send({ type: 'pick', turn: state.turn, id });
+        else act(id);
+      },
+    })));
+  }
+
+  function act(id) {
+    const result = Rules.takeTurn(state, id);
+    state = result.state;
+    if (mode === 'online') net.send({ type: 'result', state: publicState(), events: result.events });
+    playTurn(result.events);
+  }
+
+  async function playTurn(events) {
+    const current = game;
+    playing = true;
+    for (const e of events) {
+      await play(e);
+      if (current !== game) { // 재생 중에 연결이 끊겼다.
+        playing = false;
+        return openHome(menuText);
+      }
+    }
+    playing = false;
+    if (state.winner === null) {
+      beginTurn();
+      if (inbox.length) onMessage(inbox.shift());
+      return;
+    }
+    showCurrent(null);
+    const text = state.winner === 'draw' ? '무승부!' : `${FIGHTERS[state.winner].name} 승리!`;
+    if (mode === 'online') askRematch(text);
+    else showResult(`${text} 다시 해볼까?`);
+    if (inbox.length) onMessage(inbox.shift());
+  }
+
+  // ── 온라인 ─────────────────────────────────────────────
+  // 난수 상태를 보내면 참가자가 결과를 미리 알 수 있으므로 뺀다.
+  function publicState() {
+    const { rng, ...rest } = state;
+    return rest;
+  }
+
+  // 대전이나 온라인 방을 정리하고 홈으로 간다. 애니메이션 중이면 끝난 뒤에 이동한다.
+  function goHome(text = '') {
+    game += 1;
+    if (net) net.close();
+    net = null;
+    state = null;
+    history.replaceState(null, '', location.pathname + location.search);
+    menuText = text;
+    markMe(-1);
+    if (!playing) openHome(text);
+  }
+
+  function goOnline(code) {
+    closeHome();
+    mode = 'online';
+    $('room').hidden = true;
+    $('turn').textContent = '';
+    me = code ? 1 : 0;
+    const cancel = { title: '취소', detail: '메뉴로 돌아가기', onClick: () => goHome() };
+    say(code ? `${code}번 방에 들어가는 중…` : '방을 만드는 중…');
+    showButtons([cancel]);
+    net = Online.connect({
+      code,
+      onRoom(room) {
+        $('roomCode').textContent = room.slice(0, 3) + ' ' + room.slice(3);
+        $('room').hidden = false;
+        say('친구에게 방 번호를 알려주고 기다려 주세요. 이 화면은 닫지 마세요!');
+        const buttons = [{ title: '방 번호 복사', detail: '친구에게 붙여넣어 보내기', onClick: () => copy(room, '방 번호') }, cancel];
+        if (canShareLink) {
+          const link = location.href.split('#')[0] + '#room=' + room;
+          buttons.unshift({ title: '초대 링크 보내기', detail: '번호 입력 없이 바로 입장', onClick: () => shareLink(link) });
+        }
+        showButtons(buttons);
+      },
+      onConnected() {
+        $('room').hidden = true;
+        markMe(me);
+        if (me === 0) startOnlineMatch();
+        else say('연결됐어요! 곧 시작해요.');
+      },
+      onMessage,
+      onEnd: goHome,
+    });
+  }
+
+  async function shareLink(link) {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ title: '수성대전', url: link }); return; }
+      catch (error) { if (error.name === 'AbortError') return; }
+    }
+    copy(link, '초대 링크');
+  }
+
+  async function copy(text, name) {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (net && !$('turn').textContent) say(`${josa(name, '을', '를')} 복사했어요. 친구에게 붙여넣어 보내 주세요!`);
+    } catch {
+      prompt(`${josa(name, '을', '를')} 복사해서 친구에게 보내 주세요.`, text);
+    }
+  }
+
+  function startOnlineMatch() {
+    startMatch(newBattle());
+    net.send({ type: 'start', state: publicState() });
+  }
+
+  function onMessage(message) {
+    if (playing) { inbox.push(message); return; }
+    if (me === 0) {
+      // 참가자가 보낸 값은 항상 규칙으로 검사한다.
+      if (message.type === 'pick' && state && message.turn === state.turn
+        && typeof message.id === 'string' && Rules.canUse(state, 1, message.id)) {
+        act(message.id);
+      } else if (message.type === 'ready' && state && state.winner !== null) {
+        ready[1] = true;
+        rematchIfReady();
+      }
+    } else if (message.type === 'start') {
+      startMatch(message.state);
+    } else if (message.type === 'result') {
+      state = message.state;
+      playTurn(message.events);
+    }
+  }
+
+  function askRematch(text) {
+    say(`${text} 다시 대전할까?`);
+    showButtons([
+      {
+        title: '다시 대전', detail: '둘 다 누르면 시작', onClick: () => {
+          say('친구를 기다리는 중…');
+          showButtons([exit]);
+          if (me === 1) return net.send({ type: 'ready' });
+          ready[0] = true;
+          rematchIfReady();
+        },
+      },
+      exit,
+    ]);
+  }
+  const exit = { title: '나가기', detail: '메뉴로 돌아가기', onClick: () => goHome() };
+  function rematchIfReady() {
+    if (ready[0] && ready[1]) startOnlineMatch();
+  }
+
+  showStatus(Rules.createBattle(0).players);
+  const roomFromLink = () => (location.hash.match(/^#room=(\d{6})$/) || [])[1];
+  window.addEventListener('hashchange', () => { if (roomFromLink()) location.reload(); });
+  setUpHome();
+  if (roomFromLink()) goOnline(roomFromLink());
+  else openHome();
+})();

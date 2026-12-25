@@ -589,6 +589,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '켜둔 게임도 새로고침 없이 새 버전으로 바뀌어요.',
       '느린 컴퓨터에서는 화질을 자동으로 낮춰서 덜 끊겨요.',
       '방장이 나간 방 번호로는 들어갈 수 없어요. 없는 방은 바로 알려줘요.',
       '홈으로 나가면 방 번호가 사라져요.',
@@ -630,12 +631,14 @@
     $('playAi').onclick = () => startOffline('ai');
     $('playLocal').onclick = () => startOffline('local');
     $('playOnline').onclick = () => goOnline();
-    $('joinForm').onsubmit = (event) => {
+    $('joinForm').onsubmit = async (event) => {
       event.preventDefault();
       const typed = $('joinLink').value.trim();
       const code = (typed.match(/#room=(\d{4})$/) || typed.replace(/[\s-]/g, '').match(/^(\d{4})$/) || [])[1];
-      if (code) goOnline(code);
-      else $('homeNotice').textContent = '방 번호 4자리를 입력해 주세요.';
+      if (!code) { $('homeNotice').textContent = '방 번호 4자리를 입력해 주세요.'; return; }
+      $('homeNotice').textContent = `${code}번 방을 찾는 중…`;
+      // 옛 버전이 켜져 있었다면 새 버전으로 바꾼 뒤 이어서 들어간다.
+      if (!(await checkUpdate(code)) && homeOpen) goOnline(code);
     };
     $('lowMode').onclick = () => setLowMode(!lowMode);
     $('openHelp').onclick = () => openSheet('help');
@@ -646,6 +649,13 @@
       const fighting = state && state.winner === null;
       if (!fighting || confirm('대전을 그만두고 홈으로 갈까요?')) goHome();
     };
+    // 켜둔 채로 둔 창도 홈에서 쉬고 있을 때 스스로 새 버전으로 바뀐다.
+    const updateIfIdle = () => {
+      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden) checkUpdate();
+    };
+    setInterval(updateIfIdle, 60000);
+    window.addEventListener('focus', updateIfIdle);
+    document.addEventListener('visibilitychange', updateIfIdle);
     let saved = null;
     try { saved = localStorage.getItem('lowMode'); } catch { /* 저장이 막힌 브라우저 */ }
     if (softwareOnly) { saver = 4; watching = false; applyQuality(); }

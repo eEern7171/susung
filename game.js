@@ -656,7 +656,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
-      'PLAY를 누르면 카드가 차례대로 나와요.',
+      'PLAY를 누르면 카드가 차례대로 빠르게 나와요.',
       '홍염의 이름이 양형우로 바뀌었어요.',
       '양형우에게 검은 머리카락이 생겼어요.',
       '캐릭터 선택이나 게임 방법을 다시 누르면 창이 닫혀요.',
@@ -740,14 +740,23 @@
     $('closePicker').onclick = closePicker;
   }
 
+  let modesTimer = 0;
+  function openModes() {
+    clearTimeout(modesTimer);
+    $('modes').classList.remove('closing');
+    $('modes').hidden = false;
+    $('modeAi').focus({ preventScroll: true });
+  }
   function closeModes() {
-    $('modes').hidden = true;
+    clearTimeout(modesTimer);
+    $('modes').classList.add('closing');
+    modesTimer = setTimeout(() => { $('modes').hidden = true; }, 340); // 카드가 다 사라진 뒤에 치운다
     $('play').focus();
   }
 
   function setUpHome() {
     setUpPicker();
-    $('play').onclick = () => { $('modes').hidden = false; $('modeAi').focus({ preventScroll: true }); }; // 올라오는 카드를 따라 화면이 밀리지 않게
+    $('play').onclick = openModes;
     $('closeModes').onclick = closeModes;
     $('modeDuel').onclick = () => goOnline();
     $('modeLocal').onclick = () => startOffline('local');

@@ -195,16 +195,16 @@
 
     if (look.build) makeHeavier(joints, { torso: TORSO, ...look.build });
 
-    // 누구 편인지 보여 주는 발밑의 빛
+    // 내 캐릭터의 발밑에만 보이는 흰 원
     const mark = mesh(new THREE.RingGeometry(0.62, 0.7, 48),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 }), scene, homeX, 0.015, 0);
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }), scene, homeX, 0.015, 0);
     mark.rotation.x = -Math.PI / 2;
 
     const light = new THREE.PointLight(color, 2, 5);
     light.position.set(0, 1.4, -0.7);
     root.add(light);
 
-    // 몸 주위로 올라가는 주력 입자. 주력이 많을수록 많이 보인다.
+    // 몸 주위로 올라가는 주력 입자. 기술을 쓰는 동안에만 보인다.
     const count = 60;
     const seeds = Array.from({ length: count }, () => [Math.random() * 6.28, 0.3 + Math.random() * 0.35, Math.random()]);
     const geometry = new THREE.BufferGeometry();
@@ -215,7 +215,7 @@
     aura.frustumCulled = false;
     root.add(aura);
 
-    const man = { root, hips, isDummy: false, joints, mark, light, aura, homeX, facing, color, energy: CONFIG.startEnergy, boost: 0, breathing: true, turn: 0 };
+    const man = { root, hips, isDummy: false, joints, mark, light, aura, homeX, facing, color, boost: 0, breathing: true, turn: 0 };
     const now = {}; // 지금 자세의 값
     const apply = (values) => {
       Object.assign(now, values);
@@ -254,8 +254,8 @@
         p.setXYZ(i, Math.cos(angle + time) * r, life * 2.3, Math.sin(angle + time) * r);
       });
       p.needsUpdate = true;
-      geometry.setDrawRange(0, Math.min(count, Math.round(man.energy * 4 + man.boost * 25)));
-      light.intensity = man.isDummy ? 0 : 1 + man.energy * 0.35 + man.boost * 8;
+      geometry.setDrawRange(0, Math.min(count, Math.round(man.boost * 25)));
+      light.intensity = man.boost * 8;
     };
     if (index === 0) man.snack = buildSnack(THREE, spine, joints.foreL.children[1], joints.foreR.children[1]);
     man.reset = () => {
@@ -308,7 +308,7 @@
     const low = lowMode || saver >= 3;
     for (const m of men) {
       m.light.visible = !low;
-      m.mark.visible = m.aura.visible = !low && !m.isDummy;
+      m.aura.visible = !low;
     }
   }
   // 더미가 받은 피해를 머리 위에 계속 보여 준다.
@@ -386,7 +386,11 @@
       t.step(raw * raw * (3 - 2 * raw));
       if (raw === 1) { tweens.delete(t); t.resolve(); }
     }
-    men.forEach((m) => m.update(now / 1000));
+    men.forEach((m, i) => {
+      m.update(now / 1000);
+      m.mark.visible = !homeOpen && i === viewer; // 한 기기에서 둘이 할 때는 지금 차례인 쪽
+      m.mark.position.x = m.root.position.x;
+    });
     if (!lowMode && saver < 3) classroom.update(now / 1000); // 저사양에서는 선풍기를 멈춘다
     shake *= 0.88;
     const jitter = () => (reducedMotion ? 0 : (Math.random() - 0.5) * shake);
@@ -554,7 +558,6 @@
       [...ui.pips.children].forEach((pip, n) => pip.classList.toggle('on', n < p.energy));
       ui.caption.textContent = `체력 ${p.hp} · 주력 ${p.energy}`;
       ui.burn.textContent = [p.domain && `영역 ${p.domain}턴`, p.burn && `화상 ${p.burn}턴`].filter(Boolean).join(' · ');
-      men[i].energy = p.energy;
     });
   }
   const say = (text) => { $('message').textContent = text; };
@@ -892,7 +895,6 @@
     sun.castShadow = !low && saver < 2;
     classroom.setLow(low);
     classroom.setMirror(!low && saver < 1);
-    // 누구 차례인지는 위쪽 체력 칸의 테두리로도 보인다.
     showMarks();
     resize();
   }
@@ -915,6 +917,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '발밑의 색깔 원과 빛이 없어지고, 내 캐릭터 발밑에만 흰 원이 보여요.',
       '회복할 때 양형우는 쫀드기를 먹고, 청뢰는 한쪽 무릎을 꿇어요. 체력은 모두 200이 되었어요.',
       '방어가 없어지고 초록색 회복이 생겼어요. 한 판에 3번, 체력을 25 채워요.',
       '양형우의 키, 피부색, 몸집이 바뀌었어요. 능력은 그대로예요.',
@@ -1108,7 +1111,6 @@
     if (player !== null) viewer = mode === 'local' ? player : me;
     men.forEach((m, i) => {
       $('status' + i).classList.toggle('active', i === player);
-      m.mark.material.opacity = player === null || i === player ? 1 : 0.25;
     });
   }
 

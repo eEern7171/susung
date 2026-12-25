@@ -540,7 +540,7 @@
 
   // ── 영역 전개 ──────────────────────────────────────────
   // 배너 → 흰 얼룩이 교실을 덮음 → 우주 터널 → 번쩍 → 고리가 조여들며 블랙홀 등장
-  const CINE = { bannerEnd: 1.22, coverFrom: 1.25, coverTo: 2.65, openTo: 3.25, flash: 4.78, arrive: 5.38, end: 6.1 };
+  const CINE = { coverFrom: 1.25, coverTo: 2.65, openTo: 3.25, flash: 4.78, arrive: 5.38, end: 6.1 };
   const film = $('cutinFilm'), fx = $('domainFx');
   const loadFilm = () => { if (film.preload !== 'auto') { film.preload = 'auto'; film.load(); } };
   film.onplaying = () => { film.style.opacity = 1; };
@@ -548,32 +548,48 @@
   let cine = null; // 재생 중인 연출 { man, start, game, arrived, resolve }
   const head = new THREE.Vector3();
 
+  // 띠의 크기와 시간. 비밀번호로 연 사진 배너는 원래 영상(영역전개-3초-같이)과 똑같이 맞춘다. 길이 단위는 원래 그림의 점(너비 1696).
+  const WIDE = 1696;
+  const CHARACTER_BANNER = { end: 1.22, half: 167, edge: 9, openFrom: 0.3, openMs: 0.4, shutMs: 0.1, whiteTo: 0, font: 98, gap: [185, 185], x: [630, 1215], fadeFrom: 0.75, fadeMs: 0.3, top: [47, 36] };
+  const PHOTO_BANNER = { end: 2.3, half: 201, edge: 11, openFrom: 0.2, openMs: 0.5, shutMs: 0.18, whiteTo: 0.16, font: 112, gap: [218, 222], x: [565, 1128], fadeFrom: 1.5, fadeMs: 0.4, top: [50, 50] };
+  let banner = CHARACTER_BANNER;
+
   // 비스듬한 띠를 그린다. 그림은 영상이고, 띠 모양과 글자는 시간에 맞춰 직접 움직인다.
   function drawBanner(t) {
-    const on = t < CINE.bannerEnd;
+    const b = banner, on = t < b.end;
     $('banner').hidden = !on;
     if (!on) return;
-    const open = 0.3 + 0.7 * (1 - Math.pow(1 - clamp01(t / 0.4), 2.6));
-    const shut = 1 - Math.pow(clamp01((t - CINE.bannerEnd + 0.1) / 0.1), 1.7);
-    const half = Math.max(12, 150 * open * shut);
-    const middle = (x) => 390.75 - 0.121 * x;
-    const strip = (h) => 'polygon(' + [[0, -h], [1500, -h], [1500, h], [0, h]]
-      .map(([x, dy]) => `${x / 15}% ${(middle(x) + dy) / 6}%`).join(',') + ')';
+    const open = b.openFrom + (1 - b.openFrom) * (1 - Math.pow(1 - clamp01(t / b.openMs), 2.6));
+    const shut = 1 - Math.pow(clamp01((t - b.end + b.shutMs) / b.shutMs), 1.7);
+    const half = Math.max(b.edge + 3, b.half * open * shut);
+    const middle = (x) => WIDE * 0.2 - 0.121 * (x - WIDE / 2);
+    const strip = (h) => 'polygon(' + [[0, -h], [WIDE, -h], [WIDE, h], [0, h]]
+      .map(([x, dy]) => `${x / WIDE * 100}% ${(middle(x) + dy) / WIDE * 250}%`).join(',') + ')';
     $('bannerEdge').style.clipPath = strip(half);
-    $('bannerIn').style.clipPath = strip(half - 8);
-    $('banner').style.top = 47 - 11 * open + '%';
-    for (const [id, x, side] of [['bannerA', 565, -1], ['bannerB', 1090, 1]]) {
-      $(id).setAttribute('y', middle(x) + side * 166 * open);
-      $(id).style.opacity = 1 - clamp01((t - 0.75) / 0.3);
-    }
+    $('bannerIn').style.clipPath = strip(half - b.edge);
+    $('bannerIn').style.opacity = b.whiteTo ? clamp01((t - b.whiteTo) / 0.05) : 1;
+    $('banner').style.top = b.top[0] + (b.top[1] - b.top[0]) * open + '%';
+    const size = b.font * (0.72 + 0.28 * clamp01(t / 0.15));
+    ['A', 'B'].forEach((id, i) => {
+      const side = i ? 1 : -1, text = $('banner' + id), line = $('bannerLine' + id);
+      text.setAttribute('x', b.x[i]);
+      text.setAttribute('y', middle(b.x[i]) + side * b.gap[i] * open);
+      text.style.fontSize = size + 'px';
+      text.style.strokeWidth = b.font / 5.6 + 'px';
+      text.style.opacity = 1 - clamp01((t - b.fadeFrom) / b.fadeMs);
+      line.setAttribute('y1', middle(0) + side * (half - b.edge));
+      line.setAttribute('y2', middle(WIDE) + side * (half - b.edge));
+    });
   }
 
   // 화면을 그릴 때마다 불려서 지금 시각에 맞는 장면을 만든다.
   function updateCine(now) {
-    const t = (now - cine.start) / 1000;
+    const sinceStart = (now - cine.start) / 1000;
+    drawBanner(sinceStart);
+    $('burstLight').style.opacity = reducedMotion ? 0 : 1 - clamp01(sinceStart / 0.35);
+    // 띠가 길게 나오면 그만큼 뒤 장면을 늦춘다.
+    const t = sinceStart - (banner.end - CHARACTER_BANNER.end);
     if (t >= CINE.end || cine.game !== game) return endCine();
-    drawBanner(t);
-    $('burstLight').style.opacity = reducedMotion ? 0 : 1 - clamp01(t / 0.35);
     const rise = reducedMotion ? 0.4 : 0.07;
     $('whiteOut').style.opacity = t < CINE.arrive ? clamp01((t - CINE.flash) / rise) : 1 - clamp01((t - CINE.arrive) / 0.16);
     if (t < CINE.flash + rise) {
@@ -1213,6 +1229,6 @@
   openHome();
   // 비밀번호로 연 배너 영상이 있으면 그것을 쓴다. 초대 링크도 비밀번호를 연 다음에 들어간다.
   const unlocked = await Gate.ready;
-  if (unlocked) film.src = unlocked;
+  if (unlocked) { film.src = unlocked; banner = PHOTO_BANNER; }
   if (roomFromLink()) goOnline(roomFromLink(), true);
 })();

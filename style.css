@@ -107,7 +107,8 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 #bannerEdge { background: #fff; }
 #bannerIn { background: linear-gradient(100deg, #0a0f24, #35508c 45%, #0a0f24); }
 #banner svg { overflow: visible; }
-#banner text { font: 900 88px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; text-anchor: middle; dominant-baseline: central; fill: #000; stroke: #fff; stroke-width: 18px; stroke-linejoin: round; paint-order: stroke; }
+#banner line { stroke: #000; stroke-width: 2.5; }
+#banner text { font: 900 98px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; text-anchor: middle; dominant-baseline: central; fill: #000; stroke: #fff; stroke-linejoin: round; paint-order: stroke; }
 
 /* 능력이 7개일 때 */
 #buttons:has(button:nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }

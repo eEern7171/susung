@@ -38,10 +38,10 @@ body { position: relative; }
   display: grid; justify-items: start; gap: .6cqh;
 }
 #home .home-menu button {
-  padding: .5cqh 1cqh; font: 400 5.4cqh/1.2 "Song Myung", serif; color: #c3c5dc;
+  padding: .5cqh 1cqh; font: 400 min(5.4cqh, 3.6cqw)/1.2 "Song Myung", serif; color: #c3c5dc;
   text-shadow: 0 0 1cqh #1b0b19; transition: transform .15s, color .15s;
 }
-#home .home-menu .play { font-size: 14cqh; line-height: .95; color: #fff; }
+#home .home-menu .play { font-size: min(14cqh, 9cqw); line-height: .95; color: #fff; }
 #home .home-menu button:hover:not(:disabled) { color: #ff8580; transform: translateX(1.4cqh); }
 
 .join { position: absolute; top: 3cqh; right: 1.6cqw; width: min(24cqw, 290px); }
@@ -52,17 +52,17 @@ body { position: relative; }
 #home .join button { padding: 8px 14px; background: #55c4e6; color: #08131c; font-size: 14px; font-weight: 700; white-space: nowrap; }
 
 .home-side { position: absolute; right: 1.6cqw; bottom: 4cqh; display: grid; gap: 3cqh; }
-#home .arrow { position: relative; display: flex; align-items: center; padding: 0; height: 13cqh; min-height: 48px; }
+#home .arrow { position: relative; display: flex; align-items: center; padding: 0; height: min(13cqh, 10cqw); min-height: 48px; }
 .arrow i {
-  width: 8.4cqh; height: 8.4cqh; min-width: 31px; min-height: 31px; margin-right: -2cqh; z-index: 1; transform: rotate(45deg);
-  background: #dbe3fb; border: 2.6cqh solid #dbe3fb; outline: .6cqh solid #232a45; outline-offset: -3cqh;
+  width: min(8.4cqh, 6.4cqw); height: min(8.4cqh, 6.4cqw); min-width: 31px; min-height: 31px; margin-right: -2cqh; z-index: 1; transform: rotate(45deg);
+  background: #dbe3fb; border: min(2.6cqh, 2cqw) solid #dbe3fb; outline: .6cqh solid #232a45; outline-offset: max(-3cqh, -2.3cqw);
 }
 .arrow span {
-  display: grid; place-content: center; text-align: center; width: 40cqh; min-width: 170px; height: 100%; margin: 0; padding: 0 5cqh 0 4cqh;
-  background: #232a45; color: #fff; font-size: max(15px, 3.7cqh); line-height: 1.25;
+  display: grid; place-content: center; text-align: center; width: min(40cqh, 34cqw); min-width: 170px; height: 100%; margin: 0; padding: 0 5cqh 0 4cqh;
+  background: #232a45; color: #fff; font-size: max(15px, min(3.7cqh, 2.7cqw)); line-height: 1.25;
   clip-path: polygon(0 0, 87% 0, 100% 50%, 87% 100%, 0 100%, 9% 50%);
 }
-.arrow small { font-size: max(12px, 2.6cqh); color: #a9f0b4; }
+.arrow small { font-size: max(12px, min(2.6cqh, 1.9cqw)); color: #a9f0b4; }
 #home .arrow:hover span { background: #3a4470; }
 
 #homeNotice {

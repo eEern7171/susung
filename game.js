@@ -171,7 +171,7 @@
     aura.frustumCulled = false;
     root.add(aura);
 
-    const man = { root, joints, mark, homeX, facing, color, energy: CONFIG.startEnergy, boost: 0, breathing: true, turn: 0 };
+    const man = { root, joints, mark, light, aura, homeX, facing, color, energy: CONFIG.startEnergy, boost: 0, breathing: true, turn: 0 };
     man.setPose = (pose) => { man.turn = pose.turn; for (const k in joints) joints[k].rotation.x = pose[k]; };
     man.pose = async (name, ms = 160) => {
       const from = {};
@@ -232,7 +232,12 @@
     camera.fov = homeOpen ? 48 : 40;
     // 좁은 화면에서도 두 캐릭터가 모두 보이도록 거리를 맞춘다.
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    camera.userData.distance = Math.max(6.2, 3.2 / (halfHeight * camera.aspect) + 0.6);
+    const wanted = Math.max(6.2, 3.2 / (halfHeight * camera.aspect) + 0.6);
+    // 카메라가 칠판 벽을 뚫고 나가지 않게 하고, 모자란 만큼은 더 넓게 본다.
+    const distance = camera.userData.distance = Math.min(7.4, wanted);
+    if (!homeOpen && wanted > distance) {
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(3.2 / ((distance - 0.6) * camera.aspect)));
+    }
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe($('stage'));
@@ -246,7 +251,7 @@
       if (raw === 1) { tweens.delete(t); t.resolve(); }
     }
     men.forEach((m) => m.update(now / 1000));
-    classroom.update(now / 1000);
+    if (!lowMode) classroom.update(now / 1000); // 저사양에서는 선풍기를 멈춘다
     const d = camera.userData.distance || 8;
     shake *= 0.88;
     const jitter = () => (reducedMotion ? 0 : (Math.random() - 0.5) * shake);
@@ -511,10 +516,12 @@
     ]);
   }
 
-  // 켜면 해상도를 낮추고 그림자를 끈다. 선택은 이 기기에 저장된다.
+  // 켜면 해상도를 낮추고 그림자, 발밑의 빛, 선풍기를 끈다. 선택은 이 기기에 저장된다.
   function setLowMode(on) {
     lowMode = on;
     sun.castShadow = !on;
+    // 발밑의 빛과 원, 올라오는 빛 알갱이도 끈다. 누구 차례인지는 위쪽 체력 칸의 테두리로 보인다.
+    for (const m of men) m.light.visible = m.mark.visible = m.aura.visible = !on;
     document.body.classList.toggle('low', on);
     $('lowMode').setAttribute('aria-pressed', on);
     $('lowState').textContent = on ? '켜짐' : '꺼짐';
@@ -531,6 +538,8 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '교실에 사물함, 앞문, 뒷문이 생기고 칠판 쪽 배치가 바뀌었어요.',
+      '저사양 그래픽을 켜면 발밑의 빛과 선풍기가 멈춰요.',
       '교복에 주름이 지고, 움직이면 옷자락이 흔들려요.',
       '교복을 일자 핏으로 평평하게 바꾸고, 홍염은 하얀 양말, 청뢰는 검은 양말을 신었어요.',
       '교복 허리는 넉넉하게, 소매와 가슴은 날씬하게 바꿨어요.',

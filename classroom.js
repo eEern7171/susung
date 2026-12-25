@@ -98,7 +98,6 @@
     const deskParts = [
       [deskTop, M.top, matrix(0, DESK_H, 0)],
       [deskRim, M.dark, matrix(0, DESK_H - 0.012, 0)],
-      [BOX, M.dark, matrix(0, DESK_H + 0.004, -0.38, 0.5, 0.012, 0.05)],
       [BOX, M.metal, matrix(0, DESK_H - 0.14, 0, 0.98, 0.15, 0.56)],
       [BOX, M.metal, matrix(0, 0.3, 0, 1.04, 0.05, 0.05)],
     ];
@@ -141,14 +140,8 @@
     [7, 8.4].forEach((x, i) => stack(x, -7.6, 0, i + 2));
     [-5.4, -4, 3.4, 4.8].forEach((z, i) => stack(8.6, z, -Math.PI / 2, i + 1));
 
-    // ── 뒷벽: 문, 게시판, 시계, 교탁 ──────────────────────────
+    // ── 뒷벽: 사물함. 게시판과 시계는 앞벽 칠판 옆과 위에 있다 ──────────────────────────
     const back = -HALF_Z;
-    box(M.wood, -6.6, 1.75, back + 0.04, 1.9, 3.5, 0.1);
-    box(M.door, -6.6, 1.5, back + 0.1, 1.6, 3, 0.08);
-    box(M.corridor, -6.6, 3.2, back + 0.1, 1.6, 0.42, 0.06);
-    box(M.sky, -6.85, 1.85, back + 0.15, 0.16, 1.3, 0.02);
-    box(M.metal, -6.0, 1.45, back + 0.17, 0.07, 0.24, 0.07);
-
     const noticeBoard = canvasTexture(1024, 420, (c, w, h) => {
       c.fillStyle = '#1b8a45';
       c.fillRect(0, 0, w, h);
@@ -184,8 +177,8 @@
       c.fillStyle = '#f0b429';
       for (const [x, y] of [[150, 45], [700, 125], [840, 125]]) c.fillRect(x, y, 95, 26);
     });
-    box(M.frame, 3.6, 2.35, back + 0.04, 6.1, 2.6, 0.08);
-    plane(new THREE.MeshLambertMaterial({ map: noticeBoard }), 5.9, 2.42, 3.6, 2.35, back + 0.09, 0, 0);
+    box(M.frame, 6.85, 2.4, HALF_Z - 0.04, 4.6, 1.99, 0.08);
+    plane(new THREE.MeshLambertMaterial({ map: noticeBoard }), 4.4, 1.8, 6.85, 2.4, HALF_Z - 0.09, 0, Math.PI);
 
     const clockFace = canvasTexture(256, 256, (c) => {
       c.fillStyle = '#fbfaf4';
@@ -205,17 +198,114 @@
         c.stroke();
       }
     });
-    const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 36), M.dark);
+    const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.1, 36), M.dark);
     clock.rotation.x = Math.PI / 2;
-    clock.position.set(3.4, 4.15, back + 0.06);
+    clock.position.set(0, 4.23, HALF_Z - 0.06);
     scene.add(clock);
     const face = new THREE.Mesh(new THREE.CircleGeometry(0.36, 36), new THREE.MeshLambertMaterial({ map: clockFace }));
-    face.position.set(3.4, 4.15, back + 0.12);
+    face.position.set(0, 4.23, HALF_Z - 0.12);
+    face.rotation.y = Math.PI;
     scene.add(face);
 
-    box(M.top, 3.4, 1.62, -6.9, 2.1, 0.07, 0.8, BEIGE);
-    box(M.frame, 3.4, 1.25, -6.6, 1.9, 0.6, 0.05);
-    for (const x of [2.5, 4.3]) for (const z of [-7.2, -6.6]) box(M.metal, x, 0.8, z, 0.07, 1.6, 0.07);
+    // 교탁은 칠판 앞에 둔다.
+    box(M.top, 2.9, 1.42, 7.35, 1.8, 0.07, 0.75, BEIGE);
+    box(M.frame, 2.9, 1.08, 7.08, 1.6, 0.6, 0.05);
+    for (const x of [2.15, 3.65]) for (const z of [7.1, 7.6]) box(M.metal, x, 0.7, z, 0.07, 1.4, 0.07);
+
+    // ── 사물함: 3칸 2줄짜리 세 개. 가운데 것은 오른쪽 위 문이 열려 있다 ──────
+    const maple = canvasTexture(256, 512, (c, w, h) => {
+      c.fillStyle = '#e3c79c';
+      c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 90; i++) {
+        const x = Math.random() * w, bend = (Math.random() - 0.5) * 26;
+        c.strokeStyle = i % 3 ? 'rgba(178,132,82,.16)' : 'rgba(255,240,212,.25)';
+        c.lineWidth = 1 + Math.random() * 3;
+        c.beginPath();
+        c.moveTo(x, 0);
+        c.bezierCurveTo(x + bend, h * 0.33, x - bend, h * 0.66, x + bend / 2, h);
+        c.stroke();
+      }
+    });
+    M.maple = new THREE.MeshLambertMaterial({ map: maple });
+    M.edge = lambert(0x9a9da1);
+    M.inside = lambert(0x8a5f38);
+    M.steel = new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.35, metalness: 0.45 });
+    M.recess = lambert(0x74787e);
+    M.panel = lambert(0xffffff);
+    const numbers = new THREE.MeshLambertMaterial({ map: canvasTexture(768, 192, (c) => {
+      c.fillStyle = '#eceef0';
+      c.fillRect(0, 0, 768, 192);
+      c.fillStyle = '#25272b';
+      c.font = 'bold 46px sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      for (let n = 0; n < 18; n++) c.fillText(String(n + 1).padStart(2, '0'), (n % 6) * 128 + 64, Math.floor(n / 6) * 64 + 34);
+    }) });
+    const ring = new THREE.TorusGeometry(0.082, 0.02, 8, 24), disc = new THREE.CircleGeometry(0.08, 24);
+    const DOOR = [new THREE.Color(0xe8c8a0), new THREE.Color(0x9ccb57)];
+    const W = 1.96, H = 2.9, D = 0.8, KICK = 0.14, T = 0.045;
+    const cellW = (W - T * 4) / 3, cellH = (H - KICK - T * 3) / 2;
+    function lockers(cx, first, openCell) {
+      const front = back + 0.02 + D;
+      const mid = back + 0.02 + D / 2;
+      // 옆판, 윗판, 받침, 뒤판
+      for (const s of [-1, 1]) box(M.maple, cx + s * (W / 2 - T / 2), H / 2, mid - 0.01, T, H, D - 0.02);
+      box(M.maple, cx, H - T / 2, mid - 0.01, W, T, D - 0.02);
+      box(M.maple, cx, KICK / 2, mid - 0.03, W - T * 2, KICK, D - 0.06);
+      box(M.inside, cx, H / 2, back + 0.05, W - T * 2, H - 0.1, 0.03);
+      // 회색 테두리
+      for (let i = 0; i < 4; i++) box(M.edge, cx - W / 2 + T / 2 + i * (cellW + T), (H + KICK) / 2, front - 0.02, T, H - KICK, 0.05);
+      for (let i = 0; i < 3; i++) box(M.edge, cx, KICK + T / 2 + i * (cellH + T), front - 0.02, W, T, 0.052);
+      for (let i = 0; i < 6; i++) {
+        const row = i < 3 ? 0 : 1, column = i % 3;
+        const x = cx - W / 2 + T + cellW / 2 + column * (cellW + T);
+        const y = KICK + T + cellH / 2 + (row ? 0 : cellH + T);
+        // 오른쪽 경첩을 중심으로 여닫힌다.
+        const hinge = matrix(x + cellW / 2, y, front - 0.02, 1, 1, 1, 0, i === openCell ? 0.75 : 0, 0);
+        const on = (material, geometry, px, py, pz, sx, sy, sz, color) =>
+          put(geometry, material, hinge.clone().multiply(matrix(px - cellW / 2, py, pz, sx, sy, sz)), color);
+        on(M.panel, BOX, 0, 0, 0, cellW - 0.012, cellH - 0.012, 0.04, DOOR[row]);
+        const hx = -cellW / 2 + 0.15, hy = (row ? 1 : -1) * (cellH / 2 - 0.3);
+        on(M.recess, disc, hx, hy, 0.022, 1, 1, 1);
+        on(M.steel, ring, hx, hy, 0.024, 1, 1, 0.7);
+        on(M.steel, BOX, hx, hy + 0.13, 0.025, 0.125, 0.09, 0.018);
+        for (const s of [-1, 1]) on(M.steel, BOX, cellW / 2 - 0.005, s * cellH * 0.36, 0.022, 0.022, 0.13, 0.02);
+        const n = first + i, plate = new THREE.PlaneGeometry(0.1, 0.06), uv = plate.attributes.uv;
+        for (let k = 0; k < 4; k++) uv.setXY(k, (n % 6 + uv.getX(k)) / 6, 1 - (Math.floor(n / 6) + 1 - uv.getY(k)) / 3);
+        const label = new THREE.Mesh(plate, numbers);
+        label.applyMatrix4(hinge.clone().multiply(matrix(hx - cellW / 2, hy + 0.13, 0.036)));
+        scene.add(label);
+        if (i === openCell) box(M.inside, x, y + cellH * 0.22, mid, cellW, 0.03, D - 0.1);
+      }
+      for (let i = 1; i < 3; i++) box(M.inside, cx - W / 2 + T / 2 + i * (cellW + T), H / 2, mid - 0.03, 0.03, H - 0.1, D - 0.08);
+      box(M.inside, cx, KICK + T * 1.5 + cellH, mid - 0.03, W - T * 2, 0.03, D - 0.08);
+    }
+    lockers(1.2, 0, -1);
+    lockers(3.2, 6, 2);
+    lockers(5.2, 12, -1);
+
+    // ── 앞문과 뒷문: 칠판을 바라볼 때 오른쪽 앞이 앞문, 왼쪽 앞이 뒷문 ─────────
+    for (const [side, z, name] of [[-1, 7.1, '앞문'], [1, 7.35, '뒷문']]) {
+      const at = (material, off, y, dz, depth, h, w) => box(material, side * (HALF_X - off), y, z + dz, depth, h, w);
+      at(M.wood, 0.04, 1.75, 0, 0.1, 3.5, 1.9);
+      at(M.door, 0.1, 1.5, 0, 0.08, 3, 1.6);
+      at(M.corridor, 0.1, 3.2, 0, 0.06, 0.42, 1.6);
+      at(M.wood, 0.13, 2.1, 0, 0.05, 1.1, 1.0);
+      at(M.sky, 0.15, 2.1, 0, 0.04, 0.98, 0.88);
+      at(M.wood, 0.16, 2.1, 0, 0.04, 0.98, 0.05);
+      at(M.metal, 0.17, 1.35, side * 0.62, 0.07, 0.26, 0.07);
+      const sign = canvasTexture(256, 96, (c, w, h) => {
+        c.fillStyle = '#f5f3ea';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#2b3350';
+        c.font = 'bold 60px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(name, w / 2, h / 2 + 3);
+      });
+      plane(new THREE.MeshLambertMaterial({ map: sign }), 0.8, 0.3, side * (HALF_X - 0.15), 3.2, z, 0, -side * Math.PI / 2);
+    }
+
 
     // ── 왼쪽 벽: 복도 쪽 나무 창문과 선풍기 ─────────────────────
     const left = -HALF_X;
@@ -260,20 +350,17 @@
       c.fillStyle = '#eef3ea';
       c.font = 'bold 120px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
       c.textAlign = 'center';
-      c.fillText('수성대전', w / 2, 170);
-      c.font = '44px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-      c.fillStyle = '#f4d774';
-      c.fillText('오늘의 당번: 홍염, 청뢰', w / 2, 255);
+      c.fillText('수성대전', w / 2, 202);
     });
-    box(M.wood, 0, 2.5, HALF_Z - 0.04, 8.3, 2.7, 0.08);
-    plane(new THREE.MeshLambertMaterial({ map: chalkboard }), 8, 2.45, 0, 2.5, HALF_Z - 0.09, 0, Math.PI);
+    box(M.wood, 0, 2.4, HALF_Z - 0.04, 8.3, 2.7, 0.08);
+    plane(new THREE.MeshLambertMaterial({ map: chalkboard }), 8, 2.45, 0, 2.4, HALF_Z - 0.09, 0, Math.PI);
 
     // 화분
     const leaf = new THREE.SphereGeometry(1, 10, 8);
-    put(new THREE.CylinderGeometry(0.32, 0.24, 0.55, 18), M.pot, matrix(-8.5, 0.28, 5.2));
+    put(new THREE.CylinderGeometry(0.32, 0.24, 0.55, 18), M.pot, matrix(-7.3, 0.28, -7.6));
     for (let i = 0; i < 12; i++) {
       const a = i * 2.4, r = 0.25 + (i % 3) * 0.13;
-      put(leaf, M.leaf, matrix(-8.5 + Math.cos(a) * r, 0.85 + (i % 4) * 0.24, 5.2 + Math.sin(a) * r, 0.34, 0.05, 0.15, 0.3, -a, 0.6));
+      put(leaf, M.leaf, matrix(-7.3 + Math.cos(a) * r, 0.85 + (i % 4) * 0.24, -7.6 + Math.sin(a) * r, 0.34, 0.05, 0.15, 0.3, -a, 0.6));
     }
 
     for (const { geometry, material, items } of batches.values()) {
@@ -282,7 +369,7 @@
         m.setMatrixAt(i, local);
         if (color) m.setColorAt(i, color);
       });
-      m.castShadow = [M.top, M.dark, M.metal, M.seat].includes(material);
+      m.castShadow = [M.top, M.dark, M.metal, M.seat, M.maple, M.panel].includes(material);
       m.receiveShadow = material !== M.lamp && material !== M.sky;
       m.frustumCulled = false;
       scene.add(m);

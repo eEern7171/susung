@@ -1,0 +1,57 @@
+'use strict';
+// 몸집 바꾸기: 키는 그대로 두고 몸통, 팔다리, 옷의 둘레만 키운다.
+// 옷은 관절에 붙은 천이라 처음 모양(뼈대에 붙인 자세)의 점을 옮기면 움직일 때도 그대로 따라온다.
+function makeHeavier(joints, { torso, belly, chest, limb }) {
+  const ramp = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const bulge = (y, width) => Math.exp(-(((y / torso - 0.1) / width) ** 2));
+  const spine = joints.spine;
+  const arms = [joints.armL, joints.armR], legs = [joints.legL, joints.legR];
+  const armX = arms.map((a) => a.position.x), legX = legs.map((l) => l.position.x), shoulder = arms[0].position.y;
+  const width = (y) => 1 + (chest - 1) * (1 - ramp(0.62, 0.8, y / torso)) + (belly - chest) * bulge(y, 0.3);
+
+  for (const cloth of spine.children) {
+    if (!cloth.isSkinnedMesh) continue;
+    const p = cloth.geometry.attributes.position, bone = cloth.geometry.attributes.skinIndex;
+    let arm = -1, lowest = 0, middle = 0;
+    for (let i = 0; i < p.count; i++) {
+      if (bone.getX(i) >= 6) arm = Math.floor((bone.getX(i) - 6) / 3); // outfit.js의 뼈 순서: 6번부터 팔마다 3개
+      lowest = Math.min(lowest, p.getY(i));
+      middle += p.getX(i);
+    }
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), z = p.getZ(i);
+      const y = p.getY(i);
+      if (arm >= 0) { // 소매
+        x = armX[arm] + (x - armX[arm]) * (1 + (limb - 1) * (1 - ramp(shoulder - 0.12, shoulder - 0.02, y)));
+        z *= limb;
+      } else if (lowest < -0.4) { // 바지
+        const center = middle * legX[0] > 0 ? legX[0] : legX[1];
+        x = center + (x - center) * limb;
+        z *= limb;
+      } else { // 셔츠. 배는 앞으로 조금 더 나온다.
+        x *= width(y);
+        z *= width(y) * (z > 0 ? 1 + 0.12 * bulge(y, 0.28) : 1);
+      }
+      p.setXYZ(i, x, y, z);
+    }
+    cloth.geometry.computeVertexNormals();
+  }
+
+  // 넓어진 몸에 맞춰 어깨(소매의 중간 관절 포함)와 다리를 바깥으로 옮긴다.
+  for (const o of spine.children) {
+    if (o.isGroup && Math.abs(Math.abs(o.position.x) - Math.abs(armX[0])) < 1e-6) o.position.x += Math.sign(o.position.x) * 0.195 * (chest - 1);
+  }
+  for (const leg of legs) leg.position.x += Math.sign(leg.position.x) * 0.028;
+  for (const side of ['L', 'R']) {
+    const upper = joints['arm' + side].children[0], [fore, hand] = joints['fore' + side].children;
+    upper.scale.x *= limb;
+    upper.scale.z *= limb;
+    fore.scale.set(limb, 1, limb);
+    hand.scale.setScalar(1.1);
+  }
+  const [chestPart, neck, head] = spine.children;
+  chestPart.scale.x *= chest;
+  chestPart.scale.z *= chest;
+  neck.scale.set(1.25, 1, 1.25);
+  head.scale.set(1.05, 1, 1.03);
+}

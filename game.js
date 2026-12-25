@@ -123,10 +123,17 @@
     SHAPES.foot.computeVertexNormals();
   }
 
+  // 기본 캐릭터를 175cm, 65kg으로 볼 때 양형우는 166cm, 80kg이다.
+  const LOOKS = [
+    { skin: 0xa56b45, height: 166 / 175, build: { belly: 1.36, chest: 1.22, limb: 1.22 } },
+    { skin: 0xe0a076, height: 1 },
+  ];
   function createStickman(index) {
+    const look = LOOKS[index];
     const color = FIGHTERS[index].color;
-    const skin = new THREE.MeshStandardMaterial({ color: 0xe0a076, roughness: 0.55 });
+    const skin = new THREE.MeshStandardMaterial({ color: look.skin, roughness: 0.55 });
     const root = new THREE.Group();
+    root.scale.setScalar(look.height);
     const homeX = index === 0 ? -2.2 : 2.2;
     const facing = index === 0 ? 1 : -1;
     root.position.x = homeX;
@@ -173,12 +180,14 @@
     // 옷 밖으로 튀어나오지 않게 옷 속의 몸을 조금 줄인다.
     spine.children[0].scale.set(0.9, 0.98, 0.95);
     for (const arm of pick('arm')) {
-      arm.children[0].scale.set(0.82, 0.84, 0.82);
-      arm.children[0].position.y = -0.07;
+      arm.children[0].scale.set(0.82, 0.5, 0.82); // 팔을 들어도 소매 밖으로 살이 나오지 않게 팔꿈치 쪽만 남긴다
+      arm.children[0].position.y = -0.21;
     }
     const outfit = wearUniform(THREE, index === 0 ? 'shirt' : 'polo', {
       spine, arms: pick('arm'), legs: pick('leg'), shins: pick('shin'), feet: [feet.L, feet.R], torso: TORSO, leg: LEG, footShape: SHAPES.foot,
     });
+
+    if (look.build) makeHeavier(joints, { torso: TORSO, ...look.build });
 
     // 누구 편인지 보여 주는 발밑의 빛
     const mark = mesh(new THREE.RingGeometry(0.62, 0.7, 48),
@@ -839,6 +848,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '양형우의 키, 피부색, 몸집이 바뀌었어요. 능력은 그대로예요.',
       '새 버전이 나오면 홈 화면에서 10초 안에 저절로 바뀌어요.',
       '게임에 들어올 때 비밀번호를 입력해요. 한 번 맞히면 그 기기에서는 다시 묻지 않아요.',
       '영역 전개를 쓰면 교실이 하얗게 덮이고 바로 푸른 영역이 펼쳐져요.',

@@ -240,7 +240,7 @@
   const men = [createStickman(0), createStickman(1)];
 
   // 전투 카메라: 3인칭. viewer(0 홍염, 1 청뢰)의 등 뒤 옆에서 상대를 바라본다. 청뢰 쪽은 좌우가 반대다.
-  const VIEW = { back: 4.7, side: 3.9, height: 2.6, aimX: 0.15, aimY: 1.25, fov: 52, halfWidth: 0.42 };
+  const VIEW = { back: 5.4, side: 2.9, height: 2.6, aimX: 0.6, aimY: 1.25, fov: 52, halfWidth: 0.42 };
   let viewer = 0, view = null; // view: 지금 카메라가 있는 쪽. 홍염 뒤 -1 ~ 청뢰 뒤 1
 
   function resize() {
@@ -311,7 +311,7 @@
       if (view === null || reducedMotion) view = goal;
       view += (goal - view) * (1 - Math.exp(-gap / 260));
       // 한 기기에서 둘이 할 때는 차례가 바뀌면 앞쪽으로 둥글게 돌아 반대편 뒤로 간다.
-      const around = VIEW.side + (1 - view * view) * 2.2;
+      const around = VIEW.side + (1 - view * view) * 3.2;
       camera.position.set(view * VIEW.back + jitter(), VIEW.height + jitter(), around + sway);
       camera.lookAt(view * VIEW.aimX, VIEW.aimY, 0);
     }
@@ -602,6 +602,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '전투 화면을 왼쪽으로 돌려서 등 뒤에 더 가깝게 보여요.',
       '전투 화면이 내 캐릭터 뒤에서 보는 3인칭으로 바뀌었어요.',
       '홈 화면의 알림을 누르면 사라져요.',
       '켜둔 게임도 새로고침 없이 새 버전으로 바뀌어요.',

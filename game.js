@@ -655,6 +655,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '캐릭터 선택이나 게임 방법을 다시 누르면 창이 닫혀요.',
       '1대1 전투는 빨간색, AI와 대전은 파란색으로 바꿨어요.',
       '모드 화면에서 1대1 전투와 AI와 대전의 자리를 바꿨어요.',
       'PLAY 안에 방 만들기, 한 기기에서 하기, 연습 모드, AI와 대전을 모았어요.',
@@ -674,27 +675,22 @@
       '뒷문을 복도 쪽 맨 뒤로 옮기고, 사물함을 늘리고, 천장에 선풍기 4개를 달았어요.',
       '교실에 사물함, 앞문, 뒷문이 생기고 칠판 쪽 배치가 바뀌었어요.',
       '저사양 그래픽을 켜면 발밑의 빛과 선풍기가 멈춰요.',
-      '교복에 주름이 지고, 움직이면 옷자락이 흔들려요.',
-      '교복을 일자 핏으로 평평하게 바꾸고, 홍염은 하얀 양말, 청뢰는 검은 양말을 신었어요.',
-      '교복 허리는 넉넉하게, 소매와 가슴은 날씬하게 바꿨어요.',
-      '홍염과 청뢰가 교복과 슬리퍼를 입었어요.',
-      '전투 배경을 3D 교실로 바꾸고, 홈 화면에서도 교실과 캐릭터가 보여요.',
-      '방을 만들고 방 번호 4자리로 들어올 수 있어요.',
-      '게임 이름을 수성대전으로 정하고 홈 화면을 만들었어요.',
-      '한 턴에 한 명씩 번갈아 행동하도록 바꿨어요.',
-      '캐릭터를 새 모양으로 바꾸고 비율을 다듬었어요.',
-      '게임을 가로 화면으로 바꿨어요.',
-      '초대 링크로 친구와 싸우는 온라인 1:1을 넣었어요.',
     ]],
   };
   let sheetOpener = null;
+  let sheetName = '';
   function openSheet(name) {
+    if (!$('sheet').hidden && sheetName === name) return closeSheet(); // 같은 버튼을 다시 누르면 닫는다
+    sheetName = name;
     const [title, items] = SHEETS[name];
     sheetOpener = document.activeElement;
     $('picker').hidden = true;
     $('sheetTitle').textContent = title;
     $('sheetList').replaceChildren(...items.map((item) => make('li', '', item)));
     $('sheet').hidden = false;
+    // 업데이트 로그가 스크롤해야 할 만큼 길면 가장 오래된 것부터 뺀다.
+    const sheet = $('sheet'), list = $('sheetList');
+    while (name === 'log' && sheet.scrollHeight > sheet.clientHeight && list.children.length > 1) list.lastChild.remove();
     $('closeSheet').focus();
   }
   function closeSheet() {
@@ -710,6 +706,7 @@
     try { localStorage.setItem('fighter', index); } catch { /* 저장이 막힌 브라우저 */ }
   }
   function openPicker() {
+    if (!$('picker').hidden) return closePicker(); // 다시 누르면 닫는다
     $('sheet').hidden = true;
     $('picker').hidden = false;
     $('fighters').children[picked].focus();

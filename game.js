@@ -76,7 +76,6 @@
     punch: { turn: 0, spine: 0.35, armL: 0.5, foreL: -1.5, armR: -1.8, foreR: 0, legL: -0.8, shinL: 0.7, legR: 0.7, shinR: 0.1 },
     cast: { turn: 0, spine: 0.2, armL: -1.7, foreL: 0, armR: -1.7, foreR: 0, legL: -0.5, shinL: 0.5, legR: 0.5, shinR: 0.1 },
     raise: { turn: 0.4, spine: -0.15, armL: -2.9, foreL: -0.2, armR: -2.9, foreR: -0.2, legL: -0.2, shinL: 0.2, legR: 0.2, shinR: 0.2 },
-    guard: { turn: 0.2, spine: 0.25, armL: -1.5, foreL: -1.5, armR: -1.4, foreR: -1.6, legL: -0.6, shinL: 0.9, legR: 0.3, shinR: 0.7 },
     hit: { turn: 0.2, spine: -0.5, armL: -0.9, foreL: -0.3, armR: -1.1, foreR: -0.3, legL: -0.6, shinL: 0.3, legR: 0.1, shinR: 0.5 },
     limp: { turn: 0, spine: 0, armL: -0.3, foreL: -0.2, armR: 0.3, foreR: -0.2, legL: -0.1, shinL: 0.2, legR: 0.1, shinR: 0.1 },
     sign: { turn: 0.3, spine: 0.06, armL: 0.25, foreL: -0.5, armR: -1.35, foreR: -1.85, legL: -0.45, shinL: 0.6, legR: 0.35, shinR: 0.35 }, // 영역 전개
@@ -418,6 +417,32 @@
     removeEffect(wave);
   }
 
+  // 회복: 초록 고리가 발에서 머리까지 올라가고 초록 빛이 떠오른다.
+  async function healGlow(man) {
+    const COLOR = 0x4dff88;
+    const rings = [0, 0.22].map((late) => ({ late, ring: effect(new THREE.TorusGeometry(0.75, 0.035, 8, 40), COLOR, 0) }));
+    const sparks = Array.from({ length: 14 }, (_, i) => {
+      const angle = i * 2.4, spark = effect(new THREE.OctahedronGeometry(0.06), COLOR, 0);
+      spark.position.set(man.homeX + Math.cos(angle) * 0.7, 0, Math.sin(angle) * 0.7);
+      return { spark, late: (i % 7) * 0.06 };
+    });
+    for (const { ring } of rings) {
+      ring.rotation.x = Math.PI / 2;
+      ring.position.x = man.homeX;
+    }
+    await tween(900, (t) => {
+      const rise = (o, late, top) => {
+        const k = Math.max(0, Math.min(1, (t - late) / (1 - late)));
+        o.position.y = 0.1 + k * top;
+        o.material.opacity = 0.9 * Math.sin(k * Math.PI);
+      };
+      rings.forEach(({ ring, late }) => rise(ring, late, 2.3));
+      sparks.forEach(({ spark, late }) => rise(spark, late, 2.6));
+    });
+    for (const { ring } of rings) removeEffect(ring);
+    for (const { spark } of sparks) removeEffect(spark);
+  }
+
   async function projectile(from, to, isLightning) {
     const shot = effect(isLightning ? new THREE.ConeGeometry(0.12, 1.3, 8) : new THREE.SphereGeometry(0.24, 20, 14), from.color, 1);
     if (isLightning) shot.rotation.z = -from.facing * Math.PI / 2;
@@ -490,7 +515,7 @@
       ui.fill.classList.toggle('low', ratio <= 0.3);
       [...ui.pips.children].forEach((pip, n) => pip.classList.toggle('on', n < p.energy));
       ui.caption.textContent = `체력 ${p.hp} · 주력 ${p.energy}`;
-      ui.burn.textContent = [p.domain && `영역 ${p.domain}턴`, p.guard && '방어 중', p.burn && `화상 ${p.burn}턴`].filter(Boolean).join(' · ');
+      ui.burn.textContent = [p.domain && `영역 ${p.domain}턴`, p.burn && `화상 ${p.burn}턴`].filter(Boolean).join(' · ');
       men[i].energy = p.energy;
     });
   }
@@ -527,13 +552,12 @@
     if (e.hit) {
       popup(e.target, `${e.crit ? '치명타! ' : ''}-${e.damage}`, e.crit ? '#ffe14d' : '#ffffff', e.damage);
       shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : 0.15);
-      const recoil = foe.homeX + me.facing * (e.guarded ? 0.1 : 0.35);
+      const recoil = foe.homeX + me.facing * 0.35;
       const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
       const effects = burst(foe.homeX, me.color, action.kind === 'ultimate' ? 2 : 0.7);
-      if (!e.guarded) await foe.pose('hit', 100);
+      await foe.pose('hit', 100);
       await Promise.all([knock, effects]);
-      if (e.guarded) say(`${josa(nameOf(e.target), '이', '가')} 공격을 막아냈다!`);
-      else if (action.burn) say(`${nameOf(e.target)}에게 화상을 입혔다!`);
+      if (action.burn) say(`${nameOf(e.target)}에게 화상을 입혔다!`);
       else if (action.drain) say(`${nameOf(e.target)}의 주력이 줄었다!`);
     } else {
       popup(e.target, '빗나감', '#c3c6d4');
@@ -542,7 +566,7 @@
     }
     me.boost = 0;
     const back = [me.pose('idle', 260), moveTo(me.homeX, 260)];
-    if (e.players[e.target].hp > 0 && !e.guarded) back.push(foe.pose('idle', 260));
+    if (e.players[e.target].hp > 0) back.push(foe.pose('idle', 260));
     await Promise.all(back);
     await wait(350);
   }
@@ -695,9 +719,9 @@
     shake = 0.5;
     say(`${josa(FIGHTERS[e.player].name, '이', '가')} 영역을 펼쳤다! 이제 공격이 반드시 맞는다!`);
     const effects = burst(men[e.target].homeX, 0xffe95a, 2);
-    if (!e.guarded) await men[e.target].pose('hit', 100);
+    await men[e.target].pose('hit', 100);
     await effects;
-    if (e.players[e.target].hp > 0 && !e.guarded) await men[e.target].pose('idle', 260);
+    if (e.players[e.target].hp > 0) await men[e.target].pose('idle', 260);
     await wait(500);
   }
 
@@ -723,11 +747,14 @@
       await wait(600);
       man.boost = 0;
       await man.pose('idle', 220);
-    } else if (e.type === 'guard') {
-      say(`${josa(name, '이', '가')} 방어 자세를 잡았다!`);
-      await man.pose('guard', 200);
+    } else if (e.type === 'heal') {
+      say(e.amount ? `${josa(name, '이', '가')} 체력을 회복했다!` : `${name}의 체력은 이미 가득하다!`);
+      const glow = healGlow(man);
+      await man.pose('raise', 300);
       showStatus(e.players);
-      await wait(400);
+      if (e.amount) popup(e.player, `+${e.amount}`, '#7dffa0');
+      await glow;
+      await man.pose('idle', 220);
     } else if (e.type === 'burn') {
       say(`${josa(name, '이', '가')} 화상 피해를 입었다!`);
       showStatus(e.players);
@@ -736,7 +763,7 @@
       await wait(350);
     } else if (e.type === 'turn') {
       showStatus(e.players);
-      await Promise.all(men.map((m, i) => m.pose(e.players[i].guard ? 'guard' : 'idle', 150)));
+      await Promise.all(men.map((m) => m.pose('idle', 150)));
     } else if (e.type === 'end') {
       const falling = men.filter((_, i) => e.players[i].hp <= 0);
       await Promise.all(falling.map(async (m) => {
@@ -765,8 +792,8 @@
   const canShareLink = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
   function showButtons(list) {
-    $('buttons').replaceChildren(...list.map(({ title, detail, disabled, onClick }) => {
-      const button = make('button');
+    $('buttons').replaceChildren(...list.map(({ title, detail, disabled, className, onClick }) => {
+      const button = make('button', className);
       button.type = 'button';
       button.disabled = !!disabled;
       button.append(make('b', '', title), make('span', '', detail));
@@ -843,11 +870,12 @@
       '한 턴에 한 명만 행동하고, 행동하면 상대 차례가 돼요.',
       '기술을 쓰려면 주력이 필요해요. 내 차례가 올 때마다 1씩 회복해요.',
       '주력 모으기: 주력 +4. 큰 기술을 준비할 때 써요.',
-      '방어: 다음 내 차례까지 받는 피해가 70% 줄고, 주력 +2.',
+      '회복: 체력을 25 채우고 차례를 넘겨요. 누구나 한 판에 3번 쓸 수 있어요.',
       '영역 전개(양형우): 주력 10으로 써요. 내 3턴 동안 공격이 반드시 맞고 더 세져요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '방어가 없어지고 초록색 회복이 생겼어요. 한 판에 3번, 체력을 25 채워요.',
       '양형우의 키, 피부색, 몸집이 바뀌었어요. 능력은 그대로예요.',
       '새 버전이 나오면 홈 화면에서 10초 안에 저절로 바뀌어요.',
       '게임에 들어올 때 비밀번호를 입력해요. 한 번 맞히면 그 기기에서는 다시 묻지 않아요.',
@@ -1066,7 +1094,8 @@
     // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 공격 기술만 보여 준다.
     showButtons(Object.entries(practice ? FIGHTERS[player].skills : Rules.getActions(player)).map(([id, a]) => ({
       title: a.name,
-      detail: `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}`,
+      detail: `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}`,
+      className: id === 'heal' ? 'heal' : '',
       disabled: !Rules.canUse(state, player, id),
       onClick: () => {
         showButtons([]);

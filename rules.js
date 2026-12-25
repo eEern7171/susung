@@ -10,7 +10,7 @@
     startEnergy: 4,
     energyPerTurn: 1,   // 내 차례가 올 때마다 회복
     secondBonus: 2,     // 나중에 시작하는 쪽이 더 받는 주력
-    guardMultiplier: 0.3,
+    healUses: 3,        // 한 판에 회복할 수 있는 횟수. 회복만 하면서 버티지 못하게 한다
     critChance: 0.1,
     critMultiplier: 1.5,
     burnDamage: 5,
@@ -20,7 +20,7 @@
 
   const COMMON = {
     charge: { name: '주력 모으기', kind: 'charge', cost: 0, gain: 4, desc: '주력 +4' },
-    guard: { name: '방어', kind: 'guard', cost: 0, gain: 2, desc: '다음 피해 70% 감소, 주력 +2' },
+    heal: { name: '회복', kind: 'heal', cost: 0, heal: 25, desc: '체력 +25' },
   };
 
   const FIGHTERS = [
@@ -38,7 +38,7 @@
       name: '청뢰', color: 0x38a8ff,
       skills: {
         punch: { name: '주력 주먹', kind: 'melee', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
-        spear: { name: '번개창', kind: 'projectile', cost: 3, power: 21, accuracy: 1, pierce: true, desc: '피해 21, 방어 무시' },
+        spear: { name: '번개창', kind: 'projectile', cost: 3, power: 23, accuracy: 1, desc: '피해 23, 꼭 명중' },
         shock: { name: '감전', kind: 'projectile', cost: 4, power: 16, accuracy: 0.95, drain: 3, desc: '피해 16, 상대 주력 -3' },
         thunder: { name: '낙뢰', kind: 'ultimate', cost: 8, power: 46, accuracy: 0.9, desc: '피해 46, 명중 90%' },
       },
@@ -51,7 +51,7 @@
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자, 'draw': 무승부
       rng: seed >>> 0,
-      players: FIGHTERS.map(() => ({ hp: CONFIG.maxHp, energy: CONFIG.startEnergy, burn: 0, guard: false, domain: 0 })),
+      players: FIGHTERS.map(() => ({ hp: CONFIG.maxHp, energy: CONFIG.startEnergy, burn: 0, domain: 0, heals: CONFIG.healUses })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
@@ -67,7 +67,8 @@
     return state.winner === null
       && state.current === player
       && Object.prototype.hasOwnProperty.call(actions, actionId)
-      && state.players[player].energy >= actions[actionId].cost;
+      && state.players[player].energy >= actions[actionId].cost
+      && (actionId !== 'heal' || state.players[player].heals > 0);
   }
 
   // 시드 난수: 같은 시드와 같은 명령이면 항상 같은 결과가 나온다.
@@ -103,30 +104,30 @@
     me.energy -= action.cost;
     const inDomain = me.domain > 0; // 내 영역 안에서는 공격이 반드시 맞고 더 세다
 
-    if (action.kind === 'guard' || action.kind === 'charge') {
+    if (action.kind === 'charge') {
       me.energy = Math.min(CONFIG.maxEnergy, me.energy + action.gain);
-      if (action.kind === 'guard') me.guard = true; // 내 차례가 다시 올 때까지 유지
-      emit({ type: action.kind, player });
+      emit({ type: 'charge', player });
+    } else if (action.kind === 'heal') {
+      const amount = Math.min(action.heal, CONFIG.maxHp - me.hp); // 최대 체력을 넘지 않는다
+      me.hp += amount;
+      me.heals -= 1;
+      emit({ type: 'heal', player, amount });
     } else if (action.kind === 'domain') {
       me.domain = action.turns;
-      const guarded = foe.guard;
-      const damage = Math.round(action.power * (guarded ? CONFIG.guardMultiplier : 1));
-      foe.hp = Math.max(0, foe.hp - damage);
-      emit({ type: 'domain', player, target, damage, guarded });
+      foe.hp = Math.max(0, foe.hp - action.power);
+      emit({ type: 'domain', player, target, damage: action.power });
     } else {
       const hit = random(state) < action.accuracy || inDomain;
       const crit = hit && random(state) < CONFIG.critChance;
-      const guarded = foe.guard && !action.pierce;
       let damage = 0;
       if (hit) {
         damage = action.power * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1);
-        if (guarded) damage *= CONFIG.guardMultiplier;
         damage = Math.max(1, Math.round(damage));
         foe.hp = Math.max(0, foe.hp - damage);
         if (action.burn) foe.burn = action.burn;
         if (action.drain) foe.energy = Math.max(0, foe.energy - action.drain);
       }
-      emit({ type: 'attack', player, target, actionId, hit, crit, damage, guarded });
+      emit({ type: 'attack', player, target, actionId, hit, crit, damage });
     }
     if (foe.hp <= 0 || state.turn >= CONFIG.maxTurns) return finish();
     if (inDomain && action.kind !== 'domain') {
@@ -134,10 +135,9 @@
       if (me.domain === 0) emit({ type: 'domainEnd', player });
     }
 
-    // 상대 차례 시작: 방어가 풀리고, 화상 피해를 입고, 주력을 회복한다.
+    // 상대 차례 시작: 화상 피해를 입고, 주력을 회복한다.
     state.turn += 1;
     state.current = target;
-    foe.guard = false;
     if (foe.burn > 0) {
       foe.burn -= 1;
       foe.hp = Math.max(0, foe.hp - CONFIG.burnDamage);
@@ -176,15 +176,14 @@
       const a = actions[id];
       let weight;
       if (a.kind === 'charge') weight = me.energy >= 8 ? 0 : 3;
-      else if (a.kind === 'guard') weight = foe.energy >= 7 ? 4 : 0.7;
+      else if (a.kind === 'heal') weight = CONFIG.maxHp - me.hp < a.heal ? 0 : 5 * (1 - me.hp / CONFIG.maxHp); // 많이 다쳤을수록 자주
       else if (a.kind === 'domain') weight = me.domain > 0 ? 0 : 8;
       else {
         weight = 1 + a.power / 10;
-        if (foe.guard && !a.pierce) weight *= 0.4;
-        if (a.power >= foe.hp && (!foe.guard || a.pierce)) weight += 12;
+        if (a.power >= foe.hp) weight += 12;
         if (a.burn && foe.burn > 0) weight *= 0.3;
       }
-      if (me.domain > 0 && (a.kind === 'charge' || a.kind === 'guard')) weight *= 0.4; // 영역이 열려 있을 때는 공격을 서두른다
+      if (me.domain > 0 && (a.kind === 'charge' || a.kind === 'heal')) weight *= 0.4; // 영역이 열려 있을 때는 공격을 서두른다
       return { id, weight };
     });
     let roll = (rand || Math.random)() * options.reduce((sum, o) => sum + o.weight, 0);

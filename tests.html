@@ -34,12 +34,18 @@ const last = (x) => x.events[x.events.length - 1];
   check('없는 기술은 거부', !R.canUse(s, 0, 'toString') && !R.canUse(s, 0, 'thunder'));
 }
 {
-  const g = R.takeTurn(battle(1), 'guard').state;
-  const x = R.takeTurn(g, 'punch');
-  check('방어하면 다음 피해가 줄어든다', g.players[1].guard && x.events[0].guarded && x.events[0].damage <= 5);
-  check('내 차례가 오면 방어가 풀린다', !x.state.players[1].guard);
-  const y = R.takeTurn(R.takeTurn(battle(0), 'guard').state, 'spear');
-  check('번개창은 방어를 무시한다', !y.events[0].guarded && y.events[0].damage >= 20);
+  for (const player of [0, 1]) {
+    const s = battle(player), { heal } = R.getActions(player).heal, energy = s.players[player].energy;
+    s.players[player].hp = 50;
+    const x = R.takeTurn(s, 'heal');
+    check(`회복하면 체력이 늘고 차례가 넘어간다 (${R.FIGHTERS[player].name})`, x.state.players[player].hp === 50 + heal
+      && x.state.players[player].energy === energy && x.state.current === 1 - player && x.state.players[1 - player].hp === 120);
+    s.players[player].hp = 115;
+    const y = R.takeTurn(s, 'heal');
+    check('회복해도 최대 체력을 넘지 않는다', y.state.players[player].hp === 120 && y.events[0].amount === 5);
+    s.players[player].heals = 1;
+    check('횟수를 다 쓰면 회복할 수 없다', R.canUse(s, player, 'heal') && !R.canUse(Object.assign(R.takeTurn(s, 'heal').state, { current: player }), player, 'heal'));
+  }
 }
 {
   const s = battle(0);

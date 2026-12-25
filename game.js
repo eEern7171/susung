@@ -239,6 +239,10 @@
   let shake = 0;
   const men = [createStickman(0), createStickman(1)];
 
+  // 전투 카메라: 3인칭. viewer(0 홍염, 1 청뢰)의 등 뒤 옆에서 상대를 바라본다. 청뢰 쪽은 좌우가 반대다.
+  const VIEW = { back: 4.7, side: 3.9, height: 2.6, aimX: 0.15, aimY: 1.25, fov: 52, halfWidth: 0.42 };
+  let viewer = 0, view = null; // view: 지금 카메라가 있는 쪽. 홍염 뒤 -1 ~ 청뢰 뒤 1
+
   function resize() {
     const { clientWidth: w, clientHeight: h } = $('stage');
     if (!w || !h) return;
@@ -246,14 +250,11 @@
     renderer.setPixelRatio(Math.min(devicePixelRatio, sharpest));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = homeOpen ? 52 : 40;
-    // 좁은 화면에서도 두 캐릭터가 모두 보이도록 거리를 맞춘다.
-    const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const wanted = Math.max(6.2, 3.2 / (halfHeight * camera.aspect) + 0.6);
-    // 카메라가 칠판 벽을 뚫고 나가지 않게 하고, 모자란 만큼은 더 넓게 본다.
-    const distance = camera.userData.distance = Math.min(9, wanted);
-    if (!homeOpen && wanted > distance) {
-      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(3.2 / ((distance - 0.6) * camera.aspect)));
+    camera.fov = homeOpen ? 52 : VIEW.fov;
+    if (!homeOpen) {
+      // 세로로 긴 화면에서도 두 캐릭터가 모두 보이게 더 넓게 본다.
+      const halfHeight = Math.max(Math.tan(THREE.MathUtils.degToRad(VIEW.fov / 2)), VIEW.halfWidth / camera.aspect);
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(halfHeight));
     }
     camera.updateProjectionMatrix();
   }
@@ -287,6 +288,7 @@
 
   renderer.setAnimationLoop(() => {
     const now = performance.now();
+    const gap = Math.min(100, now - lastFrame);
     watchSpeed(now);
 
     for (const t of [...tweens]) {
@@ -296,18 +298,22 @@
     }
     men.forEach((m) => m.update(now / 1000));
     if (!lowMode && saver < 3) classroom.update(now / 1000); // 저사양에서는 선풍기를 멈춘다
-    const d = camera.userData.distance || 8;
     shake *= 0.88;
     const jitter = () => (reducedMotion ? 0 : (Math.random() - 0.5) * shake);
-    const sway = reducedMotion ? 0 : Math.sin(now / 5000) * 0.35;
+    const sway = reducedMotion ? 0 : Math.sin(now / 5000) * 0.15;
     if (homeOpen) {
       // 홈 화면: 교실 가운데의 두 캐릭터 둘레를 천천히 돈다.
       const angle = reducedMotion ? 0.3 : (now - homeSince) / 7000 - 0.3;
       camera.position.set(Math.sin(angle) * 6.3, 2.6, Math.cos(angle) * 6.3);
       camera.lookAt(0, 1.55, 0);
     } else {
-    camera.position.set(sway + jitter(), 1.3 + d * 0.2 + jitter(), d);
-    camera.lookAt(0, 1.3, 0);
+      const goal = viewer === 0 ? -1 : 1;
+      if (view === null || reducedMotion) view = goal;
+      view += (goal - view) * (1 - Math.exp(-gap / 260));
+      // 한 기기에서 둘이 할 때는 차례가 바뀌면 앞쪽으로 둥글게 돌아 반대편 뒤로 간다.
+      const around = VIEW.side + (1 - view * view) * 2.2;
+      camera.position.set(view * VIEW.back + jitter(), VIEW.height + jitter(), around + sway);
+      camera.lookAt(view * VIEW.aimX, VIEW.aimY, 0);
     }
     renderer.render(scene, camera);
   });
@@ -552,6 +558,7 @@
   }
   function closeHome() {
     homeOpen = false;
+    view = null;
     document.body.classList.remove('at-home');
     resize();
     $('home').hidden = true;
@@ -595,6 +602,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '전투 화면이 내 캐릭터 뒤에서 보는 3인칭으로 바뀌었어요.',
       '홈 화면의 알림을 누르면 사라져요.',
       '켜둔 게임도 새로고침 없이 새 버전으로 바뀌어요.',
       '느린 컴퓨터에서는 화질을 자동으로 낮춰서 덜 끊겨요.',
@@ -704,6 +712,7 @@
 
   // 지금 누구 차례인지 화면에 표시한다. player가 null이면 표시를 지운다.
   function showCurrent(player) {
+    if (player !== null) viewer = mode === 'local' ? player : me;
     men.forEach((m, i) => {
       $('status' + i).classList.toggle('active', i === player);
       m.mark.material.opacity = player === null || i === player ? 1 : 0.25;
@@ -797,6 +806,7 @@
     $('room').hidden = true;
     $('turn').textContent = '';
     me = code ? 1 : 0;
+    viewer = me;
     const cancel = { title: '취소', detail: '메뉴로 돌아가기', onClick: () => goHome() };
     if (!code) {
       say('방을 만드는 중…');

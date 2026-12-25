@@ -39,9 +39,9 @@
       name: '청뢰', color: 0x38a8ff,
       skills: {
         punch: { name: '주력 주먹', kind: 'melee', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
-        spear: { name: '번개창', kind: 'projectile', cost: 30, power: 23, accuracy: 1, desc: '피해 23' },
-        shock: { name: '감전', kind: 'projectile', cost: 40, power: 16, accuracy: 1, drain: 30, desc: '피해 16, 상대 주력 -30' },
-        thunder: { name: '낙뢰', kind: 'ultimate', cost: 80, power: 46, accuracy: 1, desc: '피해 46' },
+        spear: { name: '번개창', kind: 'projectile', cost: 30, power: 26, accuracy: 1, desc: '피해 26' },
+        shock: { name: '감전', kind: 'projectile', cost: 40, power: 18, accuracy: 1, drain: 30, desc: '피해 18, 상대 주력 -30' },
+        thunder: { name: '낙뢰', kind: 'ultimate', cost: 80, power: 52, accuracy: 1, desc: '피해 52' },
       },
     },
   ];

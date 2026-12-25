@@ -23,24 +23,25 @@
     heal: { name: '회복', kind: 'heal', cost: 0, heal: 25, desc: '체력 +25' },
   };
 
+  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율
   const FIGHTERS = [
     {
       name: '양형우', color: 0xff5a36,
       skills: {
         punch: { name: '매콤 펀치', kind: 'melee', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
-        devour: { name: '포식', kind: 'bite', cost: 30, power: 23, accuracy: 0.95, desc: '피해 23' },
-        ember: { name: '불씨 낙인', kind: 'projectile', cost: 40, power: 14, accuracy: 0.95, burn: 3, desc: '피해 14, 3턴 화상' },
-        blast: { name: '대폭발', kind: 'ultimate', cost: 80, power: 48, accuracy: 0.85, desc: '피해 48, 명중 85%' },
-        domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 30, accuracy: 1, turns: 3, desc: '피해 30, 3턴간 꼭 명중, 공격 1.5배' },
+        devour: { name: '포식', kind: 'bite', cost: 30, power: 25, accuracy: 1, absorb: 0.2, desc: '피해 25, 피해의 20% 회복' },
+        ember: { name: '불씨 낙인', kind: 'projectile', cost: 40, power: 14, accuracy: 1, burn: 3, desc: '피해 14, 3턴 화상' },
+        blast: { name: '대폭발', kind: 'ultimate', cost: 80, power: 48, accuracy: 1, desc: '피해 48' },
+        domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 30, accuracy: 1, turns: 3, desc: '피해 30, 3턴간 공격 1.5배' },
       },
     },
     {
       name: '청뢰', color: 0x38a8ff,
       skills: {
         punch: { name: '주력 주먹', kind: 'melee', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
-        spear: { name: '번개창', kind: 'projectile', cost: 30, power: 23, accuracy: 1, desc: '피해 23, 꼭 명중' },
-        shock: { name: '감전', kind: 'projectile', cost: 40, power: 16, accuracy: 0.95, drain: 30, desc: '피해 16, 상대 주력 -30' },
-        thunder: { name: '낙뢰', kind: 'ultimate', cost: 80, power: 46, accuracy: 0.9, desc: '피해 46, 명중 90%' },
+        spear: { name: '번개창', kind: 'projectile', cost: 30, power: 23, accuracy: 1, desc: '피해 23' },
+        shock: { name: '감전', kind: 'projectile', cost: 40, power: 16, accuracy: 1, drain: 30, desc: '피해 16, 상대 주력 -30' },
+        thunder: { name: '낙뢰', kind: 'ultimate', cost: 80, power: 46, accuracy: 1, desc: '피해 46' },
       },
     },
   ];
@@ -102,7 +103,7 @@
     const foe = state.players[target];
     const action = getActions(player)[actionId];
     me.energy -= action.cost;
-    const inDomain = me.domain > 0; // 내 영역 안에서는 공격이 반드시 맞고 더 세다
+    const inDomain = me.domain > 0; // 내 영역 안에서는 공격이 더 세다
 
     if (action.kind === 'charge') {
       me.energy = Math.min(CONFIG.maxEnergy, me.energy + action.gain);
@@ -119,15 +120,19 @@
     } else {
       const hit = random(state) < action.accuracy || inDomain;
       const crit = hit && random(state) < CONFIG.critChance;
-      let damage = 0;
+      let damage = 0, absorbed = 0;
       if (hit) {
         damage = action.power * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1);
         damage = Math.max(1, Math.round(damage));
         foe.hp = Math.max(0, foe.hp - damage);
+        if (action.absorb) {
+          absorbed = Math.min(Math.round(damage * action.absorb), CONFIG.maxHp - me.hp);
+          me.hp += absorbed;
+        }
         if (action.burn) foe.burn = action.burn;
         if (action.drain) foe.energy = Math.max(0, foe.energy - action.drain);
       }
-      emit({ type: 'attack', player, target, actionId, hit, crit, damage });
+      emit({ type: 'attack', player, target, actionId, hit, crit, damage, absorbed });
     }
     if (foe.hp <= 0 || state.turn >= CONFIG.maxTurns) return finish();
     if (inDomain && action.kind !== 'domain') {

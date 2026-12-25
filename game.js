@@ -640,6 +640,11 @@
     const back = [me.pose('idle', 260), moveTo(me.homeX, 260)];
     if (e.players[e.target].hp > 0) back.push(foe.pose('idle', 260));
     await Promise.all(back);
+    if (e.absorbed) {
+      popup(e.player, `+${e.absorbed}`, '#7dffa0');
+      say(`${josa(FIGHTERS[e.player].name, '이', '가')} 체력을 ${e.absorbed} 흡수했다!`);
+      await wait(350);
+    }
     await wait(350);
   }
 
@@ -789,7 +794,7 @@
     showStatus(e.players);
     popup(e.target, `-${e.damage}`, '#ffffff', e.damage);
     shake = 0.5;
-    say(`${josa(FIGHTERS[e.player].name, '이', '가')} 영역을 펼쳤다! 이제 공격이 반드시 맞는다!`);
+    say(`${josa(FIGHTERS[e.player].name, '이', '가')} 영역을 펼쳤다! 이제 공격이 1.5배로 세진다!`);
     const effects = burst(men[e.target].homeX, 0xffe95a, 2);
     await men[e.target].pose('hit', 100);
     await effects;
@@ -944,10 +949,11 @@
       '기술을 쓰려면 주력이 필요해요. 내 차례가 올 때마다 10씩 회복해요.',
       '주력 모으기: 주력 +40. 큰 기술을 준비할 때 써요.',
       '회복: 체력을 25 채우고 차례를 넘겨요. 누구나 한 판에 3번 쓸 수 있어요.',
-      '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 반드시 맞고 더 세져요.',
+      '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '모든 기술이 꼭 맞아요. 포식은 피해가 25가 되고, 준 피해의 20%만큼 체력을 회복해요.',
       '포식이 더 빨라지고, 이빨이 작아져서 양형우를 가리지 않아요.',
       '양형우의 주력 주먹이 매콤 펀치로, 불꽃탄이 상대를 깨무는 포식으로 바뀌었어요.',
       '주력이 최대 100이 되고, 주력바가 파란색이 되었어요. 쓰는 주력도 10배라 세기는 그대로예요.',

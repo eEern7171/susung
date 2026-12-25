@@ -67,7 +67,21 @@ const last = (x) => x.events[x.events.length - 1];
       if (t.winner !== null) break;
     }
   }
-  check('영역 안에서는 반드시 맞고 1.5배, 3턴 뒤에 닫힌다', hits === 900 && ends === 300);
+  check('영역 안에서는 공격이 1.5배, 3턴 뒤에 닫힌다', hits === 900 && ends === 300);
+  const bite = (hp, seed) => { const b = battle(0); b.players[0].hp = hp; b.rng = seed; return R.takeTurn(b, 'devour'); };
+  let absorbs = true;
+  for (let i = 0; i < 500; i++) {
+    const y = bite(100, i * 7919), e = y.events[0];
+    absorbs = absorbs && e.damage === (e.crit ? 38 : 25) && y.state.players[0].hp === 100 + (e.crit ? 8 : 5);
+  }
+  check('포식은 피해 25를 주고 그 20%를 회복한다', absorbs);
+  check('포식으로 회복해도 최대 체력을 넘지 않는다', bite(R.CONFIG.maxHp - 2, 1).state.players[0].hp === R.CONFIG.maxHp && bite(R.CONFIG.maxHp, 1).events[0].absorbed === 0);
+  let always = true;
+  for (const p of [0, 1]) for (const id in R.FIGHTERS[p].skills) if (id !== 'domain') for (let i = 0; i < 500; i++) {
+    const b = battle(p); b.players[p].energy = 100; b.rng = i * 104729;
+    always = always && R.takeTurn(b, id).events[0].hit;
+  }
+  check('모든 기술은 꼭 맞는다', always);
   check('청뢰는 영역 전개를 쓸 수 없다', !('domain' in R.getActions(1)));
 }
 {

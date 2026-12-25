@@ -202,22 +202,7 @@
       new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }), scene, homeX, 0.015, 0);
     mark.rotation.x = -Math.PI / 2;
 
-    const light = new THREE.PointLight(color, 2, 5);
-    light.position.set(0, 1.4, -0.7);
-    root.add(light);
-
-    // 몸 주위로 올라가는 주력 입자. 기술을 쓰는 동안에만 보인다.
-    const count = 60;
-    const seeds = Array.from({ length: count }, () => [Math.random() * 6.28, 0.3 + Math.random() * 0.35, Math.random()]);
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
-    const aura = new THREE.Points(geometry, new THREE.PointsMaterial({
-      color, size: 0.09, transparent: true, opacity: 0.85, depthWrite: false,
-    }));
-    aura.frustumCulled = false;
-    root.add(aura);
-
-    const man = { root, hips, isDummy: false, joints, mark, light, aura, homeX, facing, color, boost: 0, breathing: true, turn: 0 };
+    const man = { root, hips, isDummy: false, joints, mark, homeX, facing, color, breathing: true, turn: 0 };
     const now = {}; // 지금 자세의 값
     const apply = (values) => {
       Object.assign(now, values);
@@ -249,15 +234,6 @@
       spine.scale.setScalar(1 + (man.breathing ? Math.sin(time * 2.6 + index) * 0.008 : 0));
       outfit.update(time);
       if (man.snack) man.snack.update();
-      const p = geometry.attributes.position;
-      seeds.forEach(([angle, radius, offset], i) => {
-        const life = (time * 0.7 + offset) % 1;
-        const r = radius * (1 - life * 0.5);
-        p.setXYZ(i, Math.cos(angle + time) * r, life * 2.3, Math.sin(angle + time) * r);
-      });
-      p.needsUpdate = true;
-      geometry.setDrawRange(0, Math.min(count, Math.round(man.boost * 25)));
-      light.intensity = man.boost * 8;
     };
     if (index === 0) man.snack = buildSnack(THREE, spine, joints.foreL.children[1], joints.foreR.children[1]);
     man.reset = () => {
@@ -265,7 +241,6 @@
       root.position.set(homeX, 0, 0);
       root.rotation.set(0, 0, 0);
       man.breathing = true;
-      man.boost = 0;
       man.setPose(POSES.idle);
     };
     man.reset();
@@ -301,7 +276,6 @@
       m.hips.visible = !m.isDummy;
       $('status' + i).style.visibility = m.isDummy ? 'hidden' : '';
     });
-    showMarks();
     damageTotal = 0;
     $('damage').hidden = true;
     dummy.root.visible = index >= 0;
@@ -309,14 +283,6 @@
     if (index < 0) return;
     dummy.root.position.x = men[index].homeX;
     dummy.root.rotation.y = men[index].facing * (Math.PI / 2 - 0.35);
-  }
-  // 발밑의 빛과 원, 올라오는 빛 알갱이. 저사양과 더미에서는 끈다.
-  function showMarks() {
-    const low = lowMode || saver >= 3;
-    for (const m of men) {
-      m.light.visible = !low;
-      m.aura.visible = !low;
-    }
   }
   // 더미가 받은 피해를 머리 위에 계속 보여 준다.
   function showDamage(text, amount) {
@@ -601,7 +567,6 @@
       return tween(ms, (t) => { me.root.position.x = from + (x - from) * t; });
     };
     say(`${FIGHTERS[e.player].name}의 ${action.name}!`);
-    me.boost = action.cost / 80;
     if (action.kind === 'melee') {
       await Promise.all([me.pose('windup', 260), moveTo(foe.homeX - me.facing * 1.15, 300)]);
       await me.pose('punch', 90);
@@ -636,7 +601,6 @@
       say('공격이 빗나갔다!');
       await wait(300);
     }
-    me.boost = 0;
     const back = [me.pose('idle', 260), moveTo(me.homeX, 260)];
     if (e.players[e.target].hp > 0) back.push(foe.pose('idle', 260));
     await Promise.all(back);
@@ -787,9 +751,7 @@
   async function playDomain(e) {
     const man = men[e.player], from = game;
     say(`${FIGHTERS[e.player].name}의 영역 전개!`);
-    man.boost = 1.5;
     await runCine(man);
-    man.boost = 0;
     if (from !== game) return;
     showStatus(e.players);
     popup(e.target, `-${e.damage}`, '#ffffff', e.damage);
@@ -817,12 +779,10 @@
     }
     if (e.type === 'charge') {
       say(`${josa(name, '이', '가')} 주력을 모은다!`);
-      man.boost = 1.5;
       await man.pose('raise', 300);
       showStatus(e.players);
       popup(e.player, '주력 +', '#fff');
       await wait(600);
-      man.boost = 0;
       await man.pose('idle', 220);
     } else if (e.type === 'heal') {
       say(e.amount ? `${josa(name, '이', '가')} 체력을 회복했다!` : `${name}의 체력은 이미 가득하다!`);
@@ -931,7 +891,6 @@
     sun.castShadow = !low && saver < 2;
     classroom.setLow(low);
     classroom.setMirror(!low && saver < 1);
-    showMarks();
     resize();
   }
   function setLowMode(on) {
@@ -953,6 +912,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '기술을 쓸 때 몸에서 나오던 빛과 알갱이가 없어졌어요.',
       '모든 기술이 꼭 맞아요. 포식은 피해가 25가 되고, 준 피해의 20%만큼 체력을 회복해요.',
       '포식이 더 빨라지고, 이빨이 작아져서 양형우를 가리지 않아요.',
       '양형우의 주력 주먹이 매콤 펀치로, 불꽃탄이 상대를 깨무는 포식으로 바뀌었어요.',

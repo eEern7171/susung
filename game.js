@@ -306,6 +306,49 @@
   const VIEW = { back: 5.4, side: 2.9, height: 2.6, aimX: 0.6, aimY: 1.25, fov: 52, halfWidth: 0.42 };
   let viewer = 0, view = null; // view: 지금 카메라가 있는 쪽. 양형우 뒤 -1 ~ 청뢰 뒤 1
 
+  // 장면마다 카메라가 다가가거나 돌아간다.
+  // focus(가로 위치)를 weight만큼 바라보고, in만큼 다가가고, swing만큼 옆으로 돌고, up만큼 높이, tilt만큼 위를 본다.
+  const CALM = { weight: 0, in: 0, swing: 0, up: 0, tilt: 0, roll: 0 };
+  const cam = { focus: 0, ...CALM };
+  let shot = { focus: 0, ...CALM }, kick = 0; // kick: 맞는 순간 훅 다가가는 정도
+  function setShot(focus = null, values) {
+    if (reducedMotion) return;
+    if (focus !== null && cam.weight < 0.05) cam.focus = focus;
+    shot = { focus: focus ?? cam.focus, ...CALM, ...values };
+  }
+  function hitKick(power) { if (!reducedMotion) kick = Math.max(kick, power); }
+  const eye = new THREE.Vector3(), aim = new THREE.Vector3();
+  function placeBattleCamera(now, gap) {
+    const goal = viewer === 0 ? -1 : 1;
+    if (view === null || reducedMotion) view = goal;
+    view += (goal - view) * (1 - Math.exp(-gap / 260));
+    const calm = shot.weight === 0;
+    for (const k in shot) cam[k] += (shot[k] - cam[k]) * (1 - Math.exp(-gap / (calm ? 280 : 130)));
+    kick *= Math.exp(-gap / 130);
+    const wave = (period) => (reducedMotion ? 0 : Math.sin(now / period));
+    // 한 기기에서 둘이 할 때는 차례가 바뀌면 앞쪽으로 둥글게 돌아 반대편 뒤로 간다.
+    aim.set(view * VIEW.aimX, VIEW.aimY + cam.tilt, 0);
+    aim.x += (cam.focus - aim.x) * cam.weight;
+    eye.set(view * VIEW.back, VIEW.height, VIEW.side + (1 - view * view) * 3.2).sub(aim);
+    const turn = -view * (cam.swing + wave(2600) * 0.07), c = Math.cos(turn), s = Math.sin(turn);
+    const near = 1 - cam.in - kick * 0.13 + wave(3700) * 0.03;
+    const x = (eye.x * c + eye.z * s) * near, z = (eye.z * c - eye.x * s) * near;
+    const jitter = () => (reducedMotion ? 0 : (Math.random() - 0.5) * shake);
+    camera.position.set(aim.x + x + jitter(), Math.max(0.7, aim.y + eye.y * near + cam.up + wave(1900) * 0.07 + jitter()), z);
+    camera.lookAt(aim);
+    camera.rotateZ(-view * (cam.roll + kick * 0.035));
+  }
+
+  // 방을 만들고 친구를 기다리는 동안: 캐릭터 없이 칠판 쪽에서 책상들을 바라본다.
+  let waiting = false, glide = null; // glide: 친구가 들어오면 기다리던 자리에서 싸움 자리로 날아간다
+  function setWaiting(on) {
+    if (waiting && !on && !homeOpen && !reducedMotion) glide = { from: camera.position.clone(), turn: camera.quaternion.clone(), start: performance.now() };
+    if (on) glide = null;
+    waiting = on;
+    for (const m of men) m.root.visible = !on;
+    document.body.classList.toggle('waiting', on);
+  }
+
   function resize() {
     const { clientWidth: w, clientHeight: h } = $('stage');
     if (!w || !h) return;
@@ -361,26 +404,27 @@
     }
     men.forEach((m, i) => {
       m.update(now / 1000);
-      m.mark.visible = !homeOpen && i === viewer; // 한 기기에서 둘이 할 때는 지금 차례인 쪽
+      m.mark.visible = !homeOpen && !waiting && i === viewer; // 한 기기에서 둘이 할 때는 지금 차례인 쪽
       m.mark.position.x = m.root.position.x;
     });
     if (!lowMode && saver < 3) classroom.update(now / 1000); // 저사양에서는 선풍기를 멈춘다
     shake *= 0.88;
-    const jitter = () => (reducedMotion ? 0 : (Math.random() - 0.5) * shake);
-    const sway = reducedMotion ? 0 : Math.sin(now / 5000) * 0.15;
     if (homeOpen) {
       // 홈 화면: 교실 가운데의 두 캐릭터 둘레를 천천히 돈다.
       const angle = reducedMotion ? 0.3 : (now - homeSince) / 7000 - 0.3;
       camera.position.set(Math.sin(angle) * 6.3, 2.6, Math.cos(angle) * 6.3);
       camera.lookAt(0, 1.55, 0);
+    } else if (waiting) {
+      camera.position.set(reducedMotion ? 0 : Math.sin(now / 6000) * 0.9, 2.75, 7.1);
+      camera.lookAt(0, 0.95, 0);
     } else {
-      const goal = viewer === 0 ? -1 : 1;
-      if (view === null || reducedMotion) view = goal;
-      view += (goal - view) * (1 - Math.exp(-gap / 260));
-      // 한 기기에서 둘이 할 때는 차례가 바뀌면 앞쪽으로 둥글게 돌아 반대편 뒤로 간다.
-      const around = VIEW.side + (1 - view * view) * 3.2;
-      camera.position.set(view * VIEW.back + jitter(), VIEW.height + jitter(), around + sway);
-      camera.lookAt(view * VIEW.aimX, VIEW.aimY, 0);
+      placeBattleCamera(now, gap);
+      if (glide) {
+        const t = Math.min(1, (now - glide.start) / 1100), left = 1 - t * t * (3 - 2 * t);
+        camera.position.lerp(glide.from, left);
+        camera.quaternion.slerp(glide.turn, left);
+        if (t === 1) glide = null;
+      }
     }
     if (cine) updateCine(now);
     camera.updateMatrixWorld();
@@ -482,6 +526,7 @@
     if (isLightning) {
       const points = Array.from({ length: 9 }, (_, i) => new THREE.Vector3(
         i === 8 ? 0 : (Math.random() - 0.5) * 0.9, 8 - i, 0));
+      setShot(to.homeX, { weight: 0.6, in: 0.1, swing: 0.2, up: -0.9, tilt: 0.7 });
       const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0);
       const bolt = effect(new THREE.TubeGeometry(curve, 48, 0.12, 6), 0xbfe5ff, 1);
       bolt.position.x = to.homeX;
@@ -491,6 +536,7 @@
     } else {
       const ball = effect(new THREE.SphereGeometry(0.75, 28, 20), from.color, 1);
       await tween(450, (t) => { ball.scale.setScalar(0.05 + t); ball.position.set(from.homeX, 2.9, 0); });
+      setShot(to.homeX, { weight: 0.65, in: 0.22, swing: 0.2, up: 0.3 });
       await tween(330, (t) => ball.position.set(from.homeX + (to.homeX - from.homeX) * t, 2.9 - 1.4 * t, 0));
       removeEffect(ball);
       shake = 0.5;
@@ -568,17 +614,22 @@
     };
     say(`${FIGHTERS[e.player].name}의 ${action.name}!`);
     if (action.kind === 'melee') {
+      setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await Promise.all([me.pose('windup', 260), moveTo(foe.homeX - me.facing * 1.15, 300)]);
       await me.pose('punch', 90);
     } else if (action.kind === 'bite') {
+      setShot(foe.homeX, { weight: 0.65, in: 0.38, swing: 0.45, up: -0.7, roll: 0.05 });
       await Promise.all([me.pose('windup', 130), moveTo(foe.homeX - me.facing * 1.6, 170)]);
       await Promise.all([me.pose('devour', 130), moveTo(foe.homeX - me.facing * 1.2, 130), chomp(me, foe)]);
       shake = Math.max(shake, 0.25);
     } else if (action.kind === 'projectile') {
+      setShot(me.homeX, { weight: 0.45, in: 0.28, swing: 0.4, up: -0.7 });
       await me.pose('windup', 280);
       await me.pose('cast', 110);
+      setShot(foe.homeX, { weight: 0.6, in: 0.3, swing: 0.15, up: -0.4, roll: 0.03 });
       await projectile(me, foe, lightning);
     } else {
+      setShot(me.homeX, { weight: 0.75, in: 0.3, swing: 0.5, up: -1.1, tilt: 0.55 }); // 아래에서 올려다본다
       await me.pose('raise', 420);
       await wait(200);
       if (!lightning) me.pose('cast', 600);
@@ -589,6 +640,7 @@
     if (e.hit) {
       popup(e.target, `${e.crit ? '치명타! ' : ''}-${e.damage}`, e.crit ? '#ffe14d' : '#ffffff', e.damage);
       shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : 0.15);
+      hitKick(action.kind === 'ultimate' || e.crit ? 1.6 : 1);
       const recoil = foe.homeX + me.facing * 0.35;
       const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
       const effects = burst(foe.homeX, me.color, action.kind === 'ultimate' ? 2 : 0.7);
@@ -601,6 +653,7 @@
       say('공격이 빗나갔다!');
       await wait(300);
     }
+    setShot();
     const back = [me.pose('idle', 260), moveTo(me.homeX, 260)];
     if (e.players[e.target].hp > 0) back.push(foe.pose('idle', 260));
     await Promise.all(back);
@@ -754,8 +807,10 @@
     await runCine(man);
     if (from !== game) return;
     showStatus(e.players);
+    setShot(men[e.target].homeX, { weight: 0.55, in: 0.25, swing: 0.25, up: -0.5 });
     popup(e.target, `-${e.damage}`, '#ffffff', e.damage);
     shake = 0.5;
+    hitKick(1.6);
     say(`${josa(FIGHTERS[e.player].name, '이', '가')} 영역을 펼쳤다! 이제 공격이 1.5배로 세진다!`);
     const effects = burst(men[e.target].homeX, 0xffe95a, 2);
     await men[e.target].pose('hit', 100);
@@ -778,6 +833,7 @@
       return breaking;
     }
     if (e.type === 'charge') {
+      setShot(man.homeX, { weight: 0.6, in: 0.3, swing: 0.45, up: -0.9, tilt: 0.3 });
       say(`${josa(name, '이', '가')} 주력을 모은다!`);
       await man.pose('raise', 300);
       showStatus(e.players);
@@ -786,6 +842,7 @@
       await man.pose('idle', 220);
     } else if (e.type === 'heal') {
       say(e.amount ? `${josa(name, '이', '가')} 체력을 회복했다!` : `${name}의 체력은 이미 가득하다!`);
+      setShot(man.homeX, { weight: 0.65, in: 0.25, swing: 0.15, up: -0.5, tilt: 0.2 });
       if (man.snack) await eatSnack(man);
       else await man.pose('kneel', 340);
       const glow = healGlow(man);
@@ -796,11 +853,13 @@
       await man.pose('idle', 220);
     } else if (e.type === 'burn') {
       say(`${josa(name, '이', '가')} 화상 피해를 입었다!`);
+      setShot(man.homeX, { weight: 0.45, in: 0.2, swing: 0.15, up: -0.4 });
       showStatus(e.players);
       popup(e.player, `${man.isDummy ? '화상 ' : ''}-${e.damage}`, '#ffb08f', e.damage);
       await burst(man.homeX, FIGHTERS[0].color, 0.5);
       await wait(350);
     } else if (e.type === 'turn') {
+      setShot();
       showStatus(e.players);
       await Promise.all(men.map((m) => m.pose('idle', 150)));
     } else if (e.type === 'end') {
@@ -814,7 +873,10 @@
           m.root.position.set(m.homeX + m.facing * t * 1.6, 0.2 * t, 0);
         });
       }));
-      if (e.winner !== 'draw') await men[e.winner].pose('win', 300);
+      if (e.winner !== 'draw') {
+        setShot(men[e.winner].homeX, { weight: 0.75, in: 0.32, swing: 0.55, up: -0.7, tilt: 0.15 });
+        await men[e.winner].pose('win', 300);
+      }
     }
   }
 
@@ -854,6 +916,8 @@
 
   function openHome(notice) {
     homeOpen = true;
+    setWaiting(false);
+    setShot();
     homeSince = performance.now();
     document.body.classList.add('at-home');
     men.forEach((m) => m.reset());
@@ -912,6 +976,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '전투 카메라가 더 역동적으로 움직여요. 친구를 기다릴 때는 빈 교실이 보이고, 포식의 이빨이 하얘졌어요.',
       '양형우의 팔이 더 두꺼워졌어요.',
       '청뢰가 세졌어요. 번개창 26, 감전 18, 낙뢰 52.',
       '기술을 쓸 때 몸에서 나오던 빛과 알갱이가 없어졌어요.',
@@ -1101,6 +1166,8 @@
 
   function startMatch(battle) {
     game += 1;
+    setWaiting(false);
+    setShot();
     state = battle;
     inbox = [];
     ready = [false, false];
@@ -1126,6 +1193,7 @@
     const player = state.current;
     $('turn').textContent = mode === 'practice' ? '연습' : `${state.turn}턴`;
     showCurrent(player);
+    if (player !== viewer) setShot(men[player].homeX, { weight: 0.3, in: 0.12, swing: 0.15, up: -0.3 }); // 상대 차례에는 상대 쪽을 본다
     if (mode === 'local' || player === me) return askPlayer(player);
     showButtons([]);
     say(mode === 'ai' ? '상대 차례…' : '친구 차례예요. 고르는 중…');
@@ -1208,7 +1276,7 @@
     leaveRoom();
     // 참가자는 방이 정말 있는지 확인될 때까지 홈에 머문다.
     if (code) $('homeNotice').textContent = `${code}번 방을 찾는 중…`;
-    else closeHome();
+    else { closeHome(); setWaiting(true); }
     mode = 'online';
     $('room').hidden = true;
     $('turn').textContent = '';

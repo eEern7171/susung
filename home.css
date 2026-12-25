@@ -139,6 +139,9 @@ body { position: relative; }
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 22px; text-align: center;
   background: #14161fe6; border: 1px solid #aeb6d6; font-size: 15px; white-space: nowrap;
 }
+/* 기다리는 동안에는 교실만 보이게 체력바와 프로필을 숨기고 방 번호를 위로 올린다. */
+.waiting .status, .waiting #damage, .waiting #popups { visibility: hidden; }
+.waiting #room { top: 60px; transform: translateX(-50%); }
 #room strong { display: block; font-size: 40px; line-height: 1.2; letter-spacing: 2px; user-select: text; }
 
 /* 비밀번호 창 */

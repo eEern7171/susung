@@ -57,7 +57,8 @@
   const TORSO = 0.8;  // 몸통 길이 비율 (1이 원래 길이)
   const LEG = 0.6;    // 허벅지와 종아리 각각의 길이
   const SHOULDER = 0.305; // 몸 중심에서 어깨까지의 거리
-  const SPREAD = 0.13, SOLE = 0.05;
+  const SPREAD = 0.13, FOOT = 0.05;
+  const SOLE = FOOT + 0.038; // 발바닥 + 슬리퍼 밑창
 
   const smooth = (points, detail) => new THREE.LatheGeometry(
     new THREE.SplineCurve(points.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(detail)
@@ -83,7 +84,6 @@
     upperArm: segment(0.41, 0.085, 0.066),
     foreArm: segment(0.37, 0.066, 0.056),
     hand: new THREE.SphereGeometry(0.1, 24, 18),
-    thigh: segment(LEG, 0.105, 0.08),
     shin: segment(LEG - 0.02, 0.08, 0.062),
     foot: new THREE.SphereGeometry(1, 28, 20),
   };
@@ -91,7 +91,7 @@
     // 바닥이 평평한 발
     const p = SHAPES.foot.attributes.position;
     for (let i = 0; i < p.count; i++) p.setY(i, Math.max(p.getY(i), -0.5));
-    SHAPES.foot.scale(0.092, SOLE * 2, 0.165);
+    SHAPES.foot.scale(0.092, FOOT * 2, 0.165);
     SHAPES.foot.computeVertexNormals();
   }
 
@@ -133,13 +133,17 @@
       part('hand', fore, 0, -0.44);
       const leg = joints['leg' + side] = joint(hips, 0.1 * sign, 0);
       leg.rotation.z = SPREAD * sign;
-      part('thigh', leg);
       const shin = joints['shin' + side] = joint(leg, 0, -LEG);
       part('shin', shin);
       feet[side] = joint(shin, 0, -LEG);
       feet[side].rotation.z = -SPREAD * sign;
       part('foot', feet[side], 0, 0, 0.06);
     }
+
+    const pick = (name) => ['L', 'R'].map((side) => joints[name + side]);
+    wearUniform(THREE, index === 0 ? 'shirt' : 'polo', {
+      spine, arms: pick('arm'), legs: pick('leg'), shins: pick('shin'), feet: [feet.L, feet.R], torso: TORSO, leg: LEG,
+    });
 
     // 누구 편인지 보여 주는 발밑의 빛
     const mark = mesh(new THREE.RingGeometry(0.62, 0.7, 48),
@@ -520,6 +524,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '홍염과 청뢰가 교복과 슬리퍼를 입었어요.',
       '전투 배경을 3D 교실로 바꾸고, 홈 화면에서도 교실과 캐릭터가 보여요.',
       '방을 만들고 방 번호 4자리로 들어올 수 있어요.',
       '게임 이름을 수성대전으로 정하고 홈 화면을 만들었어요.',

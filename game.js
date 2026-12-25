@@ -187,7 +187,7 @@
     aura.frustumCulled = false;
     root.add(aura);
 
-    const man = { root, joints, mark, light, aura, homeX, facing, color, energy: CONFIG.startEnergy, boost: 0, breathing: true, turn: 0 };
+    const man = { root, hips, isDummy: false, joints, mark, light, aura, homeX, facing, color, energy: CONFIG.startEnergy, boost: 0, breathing: true, turn: 0 };
     man.setPose = (pose) => { man.turn = pose.turn; for (const k in joints) joints[k].rotation.x = pose[k]; };
     man.pose = async (name, ms = 160) => {
       const from = {};
@@ -217,7 +217,7 @@
       });
       p.needsUpdate = true;
       geometry.setDrawRange(0, Math.min(count, Math.round(man.energy * 4 + man.boost * 25)));
-      light.intensity = 1 + man.energy * 0.35 + man.boost * 8;
+      light.intensity = man.isDummy ? 0 : 1 + man.energy * 0.35 + man.boost * 8;
     };
     man.reset = () => {
       root.position.set(homeX, 0, 0);
@@ -238,6 +238,52 @@
   const wait = (ms) => tween(ms, () => {});
   let shake = 0;
   const men = [createStickman(0), createStickman(1)];
+
+  // ── 연습 더미 ──────────────────────────────────────────
+  const dummy = buildDummy(THREE);
+  scene.add(dummy.root);
+  let damageTotal = 0;
+  // index번 캐릭터 자리에 더미를 세운다. -1이면 치운다.
+  function placeDummy(index) {
+    men.forEach((m, i) => {
+      m.isDummy = i === index;
+      m.hips.visible = !m.isDummy;
+      $('status' + i).style.visibility = m.isDummy ? 'hidden' : '';
+    });
+    showMarks();
+    damageTotal = 0;
+    $('damage').hidden = true;
+    dummy.root.visible = index >= 0;
+    dummy.reset();
+    if (index < 0) return;
+    dummy.root.position.x = men[index].homeX;
+    dummy.root.rotation.y = men[index].facing * (Math.PI / 2 - 0.35);
+  }
+  // 발밑의 빛과 원, 올라오는 빛 알갱이. 저사양과 더미에서는 끈다.
+  function showMarks() {
+    const low = lowMode || saver >= 3;
+    for (const m of men) {
+      m.light.visible = !low;
+      m.mark.visible = m.aura.visible = !low && !m.isDummy;
+    }
+  }
+  // 더미가 받은 피해를 머리 위에 계속 보여 준다.
+  function showDamage(text, amount) {
+    damageTotal += amount;
+    $('damageNow').textContent = text;
+    $('damageTotal').textContent = `받은 피해 합계 ${damageTotal}`;
+    $('damage').hidden = false;
+    $('damageNow').getAnimations().forEach((a) => { a.cancel(); a.play(); });
+  }
+  function updateDummy(gap) {
+    const man = men.find((m) => m.isDummy);
+    if (!man) return;
+    dummy.update(Math.abs(man.root.position.x - man.homeX), gap / 1000);
+    const v = new THREE.Vector3(man.homeX, dummy.height, 0).project(camera);
+    $('damage').style.left = (v.x + 1) * 50 + '%';
+    $('damage').style.top = (1 - v.y) * 50 + '%';
+  }
+
 
   // 전투 카메라: 3인칭. viewer(0 홍염, 1 청뢰)의 등 뒤 옆에서 상대를 바라본다. 청뢰 쪽은 좌우가 반대다.
   const VIEW = { back: 5.4, side: 2.9, height: 2.6, aimX: 0.6, aimY: 1.25, fov: 52, halfWidth: 0.42 };
@@ -315,6 +361,8 @@
       camera.position.set(view * VIEW.back + jitter(), VIEW.height + jitter(), around + sway);
       camera.lookAt(view * VIEW.aimX, VIEW.aimY, 0);
     }
+    camera.updateMatrixWorld();
+    updateDummy(gap);
     renderer.render(scene, camera);
   });
 
@@ -369,7 +417,10 @@
     }
   }
 
-  function popup(player, text, color) {
+  const nameOf = (player) => (men[player].isDummy ? '연습 더미' : FIGHTERS[player].name);
+
+  function popup(player, text, color, damage = 0) {
+    if (men[player].isDummy) return showDamage(text, damage);
     const v = new THREE.Vector3(men[player].homeX, 2.7, 0).project(camera);
     const el = document.createElement('div');
     el.className = 'popup';
@@ -446,16 +497,16 @@
 
     showStatus(e.players);
     if (e.hit) {
-      popup(e.target, `${e.crit ? '치명타! ' : ''}-${e.damage}`, e.crit ? '#ffe14d' : '#ffffff');
+      popup(e.target, `${e.crit ? '치명타! ' : ''}-${e.damage}`, e.crit ? '#ffe14d' : '#ffffff', e.damage);
       shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : 0.15);
       const recoil = foe.homeX + me.facing * (e.guarded ? 0.1 : 0.35);
       const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
       const effects = burst(foe.homeX, me.color, action.kind === 'ultimate' ? 2 : 0.7);
       if (!e.guarded) await foe.pose('hit', 100);
       await Promise.all([knock, effects]);
-      if (e.guarded) say(`${josa(FIGHTERS[e.target].name, '이', '가')} 공격을 막아냈다!`);
-      else if (action.burn) say(`${FIGHTERS[e.target].name}에게 화상을 입혔다!`);
-      else if (action.drain) say(`${FIGHTERS[e.target].name}의 주력이 줄었다!`);
+      if (e.guarded) say(`${josa(nameOf(e.target), '이', '가')} 공격을 막아냈다!`);
+      else if (action.burn) say(`${nameOf(e.target)}에게 화상을 입혔다!`);
+      else if (action.drain) say(`${nameOf(e.target)}의 주력이 줄었다!`);
     } else {
       popup(e.target, '빗나감', '#c3c6d4');
       say('공격이 빗나갔다!');
@@ -470,7 +521,7 @@
 
   async function play(e) {
     const man = men[e.player];
-    const name = FIGHTERS[e.player]?.name;
+    const name = e.player === undefined ? '' : nameOf(e.player);
     if (e.type === 'attack') return playAttack(e);
     if (e.type === 'charge') {
       say(`${josa(name, '이', '가')} 주력을 모은다!`);
@@ -489,7 +540,7 @@
     } else if (e.type === 'burn') {
       say(`${josa(name, '이', '가')} 화상 피해를 입었다!`);
       showStatus(e.players);
-      popup(e.player, `-${e.damage}`, '#ffb08f');
+      popup(e.player, `${man.isDummy ? '화상 ' : ''}-${e.damage}`, '#ffb08f', e.damage);
       await burst(man.homeX, FIGHTERS[0].color, 0.5);
       await wait(350);
     } else if (e.type === 'turn') {
@@ -511,7 +562,7 @@
   }
 
   // ── 진행 ───────────────────────────────────────────────
-  // mode: 'ai' 컴퓨터, 'local' 한 기기에서 둘이, 'online' 친구와 온라인
+  // mode: 'ai' 컴퓨터, 'practice' 연습 더미, 'local' 한 기기에서 둘이, 'online' 친구와 온라인
   // 온라인에서는 방 만든 사람(홍염)의 기기가 규칙을 계산해서 결과를 보내 준다.
   let state = null, mode = 'ai', me = 0;
   let game = 0;            // 판이 바뀌거나 연결이 끊기면 증가한다.
@@ -549,6 +600,7 @@
     homeSince = performance.now();
     document.body.classList.add('at-home');
     men.forEach((m) => m.reset());
+    placeDummy(-1);
     resize();
     $('home').hidden = false;
     $('room').hidden = true;
@@ -563,7 +615,7 @@
     document.body.classList.remove('at-home');
     resize();
     $('home').hidden = true;
-    $('sheet').hidden = $('picker').hidden = true;
+    $('sheet').hidden = $('picker').hidden = $('modes').hidden = true;
     $('stage').inert = $('panel').inert = false;
   }
 
@@ -581,8 +633,8 @@
     sun.castShadow = !low && saver < 2;
     classroom.setLow(low);
     classroom.setMirror(!low && saver < 1);
-    // 발밑의 빛과 원, 올라오는 빛 알갱이도 끈다. 누구 차례인지는 위쪽 체력 칸의 테두리로 보인다.
-    for (const m of men) m.light.visible = m.mark.visible = m.aura.visible = !low;
+    // 누구 차례인지는 위쪽 체력 칸의 테두리로도 보인다.
+    showMarks();
     resize();
   }
   function setLowMode(on) {
@@ -603,6 +655,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      'PLAY를 누르면 모드를 골라요. 연습 모드에서 더미에게 기술을 써볼 수 있어요.',
       '홈 화면에서 캐릭터를 고를 수 있어요.',
       '전투 화면을 왼쪽으로 돌려서 등 뒤에 더 가깝게 보여요.',
       '전투 화면이 내 캐릭터 뒤에서 보는 3인칭으로 바뀌었어요.',
@@ -683,9 +736,18 @@
     $('closePicker').onclick = closePicker;
   }
 
+  function closeModes() {
+    $('modes').hidden = true;
+    $('playAi').focus();
+  }
+
   function setUpHome() {
     setUpPicker();
-    $('playAi').onclick = () => startOffline('ai');
+    $('playAi').onclick = () => { $('modes').hidden = false; $('modeDuel').focus(); };
+    $('closeModes').onclick = closeModes;
+    $('modeDuel').onclick = () => startOffline('ai');
+    $('modePractice').onclick = () => startOffline('practice');
+
     $('playLocal').onclick = () => startOffline('local');
     $('playOnline').onclick = () => goOnline();
     $('joinForm').onsubmit = async (event) => {
@@ -707,15 +769,16 @@
       if (event.key !== 'Escape') return;
       if (!$('picker').hidden) closePicker();
       else if (!$('sheet').hidden) closeSheet();
+      else if (!$('modes').hidden) closeModes();
       else if (homeOpen) closeNotice();
     });
     $('goHome').onclick = () => {
-      const fighting = state && state.winner === null;
+      const fighting = state && state.winner === null && mode !== 'practice';
       if (!fighting || confirm('대전을 그만두고 홈으로 갈까요?')) goHome();
     };
     // 켜둔 채로 둔 창도 홈에서 쉬고 있을 때 스스로 새 버전으로 바뀐다.
     const updateIfIdle = () => {
-      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden && $('picker').hidden) checkUpdate();
+      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden && $('picker').hidden && $('modes').hidden) checkUpdate();
     };
     setInterval(updateIfIdle, 60000);
     window.addEventListener('focus', updateIfIdle);
@@ -736,9 +799,9 @@
     leaveRoom();
     closeHome();
     mode = newMode;
-    me = mode === 'ai' ? picked : 0;
-    markMe(mode === 'ai' ? me : -1);
-    startMatch(newBattle());
+    me = mode === 'local' ? 0 : picked;
+    markMe(mode === 'local' ? -1 : me);
+    startMatch(mode === 'practice' ? Rules.createPractice(me) : newBattle());
   }
 
   const newBattle = () => Rules.createBattle(crypto.getRandomValues(new Uint32Array(1))[0]);
@@ -749,6 +812,7 @@
     inbox = [];
     ready = [false, false];
     men.forEach((m) => m.reset());
+    placeDummy(mode === 'practice' ? 1 - me : -1);
     showStatus(state.players);
     beginTurn();
   }
@@ -764,7 +828,7 @@
 
   function beginTurn() {
     const player = state.current;
-    $('turn').textContent = `${state.turn}턴`;
+    $('turn').textContent = mode === 'practice' ? '연습' : `${state.turn}턴`;
     showCurrent(player);
     if (mode === 'local' || player === me) return askPlayer(player);
     showButtons([]);
@@ -779,8 +843,11 @@
   }
 
   function askPlayer(player) {
-    say(mode === 'local' ? `${FIGHTERS[player].name} 차례! 무엇을 할까?` : '내 차례! 무엇을 할까?');
-    showButtons(Object.entries(Rules.getActions(player)).map(([id, a]) => ({
+    const practice = mode === 'practice';
+    say(practice ? '연습 모드! 주력은 매번 가득 차요. 기술을 마음껏 써보세요.'
+      : mode === 'local' ? `${FIGHTERS[player].name} 차례! 무엇을 할까?` : '내 차례! 무엇을 할까?');
+    // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 공격 기술만 보여 준다.
+    showButtons(Object.entries(practice ? FIGHTERS[player].skills : Rules.getActions(player)).map(([id, a]) => ({
       title: a.name,
       detail: `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}`,
       disabled: !Rules.canUse(state, player, id),
@@ -793,7 +860,7 @@
   }
 
   function act(id) {
-    const result = Rules.takeTurn(state, id);
+    const result = mode === 'practice' ? Rules.practiceTurn(state, id) : Rules.takeTurn(state, id);
     state = result.state;
     if (mode === 'online') net.send({ type: 'result', state: publicState(), events: result.events });
     playTurn(result.events);

@@ -136,6 +136,24 @@
     return { state, events };
   }
 
+  // 연습 모드: 더미는 행동하지 않고, 매번 내 주력과 더미의 체력이 가득 찬다. 화상은 남아서 이어진다.
+  function readyPractice(state, player) {
+    state.turn = 1;
+    state.current = player;
+    state.players[player].energy = CONFIG.maxEnergy;
+    Object.assign(state.players[1 - player], { hp: CONFIG.maxHp, energy: 0 });
+    return state;
+  }
+  function createPractice(player, seed = Math.random() * 2 ** 32) {
+    return readyPractice(createBattle(seed), player);
+  }
+  function practiceTurn(oldState, actionId) {
+    const { state, events } = takeTurn(oldState, actionId);
+    readyPractice(state, oldState.current);
+    events[events.length - 1].players = JSON.parse(JSON.stringify(state.players));
+    return { state, events };
+  }
+
   // 컴퓨터 상대
   function chooseAi(state, player, rand) {
     const actions = getActions(player);
@@ -159,7 +177,7 @@
     return 'punch';
   }
 
-  const Rules = { CONFIG, FIGHTERS, createBattle, getActions, canUse, takeTurn, chooseAi };
+  const Rules = { CONFIG, FIGHTERS, createBattle, getActions, canUse, takeTurn, createPractice, practiceTurn, chooseAi };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

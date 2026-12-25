@@ -11,7 +11,7 @@ body { position: relative; }
 
 /* 홈에서는 3D 화면이 전체를 채우고, 두 모서리를 어둡게 덮는다. */
 .at-home #stage { position: absolute; inset: 0; }
-.at-home #panel, .at-home #hud, .at-home #popups { visibility: hidden; }
+.at-home #panel, .at-home #hud, .at-home #popups, .at-home #damage { visibility: hidden; }
 .corner { position: absolute; inset: 0; background: #1b0b19; clip-path: polygon(53% 0, 100% 0, 100% 30%, 53% 0, 0 51%, 65% 100%, 0 100%, 0 51%, 53% 0); }
 .corner.edge { background: #0b050b; clip-path: polygon(45% 0, 100% 0, 100% 38%, 45% 0, 0 45%, 73% 100%, 0 100%, 0 45%, 45% 0); }
 .shade { position: absolute; inset: 0; background: linear-gradient(#120a1acc, #120a1a66 34%, #120a1a00 55%); }
@@ -88,6 +88,42 @@ body { position: relative; }
 .fighter span { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; font-size: 14px; }
 .fighter small { font-size: 12px; color: #c3c6d4; }
 .sheet p { margin: 12px 0; font-size: 13px; color: #c3c6d4; }
+
+/* PLAY를 누르면 나오는 모드 선택 */
+#modes { position: absolute; inset: 0; z-index: 1; background: #2a1418d9; }
+#modes::before {
+  content: ''; position: absolute; left: 65.2%; top: 6%; bottom: 8%; width: 2px;
+  background: linear-gradient(#ff5a5a00, #c04848, #ff5a5a00);
+}
+#home:has(#modes:not([hidden])) :is(.logo, .home-menu, .join, .home-side, .corner) { visibility: hidden; }
+#modes h2 {
+  position: absolute; top: 2.5cqh; margin: 0; transform: translateX(-50%); font: 400 min(7cqh, 4.6cqw)/1.2 "Song Myung", serif; color: #fff;
+  text-shadow: 0 .4cqh .6cqh #000;
+}
+#modes .casual { left: 32%; }
+#modes .ranked { left: 81.5%; color: #f0646a; }
+#home #closeModes { position: absolute; left: max(2%, env(safe-area-inset-left)); top: 3cqh; padding: 8px 14px; font-size: 15px; font-weight: 700; background: #1b0b19cc; border: 1px solid #aeb6d6; }
+#home #closeModes:hover { background: #3a4470; }
+#home .mode {
+  position: absolute; display: grid; place-items: end center; padding: 0 0 3.5cqh; overflow: hidden; color: #f3e3a4;
+  border: 2px solid #f3e3a4; background: #10131c center / cover; box-shadow: inset 0 0 0 .7cqh #0b0e16, inset 0 0 0 calc(.7cqh + 2px) #59606e;
+}
+.mode::before { content: ''; position: absolute; inset: .7cqh; background: linear-gradient(#0c132a33 35%, #070a14e6); }
+.mode span { color: inherit; position: relative; display: grid; justify-items: center; font: 400 min(6cqh, 3.6cqw)/1.05 "Song Myung", serif; text-shadow: 0 .3cqh .3cqh #000, 0 0 1cqh #000; }
+.mode b { color: inherit; font-size: 1.35em; font-weight: 400; }
+.mode small { margin-top: .5cqh; font: 700 max(12px, 2.3cqh) "Malgun Gothic", sans-serif; color: #fff; }
+#home .mode.duel { left: 2%; top: 15%; width: 22.8%; height: 77%; border-width: 4px; background-image: url(mode-duel.jpg); }
+#home .mode.clash { left: 27.8%; top: 15%; width: 32.5%; height: 42.5%; background-image: url(mode-clash.jpg); }
+#home .mode.practice { left: 27.8%; top: 63.5%; width: 32.5%; height: 28.5%; background-image: url(mode-practice.jpg); }
+#home .mode.rank { left: 70%; top: 15%; width: 22.8%; height: 77%; border-color: #e0484e; color: #a8383d; background-image: url(mode-rank.jpg); }
+#home .mode:not(:disabled) { transition: transform .15s, filter .15s; }
+#home .mode:not(:disabled):hover { transform: scale(1.02); filter: brightness(1.15); }
+#home .mode.locked { opacity: 1; }
+.mode.locked::before { background: #05060bbf; }
+.mode.locked span { opacity: .55; }
+.mode i { filter: grayscale(1) brightness(1.7); position: absolute; inset: 0 0 12% 0; display: grid; place-content: center; justify-items: center; font-style: normal; font-size: min(9cqh, 6cqw); line-height: 1.1; }
+.mode em { font: 700 max(13px, 3cqh) "Malgun Gothic", sans-serif; color: #fff; }
+.mode.clash i { inset: 0 0 34% 0; }
 
 /* 전투 중 가운데 위의 턴 표시와 홈 버튼 */
 #center { display: grid; justify-items: center; align-content: start; gap: 4px; }

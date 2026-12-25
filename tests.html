@@ -66,6 +66,25 @@ const last = (x) => x.events[x.events.length - 1];
   lines.push('', `승률: 홍염 ${pct(wins[0])} / 청뢰 ${pct(wins[1])} / 무승부 ${pct(draws)}`,
     `먼저 시작한 쪽 승률: ${pct(first)}`, `평균 ${(turns / N).toFixed(1)}턴`);
 }
+for (const player of [0, 1]) {
+  let s = R.createPractice(player, 5), total = 0, ok = true;
+  for (let i = 0; i < 200; i++) {
+    const id = Object.keys(R.FIGHTERS[player].skills)[i % 4];
+    const x = R.practiceTurn(s, id);
+    s = x.state;
+    const shown = last(x).players;
+    total += x.events.reduce((sum, e) => sum + (e.damage || 0), 0);
+    ok = ok && s.current === player && s.winner === null && s.players[player].energy === 10 && s.players[1 - player].hp === 120
+      && shown[player].energy === 10 && x.events.every((e) => e.type !== 'end');
+  }
+  check(`연습 모드는 끝나지 않고 주력이 늘 가득하다 (${R.FIGHTERS[player].name})`, ok && total > 0);
+}
+{
+  let x = R.createPractice(0, 5), burns = 0;
+  do x = R.practiceTurn(x.state || x, 'ember'); while (!x.events[0].hit);
+  for (let i = 0; i < 5; i++) { burns += x.events.filter((e) => e.type === 'burn').length; x = R.practiceTurn(x.state, 'punch'); }
+  check('연습 더미도 화상을 세 번 입는다', burns === 3);
+}
 document.getElementById('out').textContent = lines.join('\n');
 </script>
 </html>

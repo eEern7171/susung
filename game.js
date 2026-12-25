@@ -655,6 +655,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '모드 화면에서 1대1 전투와 AI와 대전의 자리를 바꿨어요.',
       'PLAY 안에 방 만들기, 한 기기에서 하기, 연습 모드, AI와 대전을 모았어요.',
       'PLAY를 누르면 모드를 골라요. 연습 모드에서 더미에게 기술을 써볼 수 있어요.',
       '홈 화면에서 캐릭터를 고를 수 있어요.',
@@ -744,7 +745,7 @@
 
   function setUpHome() {
     setUpPicker();
-    $('play').onclick = () => { $('modes').hidden = false; $('modeDuel').focus(); };
+    $('play').onclick = () => { $('modes').hidden = false; $('modeAi').focus(); };
     $('closeModes').onclick = closeModes;
     $('modeDuel').onclick = () => goOnline();
     $('modeLocal').onclick = () => startOffline('local');

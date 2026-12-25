@@ -22,7 +22,7 @@
     const mirrorLoading = import('three/addons/objects/Reflector.js').catch(() => ({}));
     THREE = await import('three');
     ({ Reflector } = await mirrorLoading);
-    renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: !softwareOnly });
+    renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: !softwareOnly, stencil: true });
   } catch (error) {
     console.error(error);
     $('homeNotice').textContent = THREE
@@ -283,6 +283,11 @@
   // 영역 전개의 흰 얼룩보다 나중에 그린다.
   const drawLate = (object) => object.traverse((o) => { if (o.isGroup) o.renderOrder = 2; });
   men.forEach((m) => drawLate(m.root));
+  // 캐릭터가 그려진 자리에 번호(1, 2)를 남긴다. 포식의 이빨이 쓰는 사람을 가리지 않게 할 때 쓴다.
+  men.forEach((m, i) => m.root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const material of [o.material].flat()) Object.assign(material, { stencilWrite: true, stencilRef: i + 1, stencilZPass: THREE.ReplaceStencilOp });
+  }));
 
   // ── 연습 더미 ──────────────────────────────────────────
   const dummy = buildDummy(THREE);
@@ -489,13 +494,14 @@
 
   const teeth = buildTeeth(THREE, scene, camera);
   // 벌린 입이 상대를 감싸며 나타났다가 콱 닫힌다. 닫힌 순간에 끝나고, 사라지는 것은 뒤에서 이어진다.
-  async function chomp(foe) {
-    teeth.root.position.set(foe.homeX, 1.55, 0);
+  async function chomp(me, foe) {
+    teeth.keepClear(men.indexOf(me) + 1);
+    teeth.root.position.set(foe.homeX, 1.6, 0);
     teeth.root.visible = true;
-    await tween(200, (t) => teeth.set(0.75 + 0.25 * t, t, 0.7 + 0.3 * t));
-    await tween(380, (t) => teeth.set(1 + 0.08 * t, 1));
-    await tween(90, (t) => teeth.set(1.08 * (1 - t), 1));
-    wait(420).then(() => tween(200, (t) => teeth.set(0, 1 - t))).then(() => { teeth.root.visible = false; });
+    await tween(90, (t) => teeth.set(0.75 + 0.25 * t, t, 0.7 + 0.3 * t));
+    await tween(130, (t) => teeth.set(1 + 0.08 * t, 1));
+    await tween(50, (t) => teeth.set(1.08 * (1 - t), 1));
+    wait(300).then(() => tween(200, (t) => teeth.set(0, 1 - t))).then(() => { teeth.root.visible = false; });
   }
 
   async function projectile(from, to, isLightning) {
@@ -600,8 +606,8 @@
       await Promise.all([me.pose('windup', 260), moveTo(foe.homeX - me.facing * 1.15, 300)]);
       await me.pose('punch', 90);
     } else if (action.kind === 'bite') {
-      await Promise.all([me.pose('windup', 260), moveTo(foe.homeX - me.facing * 1.6, 300)]);
-      await Promise.all([me.pose('devour', 260), moveTo(foe.homeX - me.facing * 1.2, 260), chomp(foe)]);
+      await Promise.all([me.pose('windup', 130), moveTo(foe.homeX - me.facing * 1.6, 170)]);
+      await Promise.all([me.pose('devour', 130), moveTo(foe.homeX - me.facing * 1.2, 130), chomp(me, foe)]);
       shake = Math.max(shake, 0.25);
     } else if (action.kind === 'projectile') {
       await me.pose('windup', 280);
@@ -942,6 +948,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '포식이 더 빨라지고, 이빨이 작아져서 양형우를 가리지 않아요.',
       '양형우의 주력 주먹이 매콤 펀치로, 불꽃탄이 상대를 깨무는 포식으로 바뀌었어요.',
       '주력이 최대 100이 되고, 주력바가 파란색이 되었어요. 쓰는 주력도 10배라 세기는 그대로예요.',
       '체력과 주력 숫자가 바 끝에 붙었어요.',

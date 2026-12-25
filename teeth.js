@@ -6,7 +6,7 @@ const TEETH = {
 };
 
 function buildTeeth(THREE, scene, camera) {
-  const WIDTH = 3.3, GAP = 0.94; // 전체 너비, 벌렸을 때 위아래 이빨이 가운데에서 떨어진 거리
+  const WIDTH = 1.94, GAP = 0.55; // 전체 너비, 벌렸을 때 위아래 이빨이 가운데에서 떨어진 거리
   const root = new THREE.Group();
   root.visible = false;
   scene.add(root);
@@ -15,7 +15,8 @@ function buildTeeth(THREE, scene, camera) {
     const map = loader.load(url);
     map.colorSpace = THREE.SRGBColorSpace;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(WIDTH, WIDTH * height / 1010),
-      new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+      new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+        stencilWrite: true, stencilFunc: THREE.NotEqualStencilFunc }));
     mesh.renderOrder = 20; // 캐릭터보다 앞에 그린다
     root.add(mesh);
     return mesh;
@@ -24,6 +25,8 @@ function buildTeeth(THREE, scene, camera) {
   up.renderOrder = 21; // 닫히면 윗니가 앞에 온다
   return {
     root,
+    // 이 번호로 표시된 캐릭터가 보이는 자리에는 이빨을 그리지 않는다.
+    keepClear(mark) { up.material.stencilRef = down.material.stencilRef = mark; },
     // open: 1이면 활짝 벌린 입, 0이면 닫힌 입
     set(open, opacity, size = 1) {
       root.quaternion.copy(camera.quaternion);

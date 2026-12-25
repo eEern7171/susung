@@ -74,6 +74,21 @@ body { position: relative; }
 .sheet ul { margin: 0 0 14px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
 #home .sheet button { padding: 9px 20px; background: #dbe3fb; color: #151a2d; font-weight: 700; }
 
+/* 캐릭터 선택 */
+.home-menu small { margin-left: 1.4cqh; font-size: .62em; color: #a9f0b4; }
+.fighters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#home .sheet .fighter {
+  display: grid; align-content: start; gap: 5px; padding: 12px 14px; text-align: left; font-weight: 400;
+  background: #232a45; color: #fff; border: 2px solid transparent; border-top: 5px solid var(--color);
+}
+#home .sheet .fighter:hover { background: #2f3859; }
+#home .sheet .fighter[aria-pressed="true"] { border-color: var(--color); }
+.fighter b { font: 400 24px/1.2 "Song Myung", serif; }
+.fighter[aria-pressed="true"] b::after { content: '✓ 선택됨'; margin-left: 10px; font: 700 13px "Malgun Gothic", sans-serif; color: #a9f0b4; }
+.fighter span { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 10px; font-size: 14px; }
+.fighter small { font-size: 12px; color: #c3c6d4; }
+.sheet p { margin: 12px 0; font-size: 13px; color: #c3c6d4; }
+
 /* 전투 중 가운데 위의 턴 표시와 홈 버튼 */
 #center { display: grid; justify-items: center; align-content: start; gap: 4px; }
 #goHome { min-height: 0; padding: 5px 14px; font-size: 13px; pointer-events: auto; }

@@ -517,7 +517,8 @@
   let game = 0;            // 판이 바뀌거나 연결이 끊기면 증가한다.
   let playing = false, menuText = '';
   let inbox = [];           // 애니메이션 중에 도착한 온라인 메시지
-  let net = null, ready = [false, false];
+  let net = null, isHost = false, ready = [false, false]; // ready: [방장, 참가자]
+  let picked = 0;           // 홈에서 고른 캐릭터 (0 홍염, 1 청뢰)
   // 이 PC 안에서만 열리는 주소면 초대 링크를 보내도 친구가 열 수 없다.
   const canShareLink = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
@@ -562,7 +563,7 @@
     document.body.classList.remove('at-home');
     resize();
     $('home').hidden = true;
-    $('sheet').hidden = true;
+    $('sheet').hidden = $('picker').hidden = true;
     $('stage').inert = $('panel').inert = false;
   }
 
@@ -602,6 +603,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '홈 화면에서 캐릭터를 고를 수 있어요.',
       '전투 화면을 왼쪽으로 돌려서 등 뒤에 더 가깝게 보여요.',
       '전투 화면이 내 캐릭터 뒤에서 보는 3인칭으로 바뀌었어요.',
       '홈 화면의 알림을 누르면 사라져요.',
@@ -633,6 +635,7 @@
   function openSheet(name) {
     const [title, items] = SHEETS[name];
     sheetOpener = document.activeElement;
+    $('picker').hidden = true;
     $('sheetTitle').textContent = title;
     $('sheetList').replaceChildren(...items.map((item) => make('li', '', item)));
     $('sheet').hidden = false;
@@ -643,7 +646,45 @@
     if (sheetOpener) sheetOpener.focus();
   }
 
+  // ── 캐릭터 선택 ────────────────────────────────────────
+  function pickFighter(index) {
+    picked = index;
+    $('pickedName').textContent = FIGHTERS[index].name;
+    [...$('fighters').children].forEach((card, i) => card.setAttribute('aria-pressed', i === index));
+    try { localStorage.setItem('fighter', index); } catch { /* 저장이 막힌 브라우저 */ }
+  }
+  function openPicker() {
+    $('sheet').hidden = true;
+    $('picker').hidden = false;
+    $('fighters').children[picked].focus();
+  }
+  function closePicker() {
+    $('picker').hidden = true;
+    $('openPicker').focus();
+  }
+  function setUpPicker() {
+    $('fighters').replaceChildren(...FIGHTERS.map((fighter, i) => {
+      const card = make('button', 'fighter');
+      card.type = 'button';
+      card.style.setProperty('--color', '#' + fighter.color.toString(16).padStart(6, '0'));
+      card.append(make('b', '', fighter.name));
+      for (const skill of Object.values(fighter.skills)) {
+        const line = make('span', '', skill.name);
+        line.append(make('small', '', skill.desc));
+        card.append(line);
+      }
+      card.onclick = () => { pickFighter(i); closePicker(); };
+      return card;
+    }));
+    let saved = null;
+    try { saved = localStorage.getItem('fighter'); } catch { /* 저장이 막힌 브라우저 */ }
+    pickFighter(saved === '1' ? 1 : 0);
+    $('openPicker').onclick = openPicker;
+    $('closePicker').onclick = closePicker;
+  }
+
   function setUpHome() {
+    setUpPicker();
     $('playAi').onclick = () => startOffline('ai');
     $('playLocal').onclick = () => startOffline('local');
     $('playOnline').onclick = () => goOnline();
@@ -664,7 +705,8 @@
     $('closeSheet').onclick = closeSheet;
     window.addEventListener('keydown', (event) => { 
       if (event.key !== 'Escape') return;
-      if (!$('sheet').hidden) closeSheet();
+      if (!$('picker').hidden) closePicker();
+      else if (!$('sheet').hidden) closeSheet();
       else if (homeOpen) closeNotice();
     });
     $('goHome').onclick = () => {
@@ -673,7 +715,7 @@
     };
     // 켜둔 채로 둔 창도 홈에서 쉬고 있을 때 스스로 새 버전으로 바뀐다.
     const updateIfIdle = () => {
-      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden) checkUpdate();
+      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden && $('picker').hidden) checkUpdate();
     };
     setInterval(updateIfIdle, 60000);
     window.addEventListener('focus', updateIfIdle);
@@ -694,8 +736,8 @@
     leaveRoom();
     closeHome();
     mode = newMode;
-    me = 0;
-    markMe(mode === 'ai' ? 0 : -1);
+    me = mode === 'ai' ? picked : 0;
+    markMe(mode === 'ai' ? me : -1);
     startMatch(newBattle());
   }
 
@@ -744,7 +786,7 @@
       disabled: !Rules.canUse(state, player, id),
       onClick: () => {
         showButtons([]);
-        if (mode === 'online' && me === 1) net.send({ type: 'pick', turn: state.turn, id });
+        if (mode === 'online' && !isHost) net.send({ type: 'pick', turn: state.turn, id });
         else act(id);
       },
     })));
@@ -806,7 +848,9 @@
     mode = 'online';
     $('room').hidden = true;
     $('turn').textContent = '';
-    me = code ? 1 : 0;
+    // 방장은 고른 캐릭터로, 참가자는 남은 캐릭터로 싸운다. 참가자의 자리는 시작 신호로 정해진다.
+    isHost = !code;
+    me = isHost ? picked : 1 - picked;
     viewer = me;
     const cancel = { title: '취소', detail: '메뉴로 돌아가기', onClick: () => goHome() };
     if (!code) {
@@ -830,8 +874,7 @@
       onConnected() {
         if (code) { closeHome(); showButtons([]); }
         $('room').hidden = true;
-        markMe(me);
-        if (me === 0) startOnlineMatch();
+        if (isHost) { markMe(me); startOnlineMatch(); }
         else say('연결됐어요! 곧 시작해요.');
       },
       onMessage,
@@ -858,21 +901,23 @@
 
   function startOnlineMatch() {
     startMatch(newBattle());
-    net.send({ type: 'start', state: publicState() });
+    net.send({ type: 'start', state: publicState(), host: me });
   }
 
   function onMessage(message) {
     if (playing) { inbox.push(message); return; }
-    if (me === 0) {
+    if (isHost) {
       // 참가자가 보낸 값은 항상 규칙으로 검사한다.
       if (message.type === 'pick' && state && message.turn === state.turn
-        && typeof message.id === 'string' && Rules.canUse(state, 1, message.id)) {
+        && typeof message.id === 'string' && Rules.canUse(state, 1 - me, message.id)) {
         act(message.id);
       } else if (message.type === 'ready' && state && state.winner !== null) {
         ready[1] = true;
         rematchIfReady();
       }
     } else if (message.type === 'start') {
+      me = message.host === 1 ? 0 : 1;
+      markMe(me);
       startMatch(message.state);
     } else if (message.type === 'result') {
       state = message.state;
@@ -887,7 +932,7 @@
         title: '다시 대전', detail: '둘 다 누르면 시작', onClick: () => {
           say('친구를 기다리는 중…');
           showButtons([exit]);
-          if (me === 1) return net.send({ type: 'ready' });
+          if (!isHost) return net.send({ type: 'ready' });
           ready[0] = true;
           rematchIfReady();
         },

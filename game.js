@@ -846,6 +846,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '새 버전이 나오면 홈 화면에서 10초 안에 저절로 바뀌어요.',
       '게임에 들어올 때 비밀번호를 입력해요. 한 번 맞히면 그 기기에서는 다시 묻지 않아요.',
       '영역 전개를 쓰면 교실이 하얗게 덮이고 우주를 지나 블랙홀이 나타나요.',
       '양형우에게 새 능력 영역 전개가 생겼어요. 쓰면 배경이 우주로 바뀌어요.',
@@ -980,13 +981,16 @@
     });
     $('goHome').onclick = () => {
       const fighting = state && state.winner === null && mode !== 'practice';
-      if (!fighting || confirm('대전을 그만두고 홈으로 갈까요?')) goHome();
+      if (!fighting || confirm('대전을 그만두고 홈으로 갈까요?')) {
+        goHome();
+        updateIfIdle(); // 대전하는 동안 나온 새 버전을 바로 받는다
+      }
     };
     // 켜둔 채로 둔 창도 홈에서 쉬고 있을 때 스스로 새 버전으로 바뀐다.
     const updateIfIdle = () => {
       if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden && $('picker').hidden && $('modes').hidden) checkUpdate();
     };
-    setInterval(updateIfIdle, 60000);
+    setInterval(updateIfIdle, 10000);
     window.addEventListener('focus', updateIfIdle);
     document.addEventListener('visibilitychange', updateIfIdle);
     let saved = null;

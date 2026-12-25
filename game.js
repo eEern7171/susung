@@ -537,17 +537,21 @@
   const statusUi = FIGHTERS.map((fighter, i) => {
     const box = $('status' + i);
     box.style.setProperty('--color', '#' + fighter.color.toString(16).padStart(6, '0'));
-    const row = make('div', 'row');
-    const burn = make('span', 'burn');
-    const name = make('span', '', fighter.name);
-    row.append(name, burn);
+    const face = make('div', 'face'), img = make('img');
+    img.src = `face-${i}.jpg`;
+    img.alt = '';
+    face.append(img);
+    const name = make('div', 'name', fighter.name);
     const bar = make('div', 'bar'), fill = make('i');
     bar.append(fill);
-    const pips = make('div', 'pips');
-    for (let n = 0; n < CONFIG.maxEnergy; n++) pips.append(make('i'));
-    const caption = make('div', 'caption');
-    box.append(row, bar, pips, caption);
-    return { name, burn, fill, pips, caption };
+    const energyBar = make('div', 'bar energy'), energy = make('i');
+    energyBar.append(energy);
+    const info = make('div', 'info'), caption = make('span', 'caption'), burn = make('span', 'burn');
+    info.append(caption, burn);
+    const lines = make('div', 'lines');
+    lines.append(name, bar, energyBar, info);
+    box.append(face, lines);
+    return { img, name, burn, fill, energy, caption };
   });
   function showStatus(players) {
     players.forEach((p, i) => {
@@ -555,7 +559,7 @@
       const ratio = p.hp / CONFIG.maxHp;
       ui.fill.style.width = ratio * 100 + '%';
       ui.fill.classList.toggle('low', ratio <= 0.3);
-      [...ui.pips.children].forEach((pip, n) => pip.classList.toggle('on', n < p.energy));
+      ui.energy.style.width = p.energy / CONFIG.maxEnergy * 100 + '%';
       ui.caption.textContent = `체력 ${p.hp} · 주력 ${p.energy}`;
       ui.burn.textContent = [p.domain && `영역 ${p.domain}턴`, p.burn && `화상 ${p.burn}턴`].filter(Boolean).join(' · ');
     });
@@ -917,6 +921,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '체력바 옆에 캐릭터 프로필이 생기고, 주력은 이어진 연한 빨간 바로 보여요.',
       '캐릭터 선택을 누르면 큰 상자에 캐릭터 프로필이 나와요.',
       '발밑의 색깔 원과 빛이 없어지고, 내 캐릭터 발밑에만 흰 원이 보여요.',
       '회복할 때 양형우는 쫀드기를 먹고, 청뢰는 한쪽 무릎을 꿇어요. 체력은 모두 200이 되었어요.',
@@ -1315,7 +1320,10 @@
   if (unlocked) {
     film.src = unlocked.film;
     banner = PHOTO_BANNER;
-    unlocked.face.then((url) => { if (url) $('fighters').children[0].querySelector('img').src = url; }); // 양형우 사진
+    // 양형우 사진: 캐릭터 선택과 전투 화면의 프로필
+    unlocked.face.then((url) => {
+      if (url) for (const img of [$('fighters').children[0].querySelector('img'), statusUi[0].img]) img.src = url;
+    });
   }
   if (roomFromLink()) goOnline(roomFromLink(), true);
 })();

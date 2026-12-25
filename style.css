@@ -10,21 +10,32 @@ body {
 
 #hud {
   position: absolute; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px;
-  display: grid; grid-template-columns: minmax(0, 340px) auto minmax(0, 340px);
+  display: grid; grid-template-columns: minmax(0, 560px) auto minmax(0, 560px);
   justify-content: space-between; gap: 8px; pointer-events: none;
 }
-.status { background: #14161f; border-radius: 8px; padding: 8px 10px; border-top: 3px solid var(--color); }
-.status { opacity: .88; transition: opacity .2s; }
-.status.active { opacity: 1; outline: 2px solid var(--color); }
-.status .row { display: flex; justify-content: space-between; gap: 6px; font-size: 14px; font-weight: 700; }
-.status .burn { color: #ffb08f; font-size: 12px; }
-.bar { height: 10px; margin: 6px 0; border-radius: 5px; background: #3a3d4b; overflow: hidden; }
-.bar i { display: block; height: 100%; background: #57d38c; transition: width .35s; }
-.bar i.low { background: #ff5d5d; }
-.pips { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
-.pips i { height: 6px; border-radius: 2px; background: #3a3d4b; }
-.pips i.on { background: var(--color); }
-.caption { margin-top: 4px; font-size: 12px; color: #c3c6d4; }
+/* 마름모 프로필 옆에 비스듬한 체력바(빨강)와 주력바(연한 빨강). 오른쪽 사람은 좌우를 뒤집는다. */
+.status { --face: 84px; display: flex; align-items: center; gap: 4px; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+#status1 { flex-direction: row-reverse; text-align: right; }
+.face { position: relative; flex: none; width: var(--face); height: var(--face); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: #d9dbe4; }
+.face::before { content: ''; position: absolute; inset: 3px; clip-path: inherit; background: #14161f; }
+.face img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: cover; clip-path: inherit; }
+.status.active .face { background: var(--color); }
+.status.active .name::after { content: '◆'; margin: 0 6px; color: var(--color); }
+.lines { flex: 1; min-width: 0; }
+.name { font-size: 16px; font-weight: 700; line-height: 1.3; }
+.bar { --cut: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); position: relative; height: 18px; clip-path: var(--cut); background: #e9e9ee; }
+#status1 .bar { --cut: polygon(0 0, 100% 0, 100% 100%, 14px 100%); }
+.bar::before { content: ''; position: absolute; inset: 2px 4px 2px 2px; clip-path: var(--cut); background: #1b1216; }
+#status1 .bar::before { inset: 2px 2px 2px 4px; }
+.bar i { position: absolute; top: 2px; bottom: 2px; left: 2px; max-width: calc(100% - 6px); clip-path: var(--cut); background: linear-gradient(#d3303f, #8f1424); transition: width .35s; }
+#status1 .bar i { left: auto; right: 2px; }
+.bar i.low { background: linear-gradient(#ff5a4a, #d01c1c); }
+.bar.energy { width: 62%; height: 12px; margin-top: 3px; }
+#status1 .bar.energy { margin-left: auto; }
+.bar.energy i { background: linear-gradient(#ff9d98, #ec6a6a); }
+.info { display: flex; gap: 10px; margin-top: 2px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+#status1 .info { flex-direction: row-reverse; }
+.burn { color: #ffb08f; }
 #turn { font-size: 14px; font-weight: 700; padding: 3px 12px; border-radius: 8px; background: #14161f; white-space: nowrap; }
 #turn:empty { display: none; }
 
@@ -68,11 +79,12 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 
 /* 휴대폰 가로 화면(실제로 눕혔거나 위에서 돌린 경우): 버튼을 한 줄로 낮게 */
 @media (max-height: 480px), (orientation: portrait) and (max-width: 600px) {
-  #hud { grid-template-columns: minmax(0, 210px) auto minmax(0, 210px); top: 6px; }
-  .status { padding: 5px 8px; }
-  .status .row { font-size: 13px; }
-  .bar { height: 8px; margin: 4px 0; }
-  .caption { margin-top: 3px; }
+  #hud { top: 6px; }
+  .status { --face: 62px; }
+  .name { font-size: 13px; }
+  .bar { height: 13px; }
+  .bar.energy { height: 9px; margin-top: 2px; }
+  .info { margin-top: 1px; font-size: 11px; }
   #panel { padding: 6px 10px 8px; }
   #message { margin-bottom: 4px; font-size: 14px; }
   #buttons { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; min-height: 66px; }

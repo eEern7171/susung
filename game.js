@@ -232,7 +232,7 @@
     renderer.setPixelRatio(lowMode ? Math.min(devicePixelRatio, 0.75) : Math.min(devicePixelRatio, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = homeOpen ? 48 : 40;
+    camera.fov = homeOpen ? 52 : 40;
     // 좁은 화면에서도 두 캐릭터가 모두 보이도록 거리를 맞춘다.
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const wanted = Math.max(6.2, 3.2 / (halfHeight * camera.aspect) + 0.6);
@@ -262,7 +262,7 @@
     if (homeOpen) {
       // 홈 화면: 교실 가운데의 두 캐릭터 둘레를 천천히 돈다.
       const angle = reducedMotion ? 0.3 : (now - homeSince) / 7000 - 0.3;
-      camera.position.set(Math.sin(angle) * 7, 2.6, Math.cos(angle) * 7);
+      camera.position.set(Math.sin(angle) * 6.3, 2.6, Math.cos(angle) * 6.3);
       camera.lookAt(0, 1.55, 0);
     } else {
     camera.position.set(sway + jitter(), 1.3 + d * 0.2 + jitter(), d);
@@ -542,6 +542,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '교실 폭을 줄이고 거울을 사물함 옆으로 옮겼어요.',
       '칠판 왼쪽에 TV와 충전함을, 뒷문 옆에 거울을 놓았어요.',
       '저사양 그래픽에서는 쌓아둔 책상과 게시물이 사라져요.',
       '교실을 앞뒤로 늘리고 뒷벽을 사물함 46칸으로 채웠어요.',

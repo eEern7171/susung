@@ -1,7 +1,9 @@
 // 3D 교실 배경. 같은 모양(책상, 의자 등)은 한꺼번에 그려서(InstancedMesh) 휴대폰에서도 가볍다.
 (function () {
   'use strict';
-  const HALF_X = 9.5, HALF_Z = 10.5, HEIGHT = 4.7;
+  // 칠판을 바라볼 때 왼쪽 벽은 x = HALF_X, 오른쪽(복도 쪽) 벽은 x = CORRIDOR_X
+  const HALF_X = 9.5, CORRIDOR_X = -7.5, HALF_Z = 10.5, HEIGHT = 4.7;
+  const WIDTH = HALF_X - CORRIDOR_X, CENTER_X = (HALF_X + CORRIDOR_X) / 2;
   const RING_RADIUS = 4.85, RING_DESKS = 22;
 
   window.buildClassroom = function (THREE, scene, Reflector) {
@@ -66,15 +68,15 @@
       c.strokeRect(0, 0, w, h);
     });
     terrazzo.wrapS = terrazzo.wrapT = THREE.RepeatWrapping;
-    terrazzo.repeat.set(HALF_X / 1.1, HALF_Z / 1.1);
-    const floor = plane(new THREE.MeshStandardMaterial({ map: terrazzo, roughness: 0.55 }), HALF_X * 2, HALF_Z * 2, 0, 0, 0, -Math.PI / 2, 0);
+    terrazzo.repeat.set(WIDTH / 2.2, HALF_Z / 1.1);
+    const floor = plane(new THREE.MeshStandardMaterial({ map: terrazzo, roughness: 0.55 }), WIDTH, HALF_Z * 2, CENTER_X, 0, 0, -Math.PI / 2, 0);
     floor.receiveShadow = true;
-    plane(M.ceiling, HALF_X * 2, HALF_Z * 2, 0, HEIGHT, 0, Math.PI / 2, 0);
-    plane(M.wall, HALF_X * 2, HEIGHT, 0, HEIGHT / 2, -HALF_Z, 0, 0);
-    plane(M.wall, HALF_X * 2, HEIGHT, 0, HEIGHT / 2, HALF_Z, 0, Math.PI);
-    plane(M.wall, HALF_Z * 2, HEIGHT, -HALF_X, HEIGHT / 2, 0, 0, Math.PI / 2);
+    plane(M.ceiling, WIDTH, HALF_Z * 2, CENTER_X, HEIGHT, 0, Math.PI / 2, 0);
+    plane(M.wall, WIDTH, HEIGHT, CENTER_X, HEIGHT / 2, -HALF_Z, 0, 0);
+    plane(M.wall, WIDTH, HEIGHT, CENTER_X, HEIGHT / 2, HALF_Z, 0, Math.PI);
+    plane(M.wall, HALF_Z * 2, HEIGHT, CORRIDOR_X, HEIGHT / 2, 0, 0, Math.PI / 2);
     plane(M.wall, HALF_Z * 2, HEIGHT, HALF_X, HEIGHT / 2, 0, 0, -Math.PI / 2);
-    for (const x of [-6, -2, 2, 6]) {
+    for (const x of [-5, -1, 3, 7]) {
       for (const z of [-6.6, 0, 6.6]) box(M.lamp, x, HEIGHT - 0.05, z, 0.32, 0.08, 3);
     }
 
@@ -137,7 +139,7 @@
       if (n % 2) place(chairParts, base.clone().multiply(matrix(0, 0, 0.35, 1, 1, 1, 0, 0.12, 0)));
       else place(chairParts, base.clone().multiply(matrix(0.05, DESK_H + 0.68, -0.05, 1, 1, 1, Math.PI, 0.3, 0)));
     }
-    [-5.6, -4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2, 5.6].forEach((z, i) => stack(-8.6, z, Math.PI / 2, i));
+    [-5.6, -4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2, 5.6].forEach((z, i) => stack(CORRIDOR_X + 0.9, z, Math.PI / 2, i));
     // 사물함 옆에 남은 책상 하나
     place(deskParts, matrix(8.55, 0, -HALF_Z + 0.75), BEIGE);
     [-5.4, -4, 3.4, 4.8].forEach((z, i) => stack(8.6, z, -Math.PI / 2, i + 1));
@@ -217,7 +219,7 @@
     box(M.frame, 2.9, 1.08, HALF_Z - 1.42, 1.6, 0.6, 0.05);
     for (const x of [2.15, 3.65]) for (const z of [HALF_Z - 1.4, HALF_Z - 0.9]) box(M.metal, x, 0.7, z, 0.07, 1.4, 0.07);
 
-    // ── 사물함: 뒷벽을 채우고 책상 하나 놓을 자리만 남긴다. 하나는 오른쪽 위 문이 열려 있다 ──────
+    // ── 사물함: 뒷벽을 채우고 양옆에 거울과 책상 하나 놓을 자리만 남긴다. 하나는 오른쪽 위 문이 열려 있다 ──────
     const maple = canvasTexture(256, 512, (c, w, h) => {
       c.fillStyle = '#e3c79c';
       c.fillRect(0, 0, w, h);
@@ -286,24 +288,23 @@
       for (let i = 1; i < columns; i++) box(M.inside, cx - W / 2 + T / 2 + i * (cellW + T), H / 2, mid - 0.03, 0.03, H - 0.1, D - 0.08);
       box(M.inside, cx, KICK + T * 1.5 + cellH, mid - 0.03, W - T * 2, 0.03, D - 0.08);
     }
-    lockers(-6.82, 2, 0, -1);
-    for (let i = 0; i < 7; i++) lockers(-5.16 + i * 1.98, 3, 4 + i * 6, i === 5 ? 2 : -1);
+    for (let i = 0; i < 7; i++) lockers(-5.16 + i * 1.98, 3, i * 6, i === 5 ? 2 : -1);
 
     // ── 앞문과 뒷문: 칠판을 바라볼 때 오른쪽 벽의 앞쪽이 앞문, 맨 뒤쪽이 뒷문 ─────────
-    for (const [side, z] of [[-1, HALF_Z - 1.4], [-1, -HALF_Z + 1.1]]) {
-      const at = (material, off, y, dz, depth, h, w) => box(material, side * (HALF_X - off), y, z + dz, depth, h, w);
+    for (const z of [HALF_Z - 1.4, -HALF_Z + 1.9]) {
+      const at = (material, off, y, dz, depth, h, w) => box(material, CORRIDOR_X + off, y, z + dz, depth, h, w);
       at(M.wood, 0.04, 1.75, 0, 0.1, 3.5, 1.9);
       at(M.door, 0.1, 1.5, 0, 0.08, 3, 1.6);
       at(M.corridor, 0.1, 3.2, 0, 0.06, 0.42, 1.6);
       at(M.wood, 0.13, 2.1, 0, 0.05, 1.1, 1.0);
       at(M.sky, 0.15, 2.1, 0, 0.04, 0.98, 0.88);
       at(M.wood, 0.16, 2.1, 0, 0.04, 0.98, 0.05);
-      at(M.metal, 0.17, 1.35, side * 0.62, 0.07, 0.26, 0.07);
+      at(M.metal, 0.17, 1.35, -0.62, 0.07, 0.26, 0.07);
     }
 
 
     // ── 왼쪽 벽: 복도 쪽 나무 창문 ─────────────────────
-    const left = -HALF_X;
+    const left = CORRIDOR_X;
     box(M.wood, left + 0.04, 2.95, -0.15, 0.1, 2.5, 14);
     for (let i = 0; i < 5; i++) {
       const z = -5.75 + i * 2.8;
@@ -318,7 +319,7 @@
     const fans = [];
     const cage = new THREE.TorusGeometry(1, 0.022, 6, 40).rotateX(Math.PI / 2);
     const rod = new THREE.CylinderGeometry(0.035, 0.035, 1, 12), motor = new THREE.CylinderGeometry(0.13, 0.16, 0.2, 20);
-    for (const x of [-4, 4]) {
+    for (const x of [-3, 5]) {
       for (const z of [-3.6, 3.6]) {
         const y = HEIGHT - 0.55;
         put(rod, M.fan, matrix(x, HEIGHT - 0.25, z, 1, 0.5, 1));
@@ -359,9 +360,11 @@
     box(M.wood, 0, 2.4, HALF_Z - 0.04, 8.3, 2.7, 0.08);
     plane(new THREE.MeshLambertMaterial({ map: chalkboard }), 8, 2.45, 0, 2.4, HALF_Z - 0.09, 0, Math.PI);
 
-    // ── 뒷문 왼쪽의 긴 거울. 저사양에서는 비치지 않는 은색 판으로 바꾼다 ──────
-    const MIRROR = { x: -HALF_X + 0.1, y: 1.4, z: -HALF_Z + 2.7, w: 0.8, h: 2.4 };
-    box(M.edge, -HALF_X + 0.045, MIRROR.y, MIRROR.z, 0.09, MIRROR.h + 0.1, MIRROR.w + 0.1);
+    // ── 사물함 옆의 긴 거울. 저사양에서는 비치지 않는 은색 판으로 바꾼다 ──────
+    const MIRROR = { x: -6.66, y: 1.48, z: -HALF_Z + 0.85, w: 0.84, h: 2.5 };
+    // 사물함과 앞면을 맞춘 나무 장에 붙인다.
+    box(M.maple, MIRROR.x, 1.45, -HALF_Z + 0.41, 1, 2.9, 0.8);
+    box(M.edge, MIRROR.x, MIRROR.y, -HALF_Z + 0.82, MIRROR.w + 0.08, MIRROR.h + 0.08, 0.04);
     const dullMirror = plane(new THREE.MeshLambertMaterial({ map: canvasTexture(64, 128, (c, w, h) => {
       const g = c.createLinearGradient(0, 0, w, h);
       g.addColorStop(0, '#dfe8ef');
@@ -370,12 +373,11 @@
       g.addColorStop(1, '#93a3b1');
       c.fillStyle = g;
       c.fillRect(0, 0, w, h);
-    }) }), MIRROR.w, MIRROR.h, MIRROR.x, MIRROR.y, MIRROR.z, 0, Math.PI / 2);
+    }) }), MIRROR.w, MIRROR.h, MIRROR.x, MIRROR.y, MIRROR.z, 0, 0);
     let mirror = null;
     if (Reflector) {
       mirror = new Reflector(new THREE.PlaneGeometry(MIRROR.w, MIRROR.h), { textureWidth: 384, textureHeight: 1024, clipBias: 0.003, color: 0xb9bcc0 });
       mirror.position.set(MIRROR.x, MIRROR.y, MIRROR.z);
-      mirror.rotation.y = Math.PI / 2;
       scene.add(mirror);
       dullMirror.visible = false;
     }

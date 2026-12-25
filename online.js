@@ -20,8 +20,8 @@
     });
   }
 
-  // 방 번호: 000000 ~ 999999
-  const newCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
+  // 방 번호: 0000 ~ 9999
+  const newCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0');
 
   // code가 없으면 방을 만들고, 있으면 그 방에 참가한다.
   function connect({ code, onRoom, onConnected, onMessage, onEnd }) {

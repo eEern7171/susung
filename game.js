@@ -515,7 +515,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
-      '방을 만들고 방 번호 6자리로 들어올 수 있어요.',
+      '방을 만들고 방 번호 4자리로 들어올 수 있어요.',
       '게임 이름을 수성대전으로 정하고 홈 화면을 만들었어요.',
       '한 턴에 한 명씩 번갈아 행동하도록 바꿨어요.',
       '캐릭터를 새 모양으로 바꾸고 비율을 다듬었어요.',
@@ -544,9 +544,9 @@
     $('joinForm').onsubmit = (event) => {
       event.preventDefault();
       const typed = $('joinLink').value.trim();
-      const code = (typed.match(/#room=(\d{6})$/) || typed.replace(/[\s-]/g, '').match(/^(\d{6})$/) || [])[1];
+      const code = (typed.match(/#room=(\d{4})$/) || typed.replace(/[\s-]/g, '').match(/^(\d{4})$/) || [])[1];
       if (code) goOnline(code);
-      else $('homeNotice').textContent = '방 번호 6자리를 입력해 주세요.';
+      else $('homeNotice').textContent = '방 번호 4자리를 입력해 주세요.';
     };
     $('lowMode').onclick = () => setLowMode(!lowMode);
     $('openHelp').onclick = () => openSheet('help');
@@ -690,7 +690,7 @@
     net = Online.connect({
       code,
       onRoom(room) {
-        $('roomCode').textContent = room.slice(0, 3) + ' ' + room.slice(3);
+        $('roomCode').textContent = room;
         $('room').hidden = false;
         say('친구에게 방 번호를 알려주고 기다려 주세요. 이 화면은 닫지 마세요!');
         const buttons = [{ title: '방 번호 복사', detail: '친구에게 붙여넣어 보내기', onClick: () => copy(room, '방 번호') }, cancel];
@@ -773,7 +773,7 @@
   }
 
   showStatus(Rules.createBattle(0).players);
-  const roomFromLink = () => (location.hash.match(/^#room=(\d{6})$/) || [])[1];
+  const roomFromLink = () => (location.hash.match(/^#room=(\d{4})$/) || [])[1];
   window.addEventListener('hashchange', () => { if (roomFromLink()) location.reload(); });
   setUpHome();
   if (roomFromLink()) goOnline(roomFromLink());

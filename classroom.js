@@ -76,8 +76,8 @@
     plane(M.wall, WIDTH, HEIGHT, CENTER_X, HEIGHT / 2, HALF_Z, 0, Math.PI);
     plane(M.wall, HALF_Z * 2, HEIGHT, CORRIDOR_X, HEIGHT / 2, 0, 0, Math.PI / 2);
     plane(M.wall, HALF_Z * 2, HEIGHT, HALF_X, HEIGHT / 2, 0, 0, -Math.PI / 2);
-    for (const x of [-5, -1, 3, 7]) {
-      for (const z of [-6.6, 0, 6.6]) box(M.lamp, x, HEIGHT - 0.05, z, 0.32, 0.08, 3);
+    for (const x of [-5.4, -1.1, 3.1, 7.4]) {
+      for (const z of [-7, 0, 7]) box(M.lamp, x, HEIGHT - 0.05, z, 3, 0.08, 0.32);
     }
 
     // ── 책상과 의자 ────────────────────────────────────────

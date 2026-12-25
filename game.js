@@ -562,7 +562,7 @@
   }
 
   // ── 진행 ───────────────────────────────────────────────
-  // mode: 'ai' 컴퓨터, 'practice' 연습 더미, 'local' 한 기기에서 둘이, 'online' 친구와 온라인
+  // mode: 'ai' AI, 'practice' 연습 더미, 'local' 한 기기에서 둘이, 'online' 친구와 온라인
   // 온라인에서는 방 만든 사람(홍염)의 기기가 규칙을 계산해서 결과를 보내 준다.
   let state = null, mode = 'ai', me = 0;
   let game = 0;            // 판이 바뀌거나 연결이 끊기면 증가한다.
@@ -655,6 +655,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      'PLAY 안에 방 만들기, 한 기기에서 하기, 연습 모드, AI와 대전을 모았어요.',
       'PLAY를 누르면 모드를 골라요. 연습 모드에서 더미에게 기술을 써볼 수 있어요.',
       '홈 화면에서 캐릭터를 고를 수 있어요.',
       '전투 화면을 왼쪽으로 돌려서 등 뒤에 더 가깝게 보여요.',
@@ -738,18 +739,18 @@
 
   function closeModes() {
     $('modes').hidden = true;
-    $('playAi').focus();
+    $('play').focus();
   }
 
   function setUpHome() {
     setUpPicker();
-    $('playAi').onclick = () => { $('modes').hidden = false; $('modeDuel').focus(); };
+    $('play').onclick = () => { $('modes').hidden = false; $('modeDuel').focus(); };
     $('closeModes').onclick = closeModes;
-    $('modeDuel').onclick = () => startOffline('ai');
+    $('modeDuel').onclick = () => goOnline();
+    $('modeLocal').onclick = () => startOffline('local');
+    $('modeAi').onclick = () => startOffline('ai');
     $('modePractice').onclick = () => startOffline('practice');
 
-    $('playLocal').onclick = () => startOffline('local');
-    $('playOnline').onclick = () => goOnline();
     $('joinForm').onsubmit = async (event) => {
       event.preventDefault();
       const typed = $('joinLink').value.trim();
@@ -787,7 +788,7 @@
     try { saved = localStorage.getItem('lowMode'); } catch { /* 저장이 막힌 브라우저 */ }
     if (softwareOnly) { saver = 4; watching = false; applyQuality(); }
     if (saved === '1') setLowMode(true);
-    for (const id of ['playAi', 'playOnline', 'playLocal', 'joinButton']) $(id).disabled = false;
+    for (const id of ['play', 'joinButton']) $(id).disabled = false;
   }
 
   function leaveRoom() {

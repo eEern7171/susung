@@ -24,7 +24,7 @@
 
   const FIGHTERS = [
     {
-      name: '홍염', color: 0xff5a36,
+      name: '양형우', color: 0xff5a36,
       skills: {
         punch: { name: '주력 주먹', kind: 'melee', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
         fireball: { name: '불꽃탄', kind: 'projectile', cost: 3, power: 23, accuracy: 0.95, desc: '피해 23' },

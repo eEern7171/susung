@@ -63,7 +63,7 @@ const last = (x) => x.events[x.events.length - 1];
   }
   check('자동 대전 6000판이 정상 종료', valid);
   const pct = (n) => (n / N * 100).toFixed(1) + '%';
-  lines.push('', `승률: 홍염 ${pct(wins[0])} / 청뢰 ${pct(wins[1])} / 무승부 ${pct(draws)}`,
+  lines.push('', `승률: 양형우 ${pct(wins[0])} / 청뢰 ${pct(wins[1])} / 무승부 ${pct(draws)}`,
     `먼저 시작한 쪽 승률: ${pct(first)}`, `평균 ${(turns / N).toFixed(1)}턴`);
 }
 for (const player of [0, 1]) {

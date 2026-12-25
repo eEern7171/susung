@@ -299,7 +299,7 @@
       cloth(0, 1, 84, pants);
     });
 
-    // ── 양말: 홍염은 하양, 청뢰는 검정 ─────────────────────────
+    // ── 양말: 양형우은 하양, 청뢰는 검정 ─────────────────────────
     const add = (geometry, material, parent, x = 0, y = 0, z = 0) => {
       const m = new THREE.Mesh(geometry, material);
       m.position.set(x, y, z);

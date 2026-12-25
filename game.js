@@ -137,7 +137,7 @@
     part('torso', spine);
     part('neck', spine, 0, 0.775 * TORSO + 0.035);
     const head = part('head', spine, 0, 0.775 * TORSO + 0.365);
-    if (index === 0) head.add(buildHair(THREE, 0.3)); // 홍염만 머리카락이 있다
+    if (index === 0) head.add(buildHair(THREE, 0.3)); // 양형우만 머리카락이 있다
 
     const joints = { spine };
     const feet = {};
@@ -286,9 +286,9 @@
   }
 
 
-  // 전투 카메라: 3인칭. viewer(0 홍염, 1 청뢰)의 등 뒤 옆에서 상대를 바라본다. 청뢰 쪽은 좌우가 반대다.
+  // 전투 카메라: 3인칭. viewer(0 양형우, 1 청뢰)의 등 뒤 옆에서 상대를 바라본다. 청뢰 쪽은 좌우가 반대다.
   const VIEW = { back: 5.4, side: 2.9, height: 2.6, aimX: 0.6, aimY: 1.25, fov: 52, halfWidth: 0.42 };
-  let viewer = 0, view = null; // view: 지금 카메라가 있는 쪽. 홍염 뒤 -1 ~ 청뢰 뒤 1
+  let viewer = 0, view = null; // view: 지금 카메라가 있는 쪽. 양형우 뒤 -1 ~ 청뢰 뒤 1
 
   function resize() {
     const { clientWidth: w, clientHeight: h } = $('stage');
@@ -564,13 +564,13 @@
 
   // ── 진행 ───────────────────────────────────────────────
   // mode: 'ai' AI, 'practice' 연습 더미, 'local' 한 기기에서 둘이, 'online' 친구와 온라인
-  // 온라인에서는 방 만든 사람(홍염)의 기기가 규칙을 계산해서 결과를 보내 준다.
+  // 온라인에서는 방 만든 사람(양형우)의 기기가 규칙을 계산해서 결과를 보내 준다.
   let state = null, mode = 'ai', me = 0;
   let game = 0;            // 판이 바뀌거나 연결이 끊기면 증가한다.
   let playing = false, menuText = '';
   let inbox = [];           // 애니메이션 중에 도착한 온라인 메시지
   let net = null, isHost = false, ready = [false, false]; // ready: [방장, 참가자]
-  let picked = 0;           // 홈에서 고른 캐릭터 (0 홍염, 1 청뢰)
+  let picked = 0;           // 홈에서 고른 캐릭터 (0 양형우, 1 청뢰)
   // 이 PC 안에서만 열리는 주소면 초대 링크를 보내도 친구가 열 수 없다.
   const canShareLink = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
@@ -656,7 +656,9 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
-      '홍염에게 검은 머리카락이 생겼어요.',
+      'PLAY를 누르면 카드가 차례대로 나와요.',
+      '홍염의 이름이 양형우로 바뀌었어요.',
+      '양형우에게 검은 머리카락이 생겼어요.',
       '캐릭터 선택이나 게임 방법을 다시 누르면 창이 닫혀요.',
       '1대1 전투는 빨간색, AI와 대전은 파란색으로 바꿨어요.',
       '모드 화면에서 1대1 전투와 AI와 대전의 자리를 바꿨어요.',
@@ -745,7 +747,7 @@
 
   function setUpHome() {
     setUpPicker();
-    $('play').onclick = () => { $('modes').hidden = false; $('modeAi').focus(); };
+    $('play').onclick = () => { $('modes').hidden = false; $('modeAi').focus({ preventScroll: true }); }; // 올라오는 카드를 따라 화면이 밀리지 않게
     $('closeModes').onclick = closeModes;
     $('modeDuel').onclick = () => goOnline();
     $('modeLocal').onclick = () => startOffline('local');

@@ -104,21 +104,20 @@ function buildDomain(THREE, scene) {
     root.add(hole);
   }
 
-  // ── 펼치는 연출: 흰 얼룩이 교실을 덮고, 걷히면서 우주 터널이 나온다 ──────
+  // ── 펼치는 연출: 흰 얼룩이 교실을 덮고, 걷히면서 별이 뜬 우주가 나온다 ──────
   // 교실보다 나중에, 캐릭터보다 먼저 그려서 캐릭터는 가려지지 않는다.
   const intro = new THREE.Group();
   intro.renderOrder = 1;
   intro.visible = false;
   scene.add(intro);
   const uniforms = {
-    cover: { value: 0 }, open: { value: 0 }, time: { value: 0 }, glow: { value: 0 }, center: { value: new THREE.Vector3(0, 0, -1) },
+    cover: { value: 0 }, open: { value: 0 }, glow: { value: 0 }, center: { value: new THREE.Vector3(0, 0, -1) },
   };
   const NOISE = `
     varying vec3 p;
     uniform vec3 center;
-    uniform float cover, open, time, glow;
+    uniform float cover, open, glow;
     float hash(vec3 q) { q = fract(q * .3183099 + .1); q *= 17.; return fract(q.x * q.y * q.z * (q.x + q.y + q.z)); }
-    float hash2(vec2 q) { vec3 k = fract(vec3(q.xyx) * .1031); k += dot(k, k.yzx + 33.33); return fract((k.x + k.y) * k.z); }
     float noise(vec3 q) {
       vec3 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f);
       return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
@@ -139,25 +138,12 @@ function buildDomain(THREE, scene) {
     return m;
   };
   const warp = shell(0, {}, `
-    vec3 u = normalize(cross(center, vec3(0., 1., 0.))), v = cross(u, center);
-    float a = atan(dot(d, v), dot(d, u)) / 6.2831853 + .5;
     float n = fbm(d * 2.4 + 4.), m = fbm(d * 5. + 17.);
     vec3 c = mix(vec3(.075, .035, .12), vec3(.004, .002, .03), glow);
     c += smoothstep(.22, .55, n) * mix(vec3(.34, .08, .55), vec3(.05, .13, .95), smoothstep(.25, .45, m)) * (.55 + glow * .8);
     vec3 cell = floor(d * 95.);
     float star = hash(cell + 3.);
     c += step(.988, star) * smoothstep(.55, .1, length(fract(d * 95.) - .5)) * vec3(.75, .8, 1.);
-    // 한 점에서 퍼져 나오는 빛줄기. 빠르게 자리를 바꿔서 날아가는 느낌을 준다.
-    float clear = smoothstep(.03, .16, far);
-    for (int k = 0; k < 4; k++) {
-      float f = float(k), count = k == 0 ? 26. : 60. + f * 70.;
-      float x = a * count, id = floor(x), beat = floor(time * (k == 0 ? 7. : 11.) + hash2(vec2(id, f)) * 5.);
-      float pick = hash2(vec2(id + f * 311., mod(beat, 97.))), side = abs(fract(x) - .5);
-      float wide = k == 0 ? .34 : .12 + .3 * hash2(vec2(id, f + 7.));
-      float line = smoothstep(wide, wide * .55, side) * step(k == 0 ? .88 : .84, pick) * clear;
-      vec3 tone = k == 0 ? vec3(1., .07, .95) : pick > .95 ? vec3(1., .85, 1.) : pick > .91 ? vec3(.95, .05, .3) : vec3(.75, .3, .8);
-      c = mix(c, tone, line * (k == 0 ? .95 : .4 + .5 * glow));
-    }
     gl_FragColor = vec4(c, 1.);`);
   const veil = shell(1, {
     blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -178,8 +164,8 @@ function buildDomain(THREE, scene) {
       build();
       return true;
     },
-    // 연출의 한 순간을 그린다. head는 빛줄기가 모이는 곳.
-    showIntro({ cover, open, tunnel, glow, time }, camera, head) {
+    // 연출의 한 순간을 그린다. head는 얼룩이 퍼지기 시작하는 곳.
+    showIntro({ cover, open, tunnel, glow }, camera, head) {
       intro.visible = cover > 0;
       warp.visible = tunnel;
       intro.position.copy(camera.position);
@@ -187,7 +173,6 @@ function buildDomain(THREE, scene) {
       uniforms.cover.value = cover;
       uniforms.open.value = open;
       uniforms.glow.value = glow;
-      uniforms.time.value = time;
     },
     hideIntro() { intro.visible = false; },
     // 블랙홀이 나타나는 순간. 고리가 조여들고, 회색이던 구름이 천천히 파래진다.

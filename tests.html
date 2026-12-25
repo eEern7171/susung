@@ -22,7 +22,7 @@ const last = (x) => x.events[x.events.length - 1];
   check('원래 상태를 바꾸지 않는다', JSON.stringify(s) === before);
   check('같은 상태와 행동은 같은 결과', JSON.stringify(x) === JSON.stringify(R.takeTurn(s, 'punch')));
   check('한 턴에 한 명만 행동하고 차례가 넘어간다',
-    x.events.length === 2 && x.events[0].player === 0 && x.state.current === 1 && x.state.turn === 2 && x.state.players[0].hp === 120);
+    x.events.length === 2 && x.events[0].player === 0 && x.state.current === 1 && x.state.turn === 2 && x.state.players[0].hp === R.CONFIG.maxHp);
   check('상대 차례에는 행동할 수 없다', R.canUse(s, 0, 'punch') && !R.canUse(s, 1, 'punch') && !R.canUse(x.state, 0, 'punch'));
   check('다시 내 차례로 돌아온다', R.takeTurn(x.state, 'charge').state.current === 0);
 }
@@ -39,10 +39,10 @@ const last = (x) => x.events[x.events.length - 1];
     s.players[player].hp = 50;
     const x = R.takeTurn(s, 'heal');
     check(`회복하면 체력이 늘고 차례가 넘어간다 (${R.FIGHTERS[player].name})`, x.state.players[player].hp === 50 + heal
-      && x.state.players[player].energy === energy && x.state.current === 1 - player && x.state.players[1 - player].hp === 120);
-    s.players[player].hp = 115;
+      && x.state.players[player].energy === energy && x.state.current === 1 - player && x.state.players[1 - player].hp === R.CONFIG.maxHp);
+    s.players[player].hp = R.CONFIG.maxHp - 5;
     const y = R.takeTurn(s, 'heal');
-    check('회복해도 최대 체력을 넘지 않는다', y.state.players[player].hp === 120 && y.events[0].amount === 5);
+    check('회복해도 최대 체력을 넘지 않는다', y.state.players[player].hp === R.CONFIG.maxHp && y.events[0].amount === 5);
     s.players[player].heals = 1;
     check('횟수를 다 쓰면 회복할 수 없다', R.canUse(s, player, 'heal') && !R.canUse(Object.assign(R.takeTurn(s, 'heal').state, { current: player }), player, 'heal'));
   }
@@ -56,12 +56,12 @@ const last = (x) => x.events[x.events.length - 1];
 {
   const s = battle(0); s.players[0].energy = 10;
   let x = R.takeTurn(s, 'domain');
-  check('영역 전개는 주력 10을 쓰고 피해 30을 준다', x.state.players[0].domain === 3 && x.state.players[0].energy === 0 && x.state.players[1].hp === 90);
+  check('영역 전개는 주력 10을 쓰고 피해 30을 준다', x.state.players[0].domain === 3 && x.state.players[0].energy === 0 && x.state.players[1].hp === R.CONFIG.maxHp - 30);
   let hits = 0, ends = 0;
   for (let i = 0; i < 300; i++) {
     let t = JSON.parse(JSON.stringify(x.state)); t.rng = i * 104729;
     for (let k = 0; k < 3; k++) {
-      t = R.takeTurn(t, 'charge').state; t.players[0].energy = 10; t.players[1].hp = 120;
+      t = R.takeTurn(t, 'charge').state; t.players[0].energy = 10; t.players[1].hp = R.CONFIG.maxHp;
       const y = R.takeTurn(t, 'blast'); hits += y.events[0].hit && y.events[0].damage >= 72;
       ends += y.events.some((e) => e.type === 'domainEnd'); t = y.state;
       if (t.winner !== null) break;
@@ -97,7 +97,7 @@ for (const player of [0, 1]) {
     s = x.state;
     const shown = last(x).players;
     total += x.events.reduce((sum, e) => sum + (e.damage || 0), 0);
-    ok = ok && s.current === player && s.winner === null && s.players[player].energy === 10 && s.players[1 - player].hp === 120
+    ok = ok && s.current === player && s.winner === null && s.players[player].energy === 10 && s.players[1 - player].hp === R.CONFIG.maxHp
       && shown[player].energy === 10 && x.events.every((e) => e.type !== 'end');
   }
   check(`연습 모드는 끝나지 않고 주력이 늘 가득하다 (${R.FIGHTERS[player].name})`, ok && total > 0);

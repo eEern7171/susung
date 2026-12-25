@@ -79,8 +79,15 @@
     hit: { turn: 0.2, spine: -0.5, armL: -0.9, foreL: -0.3, armR: -1.1, foreR: -0.3, legL: -0.6, shinL: 0.3, legR: 0.1, shinR: 0.5 },
     limp: { turn: 0, spine: 0, armL: -0.3, foreL: -0.2, armR: 0.3, foreR: -0.2, legL: -0.1, shinL: 0.2, legR: 0.1, shinR: 0.1 },
     sign: { turn: 0.3, spine: 0.06, armL: 0.25, foreL: -0.5, armR: -1.35, foreR: -1.85, legL: -0.45, shinL: 0.6, legR: 0.35, shinR: 0.35 }, // 영역 전개
+    // 회복: 왼 무릎을 세우고 왼손을 얹은 채 오른손으로 바닥을 짚는다.
+    kneel: { turn: 0.55, spine: 0.55, armL: -0.56, foreL: -2.12, armR: -0.68, foreR: 0, legL: -1.85, shinL: 1.85, legR: 0.78, shinR: 0.94, armLz: -0.1, armRz: 0.05, toeR: 1.2 },
+    // 회복(양형우): 쫀드기를 입에 대고, 뜯어서 씹는다.
+    bite: { turn: 0.9, spine: 0.04, armL: -0.15, foreL: -1.8, armR: -1.01, foreR: -1.73, legL: -0.3, shinL: 0.35, legR: 0.25, shinR: 0.15, armLz: -0.35, armRz: -0.77 },
+    chew: { turn: 0.9, spine: 0, armL: -0.12, foreL: -1.8, armR: -0.76, foreR: -1.76, legL: -0.3, shinL: 0.35, legR: 0.25, shinR: 0.15, armLz: -0.35, armRz: -0.65, head: -0.12 },
     win: { turn: 0.9, spine: -0.05, armL: -0.2, foreL: -0.3, armR: -3, foreR: 0, legL: -0.1, shinL: 0.1, legR: 0.15, shinR: 0 },
   };
+  // 따로 적지 않은 자세의 값: 팔을 옆으로 벌린 정도, 고개, 오른발 끝을 세운 정도
+  const REST = { armLz: 0.2, armRz: 0.2, head: 0, toeR: 0 };
   const TORSO = 0.8;  // 몸통 길이 비율 (1이 원래 길이)
   const LEG = 0.6;    // 허벅지와 종아리 각각의 길이
   const SHOULDER = 0.305; // 몸 중심에서 어깨까지의 거리
@@ -169,7 +176,7 @@
       const leg = joints['leg' + side] = joint(hips, 0.1 * sign, 0);
       leg.rotation.z = SPREAD * sign;
       const shin = joints['shin' + side] = joint(leg, 0, -LEG);
-      part('shin', shin);
+      part('shin', shin).visible = false; // 바지와 양말에 가려서 안 보인다
       feet[side] = joint(shin, 0, -LEG);
       feet[side].rotation.z = -SPREAD * sign;
       part('foot', feet[side], 0, 0, 0.06);
@@ -209,14 +216,21 @@
     root.add(aura);
 
     const man = { root, hips, isDummy: false, joints, mark, light, aura, homeX, facing, color, energy: CONFIG.startEnergy, boost: 0, breathing: true, turn: 0 };
-    man.setPose = (pose) => { man.turn = pose.turn; for (const k in joints) joints[k].rotation.x = pose[k]; };
-    man.pose = async (name, ms = 160) => {
-      const from = {};
-      const fromTurn = man.turn;
-      for (const k in joints) from[k] = joints[k].rotation.x;
+    const now = {}; // 지금 자세의 값
+    const apply = (values) => {
+      Object.assign(now, values);
+      man.turn = now.turn;
+      for (const k in joints) joints[k].rotation.x = now[k];
+      joints.armL.rotation.z = facing * now.armLz;
+      joints.armR.rotation.z = -facing * now.armRz;
+      head.rotation.x = now.head;
+    };
+    man.setPose = (pose) => apply({ ...REST, ...pose });
+    man.pose = async (name, ms = 160, change) => {
+      const from = { ...now }, to = { ...REST, ...POSES[name], ...change }, mix = {};
       await tween(ms, (t) => {
-        man.turn = fromTurn + (POSES[name].turn - fromTurn) * t;
-        for (const k in joints) joints[k].rotation.x = from[k] + (POSES[name][k] - from[k]) * t;
+        for (const k in to) mix[k] = from[k] + (to[k] - from[k]) * t;
+        apply(mix);
       });
     };
     man.update = (time) => {
@@ -224,12 +238,15 @@
       // 다리를 굽힌 만큼 골반을 내려서 발이 항상 바닥에 닿게 한다.
       const heights = ['L', 'R'].map((side) => {
         const a = joints['leg' + side].rotation.x, b = joints['shin' + side].rotation.x;
-        feet[side].rotation.x = -(a + b);
-        return LEG * (Math.cos(SPREAD) * Math.cos(a) * (1 + Math.cos(b)) - Math.sin(a) * Math.sin(b));
+        feet[side].rotation.x = -(a + b) + (side === 'R' ? now.toeR : 0);
+        const foot = LEG * (Math.cos(SPREAD) * Math.cos(a) * (1 + Math.cos(b)) - Math.sin(a) * Math.sin(b));
+        const knee = LEG * Math.cos(SPREAD) * Math.cos(a) + 0.11 - SOLE; // 꿇었을 때는 무릎이 바닥에 닿는다
+        return Math.max(foot, knee);
       });
       hips.position.y = Math.max(...heights) + SOLE;
       spine.scale.setScalar(1 + (man.breathing ? Math.sin(time * 2.6 + index) * 0.008 : 0));
       outfit.update(time);
+      if (man.snack) man.snack.update();
       const p = geometry.attributes.position;
       seeds.forEach(([angle, radius, offset], i) => {
         const life = (time * 0.7 + offset) % 1;
@@ -240,7 +257,9 @@
       geometry.setDrawRange(0, Math.min(count, Math.round(man.energy * 4 + man.boost * 25)));
       light.intensity = man.isDummy ? 0 : 1 + man.energy * 0.35 + man.boost * 8;
     };
+    if (index === 0) man.snack = buildSnack(THREE, spine, joints.foreL.children[1], joints.foreR.children[1]);
     man.reset = () => {
+      if (man.snack) man.snack.show(false);
       root.position.set(homeX, 0, 0);
       root.rotation.set(0, 0, 0);
       man.breathing = true;
@@ -441,6 +460,25 @@
     });
     for (const { ring } of rings) removeEffect(ring);
     for (const { spark } of sparks) removeEffect(spark);
+  }
+
+  // 쫀드기를 두 번 뜯어 먹는다.
+  async function eatSnack(man) {
+    const snack = man.snack;
+    Object.assign(snack, { above: 0.2, below: 0.24 });
+    snack.show(true);
+    const seen = { turn: men[viewer] === man ? 2.1 : 0.7 }; // 화면을 보는 쪽으로 몸을 돌려 쫀드기가 보이게 한다
+    await man.pose('bite', 320, seen);
+    for (const left of [0.12, 0]) {
+      await tween(130, (t) => { snack.above = 0.2 - 0.13 * t; });
+      const below = snack.below;
+      await man.pose('chew', 220, seen);
+      await tween(160, (t) => { // 남은 쪽을 밀어 올린다
+        snack.above = 0.07 + 0.13 * t;
+        snack.below = below + (left - below) * t;
+      });
+      if (left) await man.pose('bite', 200, seen);
+    }
   }
 
   async function projectile(from, to, isLightning) {
@@ -749,11 +787,13 @@
       await man.pose('idle', 220);
     } else if (e.type === 'heal') {
       say(e.amount ? `${josa(name, '이', '가')} 체력을 회복했다!` : `${name}의 체력은 이미 가득하다!`);
+      if (man.snack) await eatSnack(man);
+      else await man.pose('kneel', 340);
       const glow = healGlow(man);
-      await man.pose('raise', 300);
       showStatus(e.players);
       if (e.amount) popup(e.player, `+${e.amount}`, '#7dffa0');
       await glow;
+      if (man.snack) man.snack.show(false);
       await man.pose('idle', 220);
     } else if (e.type === 'burn') {
       say(`${josa(name, '이', '가')} 화상 피해를 입었다!`);
@@ -875,6 +915,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '회복할 때 양형우는 쫀드기를 먹고, 청뢰는 한쪽 무릎을 꿇어요. 체력은 모두 200이 되었어요.',
       '방어가 없어지고 초록색 회복이 생겼어요. 한 판에 3번, 체력을 25 채워요.',
       '양형우의 키, 피부색, 몸집이 바뀌었어요. 능력은 그대로예요.',
       '새 버전이 나오면 홈 화면에서 10초 안에 저절로 바뀌어요.',

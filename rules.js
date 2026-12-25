@@ -5,7 +5,7 @@
 
   // ── 밸런스 숫자: 여기만 바꿔도 게임이 달라진다 ──────────────
   const CONFIG = {
-    maxHp: 120,
+    maxHp: 200,
     maxEnergy: 10,      // 주력 최대치
     startEnergy: 4,
     energyPerTurn: 1,   // 내 차례가 올 때마다 회복

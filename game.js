@@ -79,6 +79,7 @@
     guard: { turn: 0.2, spine: 0.25, armL: -1.5, foreL: -1.5, armR: -1.4, foreR: -1.6, legL: -0.6, shinL: 0.9, legR: 0.3, shinR: 0.7 },
     hit: { turn: 0.2, spine: -0.5, armL: -0.9, foreL: -0.3, armR: -1.1, foreR: -0.3, legL: -0.6, shinL: 0.3, legR: 0.1, shinR: 0.5 },
     limp: { turn: 0, spine: 0, armL: -0.3, foreL: -0.2, armR: 0.3, foreR: -0.2, legL: -0.1, shinL: 0.2, legR: 0.1, shinR: 0.1 },
+    sign: { turn: 0.3, spine: 0.06, armL: 0.25, foreL: -0.5, armR: -1.35, foreR: -1.85, legL: -0.45, shinL: 0.6, legR: 0.35, shinR: 0.35 }, // 영역 전개
     win: { turn: 0.9, spine: -0.05, armL: -0.2, foreL: -0.3, armR: -3, foreR: 0, legL: -0.1, shinL: 0.1, legR: 0.15, shinR: 0 },
   };
   const TORSO = 0.8;  // 몸통 길이 비율 (1이 원래 길이)
@@ -250,10 +251,14 @@
   const wait = (ms) => tween(ms, () => {});
   let shake = 0;
   const men = [createStickman(0), createStickman(1)];
+  // 영역 전개의 흰 얼룩보다 나중에 그린다.
+  const drawLate = (object) => object.traverse((o) => { if (o.isGroup) o.renderOrder = 2; });
+  men.forEach((m) => drawLate(m.root));
 
   // ── 연습 더미 ──────────────────────────────────────────
   const dummy = buildDummy(THREE);
   scene.add(dummy.root);
+  drawLate(dummy.root);
   let damageTotal = 0;
   // index번 캐릭터 자리에 더미를 세운다. -1이면 치운다.
   function placeDummy(index) {
@@ -373,6 +378,7 @@
       camera.position.set(view * VIEW.back + jitter(), VIEW.height + jitter(), around + sway);
       camera.lookAt(view * VIEW.aimX, VIEW.aimY, 0);
     }
+    if (cine) updateCine(now);
     camera.updateMatrixWorld();
     domain.update(now / 1000, camera);
     updateDummy(gap);
@@ -532,43 +538,140 @@
     await wait(350);
   }
 
-  // ── 영역 전개: 영상이 나오는 동안 뒤에서 배경을 우주로 바꾼다 ──────
-  const cutin = $('cutin'), film = $('cutinFilm');
+  // ── 영역 전개 ──────────────────────────────────────────
+  // 배너 → 흰 얼룩이 교실을 덮음 → 우주 터널 → 번쩍 → 고리가 조여들며 블랙홀 등장
+  const CINE = { bannerEnd: 1.22, coverFrom: 1.25, coverTo: 2.65, openTo: 3.25, flash: 4.78, arrive: 5.38, end: 6.1 };
+  const film = $('cutinFilm'), fx = $('domainFx');
   const loadFilm = () => { if (film.preload !== 'auto') { film.preload = 'auto'; film.load(); } };
-  // 영상이 막히거나 늦게 받아져도 게임이 멈추지 않게 시간을 정해 둔다.
-  const playFilm = () => new Promise((resolve) => {
-    let done = false, watchdog = 0;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      clearTimeout(watchdog);
-      film.onended = film.onerror = film.onplaying = film.ontimeupdate = null;
-      film.pause();
-      resolve();
-    };
+  film.onplaying = () => { film.style.opacity = 1; };
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  let cine = null; // 재생 중인 연출 { man, start, game, arrived, resolve }
+  const head = new THREE.Vector3();
+
+  // 비스듬한 띠를 그린다. 그림은 영상이고, 띠 모양과 글자는 시간에 맞춰 직접 움직인다.
+  function drawBanner(t) {
+    const on = t < CINE.bannerEnd;
+    $('banner').hidden = !on;
+    if (!on) return;
+    const open = 0.3 + 0.7 * (1 - Math.pow(1 - clamp01(t / 0.4), 2.6));
+    const shut = 1 - Math.pow(clamp01((t - CINE.bannerEnd + 0.1) / 0.1), 1.7);
+    const half = Math.max(12, 150 * open * shut);
+    const middle = (x) => 390.75 - 0.121 * x;
+    const strip = (h) => 'polygon(' + [[0, -h], [1500, -h], [1500, h], [0, h]]
+      .map(([x, dy]) => `${x / 15}% ${(middle(x) + dy) / 6}%`).join(',') + ')';
+    $('bannerEdge').style.clipPath = strip(half);
+    $('bannerIn').style.clipPath = strip(half - 8);
+    $('banner').style.top = 47 - 11 * open + '%';
+    for (const [id, x, side] of [['bannerA', 565, -1], ['bannerB', 1090, 1]]) {
+      $(id).setAttribute('y', middle(x) + side * 166 * open);
+      $(id).style.opacity = 1 - clamp01((t - 0.75) / 0.3);
+    }
+  }
+
+  // 화면을 그릴 때마다 불려서 지금 시각에 맞는 장면을 만든다.
+  function updateCine(now) {
+    const t = (now - cine.start) / 1000;
+    if (t >= CINE.end || cine.game !== game) return endCine();
+    drawBanner(t);
+    $('burstLight').style.opacity = reducedMotion ? 0 : 1 - clamp01(t / 0.35);
+    const rise = reducedMotion ? 0.4 : 0.07;
+    $('whiteOut').style.opacity = t < CINE.arrive ? clamp01((t - CINE.flash) / rise) : 1 - clamp01((t - CINE.arrive) / 0.16);
+    if (t < CINE.flash + rise) {
+      const tunnel = t >= CINE.coverTo;
+      room.visible = !tunnel;
+      showCineCamera();
+      domain.showIntro({
+        cover: clamp01((t - CINE.coverFrom) / (CINE.coverTo - CINE.coverFrom)),
+        open: Math.max(0, (t - CINE.coverTo) / (CINE.openTo - CINE.coverTo)),
+        glow: clamp01((t - 3.3) / 1.2),
+        time: reducedMotion ? 0 : t, tunnel,
+      }, camera, head);
+    } else if (!cine.arrived) {
+      domain.hideIntro();
+      showDomain(true);
+      domain.arrive(now / 1000 + CINE.arrive - t);
+      cine.man.setPose(POSES.idle);
+      cine.arrived = true;
+    }
+    if (cine.arrived) zoomTo(1.3 - 0.3 * (1 - Math.pow(1 - clamp01((t - CINE.arrive) / 0.6), 3)));
+  }
+  function zoomTo(zoom) {
+    if (camera.zoom === zoom) return;
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+  }
+  // 쓰는 캐릭터를 앞에서 바라본다.
+  function showCineCamera() {
+    const { man } = cine;
+    zoomTo(1);
+    camera.position.set(man.homeX + man.facing * 3.5, 1.75, 2.5);
+    camera.lookAt(man.homeX, 1.5, 0);
+    head.set(man.homeX, 1.75, 0);
+  }
+  function endCine() {
+    const { arrived, resolve, game: from } = cine;
+    cine = null;
+    film.pause();
+    domain.hideIntro();
+    if (!arrived || from !== game) showDomain(from === game);
+    room.visible = !domain.open;
+    zoomTo(1);
+    fx.hidden = true;
+    resolve();
+  }
+  function runCine(man) {
     loadFilm();
-    film.currentTime = 0.25; // 앞의 검은 부분은 건너뛴다
-    film.onended = film.onerror = finish;
-    film.ontimeupdate = () => { if (film.currentTime > 2.65) finish(); };
-    film.onplaying = () => { clearTimeout(watchdog); watchdog = setTimeout(finish, 3500); };
-    watchdog = setTimeout(finish, 2500);
-    film.play().catch(finish);
-  });
+    film.style.opacity = 0;
+    film.currentTime = 0;
+    film.play().catch(() => {}); // 영상이 막혀도 띠와 글자는 나온다
+    fx.hidden = false;
+    man.pose('sign', 260);
+    return new Promise((resolve) => { cine = { man, start: performance.now(), game, arrived: false, resolve }; });
+  }
+
+  // 영역이 끝나면 하얀 유리 조각처럼 깨진다.
+  async function shatter() {
+    const canvas = $('shards'), c = canvas.getContext('2d');
+    const w = canvas.width = 960, h = canvas.height = Math.round(960 * camera.aspect ** -1);
+    const nx = 11, ny = 6, points = [];
+    for (let y = 0; y <= ny; y++) for (let x = 0; x <= nx; x++) {
+      const free = (i, n) => (i > 0 && i < n ? (Math.random() - 0.5) * 0.8 : 0);
+      points.push([(x + free(x, nx)) * w / nx, (y + free(y, ny)) * h / ny]);
+    }
+    const pieces = [];
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+      const a = y * (nx + 1) + x, b = a + 1, d = a + nx + 1, e = d + 1;
+      for (const tri of [[a, b, e], [a, e, d]]) {
+        const p = tri.map((i) => points[i]);
+        pieces.push({ p, x: (p[0][0] + p[1][0] + p[2][0]) / 3, y: (p[0][1] + p[1][1] + p[2][1]) / 3, late: Math.random() * 0.4, spin: (Math.random() - 0.5) * 2 });
+      }
+    }
+    canvas.hidden = false;
+    await tween(1000, (t) => {
+      c.clearRect(0, 0, w, h);
+      c.fillStyle = '#fff';
+      c.shadowColor = '#fff';
+      c.shadowBlur = 8;
+      for (const s of pieces) {
+        const k = clamp01((t - s.late) / 0.6);
+        if (k >= 1) continue;
+        const size = 1 - k, turn = s.spin * k, cos = Math.cos(turn) * size, sin = Math.sin(turn) * size;
+        const x = s.x + (s.x - w / 2) * 0.25 * k, y = s.y + (s.y - h / 2) * 0.2 * k + 60 * k * k;
+        c.beginPath();
+        for (const [px, py] of s.p) c.lineTo(x + (px - s.x) * cos - (py - s.y) * sin, y + (px - s.x) * sin + (py - s.y) * cos);
+        c.fill();
+      }
+    });
+    canvas.hidden = true;
+  }
+
   async function playDomain(e) {
-    const man = men[e.player];
+    const man = men[e.player], from = game;
     say(`${FIGHTERS[e.player].name}의 영역 전개!`);
     man.boost = 1.5;
-    await man.pose('raise', 380);
-    cutin.classList.remove('leaving');
-    cutin.hidden = false;
-    const showing = playFilm();
-    await wait(300);
-    showDomain(true);
-    await showing;
-    cutin.classList.add('leaving');
-    await wait(300);
-    cutin.hidden = true;
+    await runCine(man);
     man.boost = 0;
+    if (from !== game) return;
     showStatus(e.players);
     popup(e.target, `-${e.damage}`, '#ffffff', e.damage);
     shake = 0.5;
@@ -576,9 +679,7 @@
     const effects = burst(men[e.target].homeX, 0xffe95a, 2);
     if (!e.guarded) await men[e.target].pose('hit', 100);
     await effects;
-    const back = [man.pose('idle', 260)];
-    if (e.players[e.target].hp > 0 && !e.guarded) back.push(men[e.target].pose('idle', 260));
-    await Promise.all(back);
+    if (e.players[e.target].hp > 0 && !e.guarded) await men[e.target].pose('idle', 260);
     await wait(500);
   }
 
@@ -590,8 +691,10 @@
     if (e.type === 'domainEnd') {
       say(`${name}의 영역이 사라졌다!`);
       showStatus(e.players);
+      if (reducedMotion) { showDomain(false); return wait(600); }
+      const breaking = shatter();
       showDomain(false);
-      return wait(600);
+      return breaking;
     }
     if (e.type === 'charge') {
       say(`${josa(name, '이', '가')} 주력을 모은다!`);
@@ -727,6 +830,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '영역 전개를 쓰면 교실이 하얗게 덮이고 우주 터널을 지나 블랙홀이 나타나요.',
       '양형우에게 새 능력 영역 전개가 생겼어요. 쓰면 배경이 우주로 바뀌어요.',
       'PLAY를 누르면 카드가 차례대로 빠르게 나와요.',
       '홍염의 이름이 양형우로 바뀌었어요.',
@@ -899,6 +1003,8 @@
     men.forEach((m) => m.reset());
     showDomain(false);
     loadFilm();
+    // 처음 쓸 때 멈칫하지 않게 미리 그려 둔다.
+    if (domain.prepare()) renderer.compile(scene, camera);
     placeDummy(mode === 'practice' ? 1 - me : -1);
     showStatus(state.players);
     beginTurn();

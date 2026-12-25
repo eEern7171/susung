@@ -96,10 +96,18 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 #damage small { padding: 1px 8px; border-radius: 6px; background: #14161fd9; font-size: clamp(12px, 2.2vh, 16px); font-weight: 700; color: #fff; }
 @keyframes bump { from { transform: scale(1.6); } }
 
-/* 영역 전개 영상 */
-#cutin { position: absolute; inset: 0; overflow: hidden; background: #08080c; transition: opacity .28s; }
-#cutin.leaving { opacity: 0; }
-#cutinFilm { position: absolute; left: 0; top: 50%; width: 100%; transform: translateY(-50%); }
+/* 영역 전개 연출 */
+#domainFx, #domainFx > div, #shards { position: absolute; inset: 0; pointer-events: none; }
+#domainFx { overflow: hidden; }
+#shards { width: 100%; height: 100%; }
+#whiteOut { background: #fff; opacity: 0; }
+#burstLight { background: radial-gradient(circle at 50% 42%, #fff 12%, #fffc 24%, #fff0 60%); }
+#domainFx > #banner { inset: auto 0; aspect-ratio: 5 / 2; transform: translateY(-50%); }
+#banner div, #banner video, #banner svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#bannerEdge { background: #fff; }
+#bannerIn { background: linear-gradient(100deg, #0a0f24, #35508c 45%, #0a0f24); }
+#banner svg { overflow: visible; }
+#banner text { font: 900 88px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; text-anchor: middle; dominant-baseline: central; fill: #000; stroke: #fff; stroke-width: 18px; stroke-linejoin: round; paint-order: stroke; }
 
 /* 능력이 7개일 때 */
 #buttons:has(button:nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }

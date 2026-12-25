@@ -3,6 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+// 새 버전이 올라와 있으면 저장된 옛 화면 대신 새 화면을 받아 다시 연다. (버전 숫자는 deploy.sh가 바꾼다)
+const VERSION = "20261225150043";
+if (location.protocol.startsWith("http")) {
+  fetch("version.txt?" + Date.now(), { cache: "no-store" })
+    .then((r) => (r.ok ? r.text() : VERSION))
+    .then(async (text) => {
+      const latest = text.trim();
+      if (latest === VERSION || sessionStorage.getItem("updated") === latest) return;
+      sessionStorage.setItem("updated", latest);
+      await fetch(location.href.split("#")[0], { cache: "reload" });
+      location.reload();
+    })
+    .catch(() => {});
+}
+</script>
 <title>수성대전</title>
 <meta name="theme-color" content="#14161f">
 <link rel="manifest" href="manifest.webmanifest">

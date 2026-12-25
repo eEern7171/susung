@@ -4,7 +4,7 @@
   const HALF_X = 9.5, HALF_Z = 10.5, HEIGHT = 4.7;
   const RING_RADIUS = 4.85, RING_DESKS = 22;
 
-  window.buildClassroom = function (THREE, scene) {
+  window.buildClassroom = function (THREE, scene, Reflector) {
     const lambert = (color, extra) => new THREE.MeshLambertMaterial({ color, ...extra });
     const M = {
       wall: lambert(0xb9a8cc), ceiling: lambert(0xf1f0ec), wood: lambert(0xa8622f), door: lambert(0xb9713a),
@@ -17,11 +17,12 @@
 
     // ── 같은 모양을 모아 두었다가 한 번에 그린다 ─────────────
     const batches = new Map();
+    let extra = false; // true인 동안 놓은 물건은 저사양에서 숨긴다
     const matrix = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(
       new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
     function put(geometry, material, m, color) {
-      const key = geometry.uuid + material.uuid;
-      if (!batches.has(key)) batches.set(key, { geometry, material, items: [] });
+      const key = geometry.uuid + material.uuid + extra;
+      if (!batches.has(key)) batches.set(key, { geometry, material, extra, items: [] });
       batches.get(key).items.push([m, color]);
     }
     const box = (material, x, y, z, sx, sy, sz, color) => put(BOX, material, matrix(x, y, z, sx, sy, sz), color);
@@ -127,6 +128,7 @@
       place(deskParts, matrix(Math.cos(a) * RING_RADIUS, 0, Math.sin(a) * RING_RADIUS, 1, 1, 1, 0, Math.atan2(Math.cos(a), Math.sin(a)), 0),
         i % 5 === 1 || i % 11 === 10 ? LIME : BEIGE);
     }
+    extra = true;
     // 벽 쪽에 쌓아 둔 책상: 책상 위에 뒤집은 책상, 그리고 의자
     function stack(x, z, ry, n) {
       const base = matrix(x, 0, z, 1, 1, 1, 0, ry, 0);
@@ -135,16 +137,18 @@
       if (n % 2) place(chairParts, base.clone().multiply(matrix(0, 0, 0.35, 1, 1, 1, 0, 0.12, 0)));
       else place(chairParts, base.clone().multiply(matrix(0.05, DESK_H + 0.68, -0.05, 1, 1, 1, Math.PI, 0.3, 0)));
     }
-    [-7, -5.6, -4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2, 5.6].forEach((z, i) => stack(-8.6, z, Math.PI / 2, i));
+    [-5.6, -4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2, 5.6].forEach((z, i) => stack(-8.6, z, Math.PI / 2, i));
     // 사물함 옆에 남은 책상 하나
     place(deskParts, matrix(8.55, 0, -HALF_Z + 0.75), BEIGE);
     [-5.4, -4, 3.4, 4.8].forEach((z, i) => stack(8.6, z, -Math.PI / 2, i + 1));
+    extra = false;
 
     // ── 뒷벽: 사물함. 게시판과 시계는 앞벽 칠판 옆과 위에 있다 ──────────────────────────
     const back = -HALF_Z;
-    const noticeBoard = canvasTexture(1024, 420, (c, w, h) => {
+    const boardTexture = (papers) => canvasTexture(1024, 420, (c, w, h) => {
       c.fillStyle = '#1b8a45';
       c.fillRect(0, 0, w, h);
+      if (!papers) return;
       c.fillStyle = '#2a9c55';
       c.fillRect(700, 30, 260, 150);
       const sheet = (x, y, sw, sh, fill, tilt = 0) => {
@@ -177,8 +181,9 @@
       c.fillStyle = '#f0b429';
       for (const [x, y] of [[150, 45], [700, 125], [840, 125]]) c.fillRect(x, y, 95, 26);
     });
-    box(M.frame, 6.85, 2.4, HALF_Z - 0.04, 4.6, 1.99, 0.08);
-    plane(new THREE.MeshLambertMaterial({ map: noticeBoard }), 4.4, 1.8, 6.85, 2.4, HALF_Z - 0.09, 0, Math.PI);
+    const notices = { full: boardTexture(true), empty: boardTexture(false) };
+    box(M.frame, 6.1, 2.4, HALF_Z - 0.04, 3.6, 2.1, 0.08);
+    const notice = plane(new THREE.MeshLambertMaterial({ map: notices.full }), 3.45, 1.95, 6.1, 2.4, HALF_Z - 0.09, 0, Math.PI);
 
     const clockFace = canvasTexture(256, 256, (c) => {
       c.fillStyle = '#fbfaf4';
@@ -285,7 +290,7 @@
     for (let i = 0; i < 7; i++) lockers(-5.16 + i * 1.98, 3, 4 + i * 6, i === 5 ? 2 : -1);
 
     // ── 앞문과 뒷문: 칠판을 바라볼 때 오른쪽 벽의 앞쪽이 앞문, 맨 뒤쪽이 뒷문 ─────────
-    for (const [side, z, name] of [[-1, HALF_Z - 1.4, '앞문'], [-1, -HALF_Z + 1.1, '뒷문']]) {
+    for (const [side, z] of [[-1, HALF_Z - 1.4], [-1, -HALF_Z + 1.1]]) {
       const at = (material, off, y, dz, depth, h, w) => box(material, side * (HALF_X - off), y, z + dz, depth, h, w);
       at(M.wood, 0.04, 1.75, 0, 0.1, 3.5, 1.9);
       at(M.door, 0.1, 1.5, 0, 0.08, 3, 1.6);
@@ -294,16 +299,6 @@
       at(M.sky, 0.15, 2.1, 0, 0.04, 0.98, 0.88);
       at(M.wood, 0.16, 2.1, 0, 0.04, 0.98, 0.05);
       at(M.metal, 0.17, 1.35, side * 0.62, 0.07, 0.26, 0.07);
-      const sign = canvasTexture(256, 96, (c, w, h) => {
-        c.fillStyle = '#f5f3ea';
-        c.fillRect(0, 0, w, h);
-        c.fillStyle = '#2b3350';
-        c.font = 'bold 60px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        c.fillText(name, w / 2, h / 2 + 3);
-      });
-      plane(new THREE.MeshLambertMaterial({ map: sign }), 0.8, 0.3, side * (HALF_X - 0.15), 3.2, z, 0, -side * Math.PI / 2);
     }
 
 
@@ -364,17 +359,170 @@
     box(M.wood, 0, 2.4, HALF_Z - 0.04, 8.3, 2.7, 0.08);
     plane(new THREE.MeshLambertMaterial({ map: chalkboard }), 8, 2.45, 0, 2.4, HALF_Z - 0.09, 0, Math.PI);
 
-    for (const { geometry, material, items } of batches.values()) {
+    // ── 뒷문 왼쪽의 긴 거울. 저사양에서는 비치지 않는 은색 판으로 바꾼다 ──────
+    const MIRROR = { x: -HALF_X + 0.1, y: 1.4, z: -HALF_Z + 2.7, w: 0.8, h: 2.4 };
+    box(M.edge, -HALF_X + 0.045, MIRROR.y, MIRROR.z, 0.09, MIRROR.h + 0.1, MIRROR.w + 0.1);
+    const dullMirror = plane(new THREE.MeshLambertMaterial({ map: canvasTexture(64, 128, (c, w, h) => {
+      const g = c.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#dfe8ef');
+      g.addColorStop(0.45, '#aebcc8');
+      g.addColorStop(0.55, '#d3dde5');
+      g.addColorStop(1, '#93a3b1');
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+    }) }), MIRROR.w, MIRROR.h, MIRROR.x, MIRROR.y, MIRROR.z, 0, Math.PI / 2);
+    let mirror = null;
+    if (Reflector) {
+      mirror = new Reflector(new THREE.PlaneGeometry(MIRROR.w, MIRROR.h), { textureWidth: 384, textureHeight: 1024, clipBias: 0.003, color: 0xb9bcc0 });
+      mirror.position.set(MIRROR.x, MIRROR.y, MIRROR.z);
+      mirror.rotation.y = Math.PI / 2;
+      scene.add(mirror);
+      dullMirror.visible = false;
+    }
+
+    // ── 칠판 왼쪽: 충전함, 검은 보관함, 책꽂이, TV, 블라인드 ─────────────────
+    Object.assign(M, {
+      white: lambert(0xf1f2f4), blue: lambert(0x1f4583), red: lambert(0xb3243a), green: lambert(0x5b9a55), ink: lambert(0x1b1d22),
+      wheel: lambert(0x74787e), yellow: lambert(0xe8b93a), paperBlue: lambert(0x4a78c2), blind: lambert(0xe6e3ec, { emissive: 0x2c2a30 }),
+      glass: new THREE.MeshStandardMaterial({ color: 0x0c0e12, roughness: 0.18, metalness: 0.2 }),
+    });
+    const wheel = new THREE.CylinderGeometry(0.085, 0.085, 0.06, 18).rotateZ(Math.PI / 2);
+    const rounded = (w, h, r) => {
+      const s = new THREE.Shape(), x = w / 2, y = h / 2;
+      s.moveTo(-x + r, -y);
+      s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r);
+      s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y);
+      s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r);
+      s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y);
+      return s;
+    };
+    // 가구는 +z가 앞이다. at으로 자리와 방향을 정한다.
+    const furniture = (at) => (material, x, y, z, sx, sy, sz, geometry = BOX) => put(geometry, material, at.clone().multiply(matrix(x, y, z, sx, sy, sz)));
+
+    // 태블릿 충전함: 하얀 몸통, 파란 문, 검은 유리창, 번호 자물쇠, 바퀴
+    {
+      const W = 1.25, H = 1.5, D = 0.85, Y = 0.24 + H / 2;
+      const at = matrix(6.75, 0, HALF_Z - 0.68, 1, 1, 1, 0, Math.PI, 0);
+      const part = furniture(at);
+      part(M.white, 0, Y, -D / 2, 1, 1, 1, new THREE.ExtrudeGeometry(rounded(W, H, 0.09), { depth: D, bevelEnabled: false, curveSegments: 6 }));
+      part(M.blue, 0, Y, D / 2 + 0.012, W - 0.12, H - 0.16, 0.03);
+      const windowMap = canvasTexture(512, 660, (c, w, h) => {
+        c.fillStyle = '#1f4583';
+        c.fillRect(0, 0, w, h);
+        c.fillStyle = '#0d1015';
+        c.beginPath();
+        c.moveTo(40, 0); c.arcTo(w, 0, w, h, 40); c.arcTo(w, h, 0, h, 40); c.arcTo(0, h, 0, 0, 40); c.arcTo(0, 0, w, 0, 40);
+        c.fill();
+        c.fillStyle = '#1d2129';
+        for (let i = 0; i < 11; i++) c.fillRect(34 + i * 41, 345, 30, 210);
+        c.fillStyle = '#8f959e';
+        c.fillRect(16, 268, w - 32, 34);
+        c.strokeStyle = '#d9dce1';
+        c.lineWidth = 6;
+        for (let i = 0; i < 11; i++) {
+          c.beginPath();
+          c.moveTo(48 + i * 41, 285);
+          c.quadraticCurveTo(70 + i * 41, 325, 46 + i * 41, 372);
+          c.stroke();
+        }
+        c.fillStyle = '#eef1f5';
+        c.font = 'bold 40px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+        c.textAlign = 'center';
+        c.fillText('태블릿 충전함', w / 2, 78);
+        const shine = c.createLinearGradient(0, 0, w, h);
+        shine.addColorStop(0.3, 'rgba(255,255,255,0)');
+        shine.addColorStop(0.42, 'rgba(255,255,255,.12)');
+        shine.addColorStop(0.55, 'rgba(255,255,255,0)');
+        c.fillStyle = shine;
+        c.fillRect(0, 0, w, h);
+      });
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.83, 1.07), new THREE.MeshLambertMaterial({ map: windowMap }));
+      pane.applyMatrix4(at.clone().multiply(matrix(0.06, Y + 0.02, D / 2 + 0.03)));
+      scene.add(pane);
+      part(M.red, -W / 2 + 0.14, Y - 0.02, D / 2 + 0.045, 0.14, 0.25, 0.05);
+      part(M.white, -W / 2 + 0.145, Y - 0.005, D / 2 + 0.065, 0.11, 0.19, 0.03);
+      for (let i = 0; i < 12; i++) part(M.wheel, -W / 2 + 0.115 + (i % 3) * 0.03, Y + 0.06 - Math.floor(i / 3) * 0.04, D / 2 + 0.082, 0.016, 0.018, 0.008);
+      for (const y of [-0.5, 0, 0.5]) part(M.blue, W / 2 - 0.035, Y + y, D / 2 + 0.02, 0.04, 0.13, 0.05);
+      for (const x of [-1, 1]) {
+        for (const z of [-1, 1]) {
+          part(M.wheel, x * (W / 2 - 0.16), 0.085, z * (D / 2 - 0.12), 1, 1, 1, wheel);
+          part(M.metal, x * (W / 2 - 0.16), 0.19, z * (D / 2 - 0.12), 0.11, 0.12, 0.12);
+        }
+      }
+    }
+    // 옆의 작은 검은 보관함
+    {
+      const part = furniture(matrix(5.55, 0, HALF_Z - 0.5, 1, 1, 1, 0, Math.PI, 0));
+      part(M.ink, 0, 0.48, 0, 0.72, 0.96, 0.64);
+      part(M.white, 0, 0.97, 0, 0.74, 0.03, 0.66);
+      part(M.dark, 0, 0.44, 0.325, 0.64, 0.78, 0.02);
+      part(M.metal, 0.24, 0.6, 0.345, 0.03, 0.24, 0.03);
+    }
+    // 책꽂이와 파일
+    {
+      const part = furniture(matrix(8.1, 0, HALF_Z - 0.34, 1, 1, 1, 0, Math.PI, 0));
+      for (const x of [-0.45, 0.45]) part(M.white, x, 0.8, 0, 0.04, 1.6, 0.46);
+      for (const y of [0.12, 0.62, 1.12]) part(M.white, 0, y, 0, 0.9, 0.04, 0.46);
+      const files = [M.yellow, M.white, M.paperBlue, M.yellow, M.red, M.white, M.paperBlue, M.green];
+      for (const [row, y] of [0.14, 0.64, 1.14].entries()) {
+        for (let i = 0; i < 8; i++) {
+          if ((i + row * 3) % 7 === 5) continue;
+          const h = 0.3 + ((i * 5 + row) % 4) * 0.03;
+          part(files[(i + row * 3) % files.length], -0.37 + i * 0.105, y + h / 2, 0.02, 0.085, h, 0.34);
+        }
+      }
+    }
+    // 창가의 책상 하나 (저사양에서는 숨는다)
+    extra = true;
+    place(deskParts, matrix(8.5, 0, HALF_Z - 2.4, 1, 1, 1, 0, -Math.PI / 2, 0), BEIGE);
+    extra = false;
+
+    // 천장에 매단 TV
+    {
+      const X = 8, Z = HALF_Z - 1.55, Y = 3.2;
+      const part = furniture(matrix(X, Y, Z, 1, 1, 1, 0, Math.atan2(-X, -Z), 0).multiply(matrix(0, 0, 0, 1, 1, 1, 0.09, 0, 0)));
+      part(M.ink, 0, 0, 0, 2.4, 1.4, 0.07);
+      part(M.glass, 0, 0.01, 0.037, 2.32, 1.3, 0.012);
+      part(M.dark, 0, 0, -0.09, 0.6, 0.5, 0.12);
+      box(M.dark, X + 0.09, (HEIGHT + Y) / 2, Z + 0.1, 0.08, HEIGHT - Y, 0.08);
+      box(M.dark, X + 0.09, HEIGHT - 0.03, Z + 0.1, 0.36, 0.06, 0.36);
+      // 늘어진 전선
+      for (const [dx, sag] of [[0, 0.1], [0.16, 0.35], [-0.14, 0.22]]) {
+        const path = new THREE.CatmullRomCurve3([[X + dx, Y - 0.5, Z + 0.14], [X - 0.2 + dx, Y - 1.05 - sag, Z + 0.6], [7.45 + dx * 0.6, 1.95 - sag, HALF_Z - 0.12], [7.35 + dx * 0.6, 0.5, HALF_Z - 0.1]]
+          .map((p) => new THREE.Vector3(...p)));
+        put(new THREE.TubeGeometry(path, 24, 0.014, 6), M.ink, matrix(0, 0, 0));
+      }
+    }
+    // 창문의 하얀 블라인드 (칠판 쪽 세 칸)
+    for (let i = 4; i < 7; i++) {
+      const z = -7.5 + i * 2.5;
+      box(M.blind, HALF_X - 0.2, 2.72, z, 0.02, 2.6, 2.42);
+      for (let k = -2; k <= 2; k++) box(M.white, HALF_X - 0.212, 2.72, z + k * 0.48, 0.008, 2.6, 0.012);
+      box(M.white, HALF_X - 0.2, 1.42, z, 0.05, 0.06, 2.42);
+      box(M.white, HALF_X - 0.18, 4.05, z, 0.12, 0.12, 2.46);
+    }
+
+    const extras = [];
+    for (const { geometry, material, extra: hideable, items } of batches.values()) {
       const m = new THREE.InstancedMesh(geometry, material, items.length);
       items.forEach(([local, color], i) => {
         m.setMatrixAt(i, local);
         if (color) m.setColorAt(i, color);
       });
-      m.castShadow = [M.top, M.dark, M.metal, M.seat, M.maple, M.panel].includes(material);
+      m.castShadow = [M.top, M.dark, M.metal, M.seat, M.maple, M.panel, M.white, M.ink].includes(material);
       m.receiveShadow = material !== M.lamp && material !== M.sky;
       m.frustumCulled = false;
       scene.add(m);
+      if (hideable) extras.push(m);
     }
-    return { update(time) { fans.forEach((f, i) => { f.rotation.y = i * 0.7 - time * 7; }); } };
+    return {
+      update(time) { fans.forEach((f, i) => { f.rotation.y = i * 0.7 - time * 7; }); },
+      // 저사양: 싸움터를 둘러싼 책상만 남기고, 게시물을 떼고, 거울을 비치지 않게 한다.
+      setLow(on) {
+        for (const m of extras) m.visible = !on;
+        notice.material.map = on ? notices.empty : notices.full;
+        if (mirror) { mirror.visible = !on; dullMirror.visible = on; }
+      },
+    };
   };
 })();

@@ -4,9 +4,12 @@
   const $ = (id) => document.getElementById(id);
   const { CONFIG, FIGHTERS } = Rules;
 
-  let THREE, renderer;
+  let THREE, renderer, Reflector;
   try {
+    // 거울은 없어도 게임이 되므로 받지 못하면 그냥 넘어간다.
+    const mirrorLoading = import('three/addons/objects/Reflector.js').catch(() => ({}));
     THREE = await import('three');
+    ({ Reflector } = await mirrorLoading);
     renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: true });
   } catch (error) {
     console.error(error);
@@ -39,7 +42,7 @@
     parent.add(m);
     return m;
   };
-  const classroom = buildClassroom(THREE, scene);
+  const classroom = buildClassroom(THREE, scene, Reflector);
 
   // ── 졸라맨: 관절마다 그룹을 두고 회전시킨다 ────────────────
   // turn은 몸을 카메라 쪽으로 살짝 트는 각도다. 공격할 때는 0이라 상대를 똑바로 본다.
@@ -520,6 +523,7 @@
   function setLowMode(on) {
     lowMode = on;
     sun.castShadow = !on;
+    classroom.setLow(on);
     // 발밑의 빛과 원, 올라오는 빛 알갱이도 끈다. 누구 차례인지는 위쪽 체력 칸의 테두리로 보인다.
     for (const m of men) m.light.visible = m.mark.visible = m.aura.visible = !on;
     document.body.classList.toggle('low', on);
@@ -538,6 +542,8 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '칠판 왼쪽에 TV와 충전함을, 뒷문 옆에 거울을 놓았어요.',
+      '저사양 그래픽에서는 쌓아둔 책상과 게시물이 사라져요.',
       '교실을 앞뒤로 늘리고 뒷벽을 사물함 46칸으로 채웠어요.',
       '뒷문을 복도 쪽 맨 뒤로 옮기고, 사물함을 늘리고, 천장에 선풍기 4개를 달았어요.',
       '교실에 사물함, 앞문, 뒷문이 생기고 칠판 쪽 배치가 바뀌었어요.',

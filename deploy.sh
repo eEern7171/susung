@@ -8,7 +8,7 @@ echo "$v" > version.txt
 git add -A 2>/dev/null
 git commit -q -m "${1:-업데이트}" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 git push -q origin main main:gh-pages 2>&1 | grep -v warning || true
-for i in $(seq 25); do
+for i in $(seq 45); do
   [ "$(curl -s "https://eeern7171.github.io/susung/version.txt?$i" | tr -d '\r\n')" = "$v" ] && echo "반영됨: $v" && exit 0
   sleep 2
 done

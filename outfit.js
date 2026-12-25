@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  // body: { spine, arms, legs, shins, feet, torso(몸통 길이 비율), leg(다리 마디 길이) }
+  // body: { spine, arms, legs, shins, feet, torso(몸통 길이 비율), leg(다리 마디 길이), footShape(발 모양) }
   window.wearUniform = function (THREE, style, body) {
     const cloth = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, side: THREE.DoubleSide, ...extra });
     const add = (geometry, material, parent, x = 0, y = 0, z = 0) => {
@@ -15,9 +15,8 @@
     const lathe = (points) => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), 28);
 
     // ── 상의 곡면: 높이별 반지름 [높이, 반지름] ─────────────────
-    const PROFILE = [[-0.2, 0.3], [0, 0.284], [0.2, 0.266], [0.36, 0.254], [0.53, 0.253], [0.64, 0.264], [0.72, 0.238], [0.775, 0.15], [0.83, 0.098]];
-    // 높이별 앞뒤 두께 비율: 허리는 넉넉하고 가슴은 납작하다.
-    const depth = (y) => (y < 0.6 ? lerp(0.86, 0.7, Math.min(1, Math.max(0, (y - 0.1) / 0.45))) : lerp(0.7, 0.8, Math.min(1, (y - 0.6) / 0.17)));
+    const PROFILE = [[-0.2, 0.262], [0.64, 0.262], [0.72, 0.238], [0.775, 0.15], [0.83, 0.098]];
+    const DEPTH = 0.82;
     const lerp = (a, b, t) => a + (b - a) * t;
     function radius(y) {
       for (let i = 1; i < PROFILE.length; i++) {
@@ -26,9 +25,16 @@
       }
       return PROFILE[PROFILE.length - 1][1];
     }
+    // 앞뒤가 평평하도록 단면을 둥근 네모로 만든다. 목으로 갈수록 다시 둥글어진다.
+    function section(phi, y) {
+      const n = lerp(4, 2, Math.min(1, Math.max(0, (y - 0.62) / 0.14)));
+      return (Math.abs(Math.sin(phi)) ** n + Math.abs(Math.cos(phi)) ** n) ** (-1 / n);
+    }
     // 곡면 위의 한 점. phi 0이 가슴 앞, 양수가 입은 사람의 왼쪽
-    const point = (phi, y, lift) => new THREE.Vector3(
-      Math.sin(phi) * (radius(y) + lift), y * body.torso, Math.cos(phi) * (radius(y) + lift) * depth(y));
+    const point = (phi, y, lift) => {
+      const r = radius(y) * section(phi, y) + lift;
+      return new THREE.Vector3(Math.sin(phi) * r, y * body.torso, Math.cos(phi) * r * DEPTH);
+    };
     // 곡면에 딱 붙는 천 조각. shape(u, v)가 [phi, y]를 돌려준다.
     function patch(shape, lift, nu, nv) {
       const position = [], uv = [], index = [];
@@ -153,18 +159,25 @@
     const waist = lathe([[0, -0.16], [0.1, -0.145], [0.178, -0.07], [0.196, 0.03], [0.19, 0.12]]);
     waist.scale(1, 1, 0.82);
     add(waist, pants, spine);
-    const thigh = lathe([[0, -L - 0.05], [0.07, -L - 0.035], [0.104, -L + 0.02], [0.11, -L * 0.6], [0.112, -0.12], [0.1, 0], [0.07, 0.05], [0, 0.07]]);
+    const thigh = lathe([[0, -L - 0.05], [0.07, -L - 0.035], [0.104, -L + 0.02], [0.106, -L * 0.6], [0.1, -0.16], [0.086, 0], [0.06, 0.05], [0, 0.07]]);
     const cuffY = -L + 0.085;
     const shin = lathe([[0.066, cuffY + 0.01], [0.103, cuffY], [0.102, -L * 0.4], [0.105, 0], [0.075, 0.06], [0, 0.08]]);
     for (const leg of body.legs) add(thigh, pants, leg);
     for (const s of body.shins) add(shin, pants, s);
 
+    // ── 양말: 홍염은 하양, 청뢰는 검정 ─────────────────────────
+    const sock = cloth(polo ? 0x141519 : 0xf6f6f3);
+    const ankle = lathe([[0.066, -L - 0.03], [0.072, -L], [0.071, cuffY + 0.06]]);
+    for (const s of body.shins) add(ankle, sock, s);
+    const toes = body.footShape.clone().scale(1.03, 1.02, 1.015);
+
     // ── 슬리퍼: 밑창과 발등 덮개 ───────────────────────────────
     const rubber = cloth(polo ? 0x23345f : 0x2a2b31, { roughness: 0.6 });
     const sole = new THREE.CylinderGeometry(1, 1, 0.04, 30).scale(0.112, 1, 0.19);
-    const strap = new THREE.CylinderGeometry(1, 1, 0.135, 22, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(0.106, 0.142, 1);
-    const line = new THREE.CylinderGeometry(1, 1, 0.012, 22, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(0.109, 0.146, 1);
+    const strap = new THREE.CylinderGeometry(1, 1, 0.135, 22, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(0.107, 0.15, 1);
+    const line = new THREE.CylinderGeometry(1, 1, 0.012, 22, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(0.11, 0.154, 1);
     for (const foot of body.feet) {
+      add(toes, sock, foot, 0, 0, 0.06);
       add(sole, rubber, foot, 0, -0.068, 0.062);
       add(strap, rubber, foot, 0, -0.05, 0.105);
       add(line, cloth(0xe9eaee), foot, 0, -0.05, 0.105);

@@ -142,7 +142,7 @@
 
     const pick = (name) => ['L', 'R'].map((side) => joints[name + side]);
     wearUniform(THREE, index === 0 ? 'shirt' : 'polo', {
-      spine, arms: pick('arm'), legs: pick('leg'), shins: pick('shin'), feet: [feet.L, feet.R], torso: TORSO, leg: LEG,
+      spine, arms: pick('arm'), legs: pick('leg'), shins: pick('shin'), feet: [feet.L, feet.R], torso: TORSO, leg: LEG, footShape: SHAPES.foot,
     });
 
     // 누구 편인지 보여 주는 발밑의 빛
@@ -524,6 +524,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '교복을 일자 핏으로 평평하게 바꾸고, 홍염은 하얀 양말, 청뢰는 검은 양말을 신었어요.',
       '교복 허리는 넉넉하게, 소매와 가슴은 날씬하게 바꿨어요.',
       '홍염과 청뢰가 교복과 슬리퍼를 입었어요.',
       '전투 배경을 3D 교실로 바꾸고, 홈 화면에서도 교실과 캐릭터가 보여요.',

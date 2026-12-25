@@ -13,7 +13,7 @@ body {
   display: grid; grid-template-columns: minmax(0, 560px) auto minmax(0, 560px);
   justify-content: space-between; gap: 8px; pointer-events: none;
 }
-/* 마름모 프로필 옆에 비스듬한 체력바(빨강)와 주력바(연한 빨강). 오른쪽 사람은 좌우를 뒤집는다. */
+/* 마름모 프로필 옆에 비스듬한 체력바(빨강)와 주력바(파랑). 오른쪽 사람은 좌우를 뒤집는다. */
 .status { --face: 84px; display: flex; align-items: center; gap: 4px; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
 #status1 { flex-direction: row-reverse; text-align: right; }
 .face { position: relative; flex: none; width: var(--face); height: var(--face); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: #d9dbe4; }
@@ -31,7 +31,7 @@ body {
 #status1 .bar i { left: auto; right: 2px; }
 .bar i.low { background: linear-gradient(#ff5a4a, #d01c1c); }
 .bar.energy { flex: 0 0 62%; height: 12px; margin-top: 3px; }
-.bar.energy i { background: linear-gradient(#ff9d98, #ec6a6a); }
+.bar.energy i { background: linear-gradient(#6cc4ff, #2478e0); }
 .gauge { display: flex; align-items: center; gap: 4px; }
 #status1 .gauge { flex-direction: row-reverse; }
 .gauge b { min-width: 34px; font-size: 18px; line-height: 1; -webkit-text-stroke: 3px #14161f; paint-order: stroke fill; }

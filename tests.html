@@ -54,14 +54,14 @@ const last = (x) => x.events[x.events.length - 1];
   check('화상으로 쓰러지면 바로 끝난다', x.state.winner === 0 && last(x).type === 'end');
 }
 {
-  const s = battle(0); s.players[0].energy = 10;
+  const s = battle(0); s.players[0].energy = 100;
   let x = R.takeTurn(s, 'domain');
-  check('영역 전개는 주력 10을 쓰고 피해 30을 준다', x.state.players[0].domain === 3 && x.state.players[0].energy === 0 && x.state.players[1].hp === R.CONFIG.maxHp - 30);
+  check('영역 전개는 주력 100을 쓰고 피해 30을 준다', x.state.players[0].domain === 3 && x.state.players[0].energy === 0 && x.state.players[1].hp === R.CONFIG.maxHp - 30);
   let hits = 0, ends = 0;
   for (let i = 0; i < 300; i++) {
     let t = JSON.parse(JSON.stringify(x.state)); t.rng = i * 104729;
     for (let k = 0; k < 3; k++) {
-      t = R.takeTurn(t, 'charge').state; t.players[0].energy = 10; t.players[1].hp = R.CONFIG.maxHp;
+      t = R.takeTurn(t, 'charge').state; t.players[0].energy = 100; t.players[1].hp = R.CONFIG.maxHp;
       const y = R.takeTurn(t, 'blast'); hits += y.events[0].hit && y.events[0].damage >= 72;
       ends += y.events.some((e) => e.type === 'domainEnd'); t = y.state;
       if (t.winner !== null) break;
@@ -78,7 +78,7 @@ const last = (x) => x.events[x.events.length - 1];
     const starter = s.current;
     while (s.winner === null) {
       s = R.takeTurn(s, R.chooseAi(s, s.current)).state;
-      valid = valid && s.players.every((p) => p.hp >= 0 && p.energy >= 0 && p.energy <= 10);
+      valid = valid && s.players.every((p) => p.hp >= 0 && p.energy >= 0 && p.energy <= 100);
     }
     if (s.winner === 'draw') draws++;
     else { wins[s.winner]++; if (s.winner === starter) first++; }
@@ -97,8 +97,8 @@ for (const player of [0, 1]) {
     s = x.state;
     const shown = last(x).players;
     total += x.events.reduce((sum, e) => sum + (e.damage || 0), 0);
-    ok = ok && s.current === player && s.winner === null && s.players[player].energy === 10 && s.players[1 - player].hp === R.CONFIG.maxHp
-      && shown[player].energy === 10 && x.events.every((e) => e.type !== 'end');
+    ok = ok && s.current === player && s.winner === null && s.players[player].energy === 100 && s.players[1 - player].hp === R.CONFIG.maxHp
+      && shown[player].energy === 100 && x.events.every((e) => e.type !== 'end');
   }
   check(`연습 모드는 끝나지 않고 주력이 늘 가득하다 (${R.FIGHTERS[player].name})`, ok && total > 0);
 }

@@ -6,10 +6,10 @@
   // ── 밸런스 숫자: 여기만 바꿔도 게임이 달라진다 ──────────────
   const CONFIG = {
     maxHp: 200,
-    maxEnergy: 10,      // 주력 최대치
-    startEnergy: 4,
-    energyPerTurn: 1,   // 내 차례가 올 때마다 회복
-    secondBonus: 2,     // 나중에 시작하는 쪽이 더 받는 주력
+    maxEnergy: 100,     // 주력 최대치
+    startEnergy: 40,
+    energyPerTurn: 10,  // 내 차례가 올 때마다 회복
+    secondBonus: 20,    // 나중에 시작하는 쪽이 더 받는 주력
     healUses: 3,        // 한 판에 회복할 수 있는 횟수. 회복만 하면서 버티지 못하게 한다
     critChance: 0.1,
     critMultiplier: 1.5,
@@ -19,7 +19,7 @@
   };
 
   const COMMON = {
-    charge: { name: '주력 모으기', kind: 'charge', cost: 0, gain: 4, desc: '주력 +4' },
+    charge: { name: '주력 모으기', kind: 'charge', cost: 0, gain: 40, desc: '주력 +40' },
     heal: { name: '회복', kind: 'heal', cost: 0, heal: 25, desc: '체력 +25' },
   };
 
@@ -28,19 +28,19 @@
       name: '양형우', color: 0xff5a36,
       skills: {
         punch: { name: '주력 주먹', kind: 'melee', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
-        fireball: { name: '불꽃탄', kind: 'projectile', cost: 3, power: 23, accuracy: 0.95, desc: '피해 23' },
-        ember: { name: '불씨 낙인', kind: 'projectile', cost: 4, power: 14, accuracy: 0.95, burn: 3, desc: '피해 14, 3턴 화상' },
-        blast: { name: '대폭발', kind: 'ultimate', cost: 8, power: 48, accuracy: 0.85, desc: '피해 48, 명중 85%' },
-        domain: { name: '영역 전개', kind: 'domain', cost: 10, power: 30, accuracy: 1, turns: 3, desc: '피해 30, 3턴간 꼭 명중, 공격 1.5배' },
+        fireball: { name: '불꽃탄', kind: 'projectile', cost: 30, power: 23, accuracy: 0.95, desc: '피해 23' },
+        ember: { name: '불씨 낙인', kind: 'projectile', cost: 40, power: 14, accuracy: 0.95, burn: 3, desc: '피해 14, 3턴 화상' },
+        blast: { name: '대폭발', kind: 'ultimate', cost: 80, power: 48, accuracy: 0.85, desc: '피해 48, 명중 85%' },
+        domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 30, accuracy: 1, turns: 3, desc: '피해 30, 3턴간 꼭 명중, 공격 1.5배' },
       },
     },
     {
       name: '청뢰', color: 0x38a8ff,
       skills: {
         punch: { name: '주력 주먹', kind: 'melee', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
-        spear: { name: '번개창', kind: 'projectile', cost: 3, power: 23, accuracy: 1, desc: '피해 23, 꼭 명중' },
-        shock: { name: '감전', kind: 'projectile', cost: 4, power: 16, accuracy: 0.95, drain: 3, desc: '피해 16, 상대 주력 -3' },
-        thunder: { name: '낙뢰', kind: 'ultimate', cost: 8, power: 46, accuracy: 0.9, desc: '피해 46, 명중 90%' },
+        spear: { name: '번개창', kind: 'projectile', cost: 30, power: 23, accuracy: 1, desc: '피해 23, 꼭 명중' },
+        shock: { name: '감전', kind: 'projectile', cost: 40, power: 16, accuracy: 0.95, drain: 30, desc: '피해 16, 상대 주력 -30' },
+        thunder: { name: '낙뢰', kind: 'ultimate', cost: 80, power: 46, accuracy: 0.9, desc: '피해 46, 명중 90%' },
       },
     },
   ];
@@ -175,7 +175,7 @@
     const options = Object.keys(actions).filter((id) => canUse(state, player, id)).map((id) => {
       const a = actions[id];
       let weight;
-      if (a.kind === 'charge') weight = me.energy >= 8 ? 0 : 3;
+      if (a.kind === 'charge') weight = me.energy >= 80 ? 0 : 3;
       else if (a.kind === 'heal') weight = CONFIG.maxHp - me.hp < a.heal ? 0 : 5 * (1 - me.hp / CONFIG.maxHp); // 많이 다쳤을수록 자주
       else if (a.kind === 'domain') weight = me.domain > 0 ? 0 : 8;
       else {

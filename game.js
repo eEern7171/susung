@@ -497,6 +497,7 @@
     men.forEach((m) => m.reset());
     resize();
     $('home').hidden = false;
+    $('room').hidden = true;
     $('stage').inert = $('panel').inert = true;
     $('homeNotice').textContent = notice;
     showCurrent(null);
@@ -542,6 +543,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '홈으로 나가면 방 번호가 사라져요.',
       '교실 폭을 줄이고 거울을 사물함 옆으로 옮겼어요.',
       '칠판 왼쪽에 TV와 충전함을, 뒷문 옆에 거울을 놓았어요.',
       '저사양 그래픽에서는 쌓아둔 책상과 게시물이 사라져요.',

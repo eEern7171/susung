@@ -133,3 +133,15 @@ body { position: relative; }
   background: #14161fe6; border: 1px solid #aeb6d6; font-size: 15px; white-space: nowrap;
 }
 #room strong { display: block; font-size: 40px; line-height: 1.2; letter-spacing: 2px; user-select: text; }
+
+/* 비밀번호 창 */
+#gate { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; overflow: auto; background: #120a1aee; }
+#gateForm { width: min(400px, 88%); padding: 14px 22px; text-align: center; }
+#gate h2 { margin: 0 0 8px; font: 400 52px/1 Dokdo, "Malgun Gothic", sans-serif; color: #f0605c; }
+#gate label { display: block; margin-bottom: 10px; font-size: 15px; }
+#gate form div { display: flex; border: 1px solid #aeb6d6; background: #0d101c; }
+#gate input { flex: 1; min-width: 0; padding: 10px 12px; border: 0; background: none; color: #fff; font: inherit; font-size: 16px; }
+#gate button { min-height: 44px; border-radius: 0; text-align: center; }
+#gateButton { width: 100%; margin-top: 10px; border: 0; background: #55c4e6; color: #08131c; font-weight: 700; }
+#gateButton:hover:not(:disabled) { background: #86daf4; }
+#gateNote { min-height: 1.5em; margin: 8px 0 0; font-size: 14px; color: #ffb08f; }

@@ -830,6 +830,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '게임에 들어올 때 비밀번호를 입력해요. 한 번 맞히면 그 기기에서는 다시 묻지 않아요.',
       '영역 전개를 쓰면 교실이 하얗게 덮이고 우주 터널을 지나 블랙홀이 나타나요.',
       '양형우에게 새 능력 영역 전개가 생겼어요. 쓰면 배경이 우주로 바뀌어요.',
       'PLAY를 누르면 카드가 차례대로 빠르게 나와요.',
@@ -1210,5 +1211,8 @@
   window.addEventListener('hashchange', () => { if (roomFromLink()) location.reload(); });
   setUpHome();
   openHome();
+  // 비밀번호로 연 배너 영상이 있으면 그것을 쓴다. 초대 링크도 비밀번호를 연 다음에 들어간다.
+  const unlocked = await Gate.ready;
+  if (unlocked) film.src = unlocked;
   if (roomFromLink()) goOnline(roomFromLink(), true);
 })();

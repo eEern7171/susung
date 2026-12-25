@@ -1,0 +1,70 @@
+'use strict';
+// 비밀번호 창. banner.bin은 비밀번호로 암호화한 배너 영상이라, 비밀번호가 없으면 파일을 받아도 열 수 없다.
+// 파일 모양: 'SSB1' + 소금 16바이트 + iv 12바이트 + 암호문(AES-GCM). 열쇠는 PBKDF2로 만든다.
+const Gate = (() => {
+  const $ = (id) => document.getElementById(id);
+  const ROUNDS = 600000;
+  const toText = (bytes) => btoa(String.fromCharCode(...bytes));
+  const toBytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+  const clean = (password) => password.normalize('NFC').replace(/\s+/g, '').toLowerCase();
+
+  async function makeKey(password, salt) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(clean(password)), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ROUNDS }, base, 256));
+  }
+  // 열리면 영상 주소, 비밀번호가 틀리면 null
+  async function unlock(file, raw) {
+    try {
+      const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+      const film = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: file.subarray(20, 32) }, key, file.subarray(32));
+      return URL.createObjectURL(new Blob([film], { type: 'video/mp4' }));
+    } catch { return null; }
+  }
+  async function load() {
+    if (!location.protocol.startsWith('http') || !globalThis.crypto?.subtle) return null;
+    try {
+      const r = await fetch('banner.bin', { signal: AbortSignal.timeout(20000) });
+      if (!r.ok) return null;
+      const file = new Uint8Array(await r.arrayBuffer());
+      return new TextDecoder().decode(file.subarray(0, 4)) === 'SSB1' ? file : null;
+    } catch { return null; }
+  }
+
+  async function open() {
+    const file = await load();
+    if (!file) return null; // 잠긴 영상이 없으면 캐릭터 배너로 그냥 시작한다
+    const salt = file.subarray(4, 20), id = toText(salt);
+    try {
+      // 이 기기에서 한 번 열었으면 다시 묻지 않는다. 비밀번호를 바꾸면 소금이 달라져서 다시 묻는다.
+      const saved = JSON.parse(localStorage.getItem('gate'));
+      const film = saved && saved.id === id && await unlock(file, toBytes(saved.key));
+      if (film) return film;
+    } catch { /* 저장이 막힌 브라우저 */ }
+
+    $('home').inert = true;
+    $('gate').hidden = false;
+    $('gateInput').focus({ preventScroll: true });
+    return new Promise((resolve) => {
+      $('gateForm').onsubmit = async (event) => {
+        event.preventDefault();
+        if (!clean($('gateInput').value)) return;
+        $('gateButton').disabled = true;
+        $('gateNote').textContent = '확인하는 중…';
+        const raw = await makeKey($('gateInput').value, salt);
+        const film = await unlock(file, raw);
+        $('gateButton').disabled = false;
+        if (!film) {
+          $('gateNote').textContent = '비밀번호가 달라요. 다시 입력해 주세요.';
+          $('gateInput').select();
+          return;
+        }
+        try { localStorage.setItem('gate', JSON.stringify({ id, key: toText(raw) })); } catch { /* 저장이 막힌 브라우저 */ }
+        $('gateInput').value = '';
+        $('gate').hidden = true;
+        $('home').inert = false;
+        resolve(film);
+      };
+    });
+  }
+  return { ready: open() };
+})();

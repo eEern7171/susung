@@ -55,7 +55,18 @@
     parent.add(m);
     return m;
   };
+  // 교실은 한 묶음으로 모아서, 영역 전개 때 통째로 숨길 수 있게 한다.
+  const outside = new Set(scene.children);
   const classroom = buildClassroom(THREE, scene, Reflector);
+  const room = new THREE.Group();
+  for (const object of scene.children.filter((o) => !outside.has(o))) room.add(object);
+  scene.add(room);
+  const domain = buildDomain(THREE, scene);
+  function showDomain(on) {
+    if (domain.open === on) return;
+    domain.show(on);
+    room.visible = !on;
+  }
 
   // ── 졸라맨: 관절마다 그룹을 두고 회전시킨다 ────────────────
   // turn은 몸을 카메라 쪽으로 살짝 트는 각도다. 공격할 때는 0이라 상대를 똑바로 본다.
@@ -363,6 +374,7 @@
       camera.lookAt(view * VIEW.aimX, VIEW.aimY, 0);
     }
     camera.updateMatrixWorld();
+    domain.update(now / 1000, camera);
     updateDummy(gap);
     renderer.render(scene, camera);
   });
@@ -463,7 +475,7 @@
       ui.fill.classList.toggle('low', ratio <= 0.3);
       [...ui.pips.children].forEach((pip, n) => pip.classList.toggle('on', n < p.energy));
       ui.caption.textContent = `체력 ${p.hp} · 주력 ${p.energy}`;
-      ui.burn.textContent = [p.guard && '방어 중', p.burn && `화상 ${p.burn}턴`].filter(Boolean).join(' · ');
+      ui.burn.textContent = [p.domain && `영역 ${p.domain}턴`, p.guard && '방어 중', p.burn && `화상 ${p.burn}턴`].filter(Boolean).join(' · ');
       men[i].energy = p.energy;
     });
   }
@@ -520,10 +532,67 @@
     await wait(350);
   }
 
+  // ── 영역 전개: 영상이 나오는 동안 뒤에서 배경을 우주로 바꾼다 ──────
+  const cutin = $('cutin'), film = $('cutinFilm');
+  const loadFilm = () => { if (film.preload !== 'auto') { film.preload = 'auto'; film.load(); } };
+  // 영상이 막히거나 늦게 받아져도 게임이 멈추지 않게 시간을 정해 둔다.
+  const playFilm = () => new Promise((resolve) => {
+    let done = false, watchdog = 0;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(watchdog);
+      film.onended = film.onerror = film.onplaying = film.ontimeupdate = null;
+      film.pause();
+      resolve();
+    };
+    loadFilm();
+    film.currentTime = 0.25; // 앞의 검은 부분은 건너뛴다
+    film.onended = film.onerror = finish;
+    film.ontimeupdate = () => { if (film.currentTime > 2.65) finish(); };
+    film.onplaying = () => { clearTimeout(watchdog); watchdog = setTimeout(finish, 3500); };
+    watchdog = setTimeout(finish, 2500);
+    film.play().catch(finish);
+  });
+  async function playDomain(e) {
+    const man = men[e.player];
+    say(`${FIGHTERS[e.player].name}의 영역 전개!`);
+    man.boost = 1.5;
+    await man.pose('raise', 380);
+    cutin.classList.remove('leaving');
+    cutin.hidden = false;
+    const showing = playFilm();
+    await wait(300);
+    showDomain(true);
+    await showing;
+    cutin.classList.add('leaving');
+    await wait(300);
+    cutin.hidden = true;
+    man.boost = 0;
+    showStatus(e.players);
+    popup(e.target, `-${e.damage}`, '#ffffff', e.damage);
+    shake = 0.5;
+    say(`${josa(FIGHTERS[e.player].name, '이', '가')} 영역을 펼쳤다! 이제 공격이 반드시 맞는다!`);
+    const effects = burst(men[e.target].homeX, 0xffe95a, 2);
+    if (!e.guarded) await men[e.target].pose('hit', 100);
+    await effects;
+    const back = [man.pose('idle', 260)];
+    if (e.players[e.target].hp > 0 && !e.guarded) back.push(men[e.target].pose('idle', 260));
+    await Promise.all(back);
+    await wait(500);
+  }
+
   async function play(e) {
     const man = men[e.player];
     const name = e.player === undefined ? '' : nameOf(e.player);
     if (e.type === 'attack') return playAttack(e);
+    if (e.type === 'domain') return playDomain(e);
+    if (e.type === 'domainEnd') {
+      say(`${name}의 영역이 사라졌다!`);
+      showStatus(e.players);
+      showDomain(false);
+      return wait(600);
+    }
     if (e.type === 'charge') {
       say(`${josa(name, '이', '가')} 주력을 모은다!`);
       man.boost = 1.5;
@@ -601,6 +670,7 @@
     homeSince = performance.now();
     document.body.classList.add('at-home');
     men.forEach((m) => m.reset());
+    showDomain(false);
     placeDummy(-1);
     resize();
     $('home').hidden = false;
@@ -653,9 +723,11 @@
       '기술을 쓰려면 주력이 필요해요. 내 차례가 올 때마다 1씩 회복해요.',
       '주력 모으기: 주력 +4. 큰 기술을 준비할 때 써요.',
       '방어: 다음 내 차례까지 받는 피해가 70% 줄고, 주력 +2.',
+      '영역 전개(양형우): 주력 10으로 써요. 내 3턴 동안 공격이 반드시 맞고 더 세져요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '양형우에게 새 능력 영역 전개가 생겼어요. 쓰면 배경이 우주로 바뀌어요.',
       'PLAY를 누르면 카드가 차례대로 빠르게 나와요.',
       '홍염의 이름이 양형우로 바뀌었어요.',
       '양형우에게 검은 머리카락이 생겼어요.',
@@ -825,6 +897,8 @@
     inbox = [];
     ready = [false, false];
     men.forEach((m) => m.reset());
+    showDomain(false);
+    loadFilm();
     placeDummy(mode === 'practice' ? 1 - me : -1);
     showStatus(state.players);
     beginTurn();

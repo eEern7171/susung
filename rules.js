@@ -14,6 +14,7 @@
     critChance: 0.1,
     critMultiplier: 1.5,
     burnDamage: 5,
+    domainPower: 1.5,   // 영역 전개 중에 내 공격이 세지는 비율
     maxTurns: 60,       // 넘으면 체력이 많은 쪽 승리
   };
 
@@ -30,6 +31,7 @@
         fireball: { name: '불꽃탄', kind: 'projectile', cost: 3, power: 23, accuracy: 0.95, desc: '피해 23' },
         ember: { name: '불씨 낙인', kind: 'projectile', cost: 4, power: 14, accuracy: 0.95, burn: 3, desc: '피해 14, 3턴 화상' },
         blast: { name: '대폭발', kind: 'ultimate', cost: 8, power: 48, accuracy: 0.85, desc: '피해 48, 명중 85%' },
+        domain: { name: '영역 전개', kind: 'domain', cost: 10, power: 30, accuracy: 1, turns: 3, desc: '피해 30, 3턴간 꼭 명중, 공격 1.5배' },
       },
     },
     {
@@ -49,7 +51,7 @@
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자, 'draw': 무승부
       rng: seed >>> 0,
-      players: FIGHTERS.map(() => ({ hp: CONFIG.maxHp, energy: CONFIG.startEnergy, burn: 0, guard: false })),
+      players: FIGHTERS.map(() => ({ hp: CONFIG.maxHp, energy: CONFIG.startEnergy, burn: 0, guard: false, domain: 0 })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
@@ -99,18 +101,25 @@
     const foe = state.players[target];
     const action = getActions(player)[actionId];
     me.energy -= action.cost;
+    const inDomain = me.domain > 0; // 내 영역 안에서는 공격이 반드시 맞고 더 세다
 
     if (action.kind === 'guard' || action.kind === 'charge') {
       me.energy = Math.min(CONFIG.maxEnergy, me.energy + action.gain);
       if (action.kind === 'guard') me.guard = true; // 내 차례가 다시 올 때까지 유지
       emit({ type: action.kind, player });
+    } else if (action.kind === 'domain') {
+      me.domain = action.turns;
+      const guarded = foe.guard;
+      const damage = Math.round(action.power * (guarded ? CONFIG.guardMultiplier : 1));
+      foe.hp = Math.max(0, foe.hp - damage);
+      emit({ type: 'domain', player, target, damage, guarded });
     } else {
-      const hit = random(state) < action.accuracy;
+      const hit = random(state) < action.accuracy || inDomain;
       const crit = hit && random(state) < CONFIG.critChance;
       const guarded = foe.guard && !action.pierce;
       let damage = 0;
       if (hit) {
-        damage = action.power * (crit ? CONFIG.critMultiplier : 1);
+        damage = action.power * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1);
         if (guarded) damage *= CONFIG.guardMultiplier;
         damage = Math.max(1, Math.round(damage));
         foe.hp = Math.max(0, foe.hp - damage);
@@ -120,6 +129,10 @@
       emit({ type: 'attack', player, target, actionId, hit, crit, damage, guarded });
     }
     if (foe.hp <= 0 || state.turn >= CONFIG.maxTurns) return finish();
+    if (inDomain && action.kind !== 'domain') {
+      me.domain -= 1;
+      if (me.domain === 0) emit({ type: 'domainEnd', player });
+    }
 
     // 상대 차례 시작: 방어가 풀리고, 화상 피해를 입고, 주력을 회복한다.
     state.turn += 1;
@@ -164,12 +177,14 @@
       let weight;
       if (a.kind === 'charge') weight = me.energy >= 8 ? 0 : 3;
       else if (a.kind === 'guard') weight = foe.energy >= 7 ? 4 : 0.7;
+      else if (a.kind === 'domain') weight = me.domain > 0 ? 0 : 8;
       else {
         weight = 1 + a.power / 10;
         if (foe.guard && !a.pierce) weight *= 0.4;
         if (a.power >= foe.hp && (!foe.guard || a.pierce)) weight += 12;
         if (a.burn && foe.burn > 0) weight *= 0.3;
       }
+      if (me.domain > 0 && (a.kind === 'charge' || a.kind === 'guard')) weight *= 0.4; // 영역이 열려 있을 때는 공격을 서두른다
       return { id, weight };
     });
     let roll = (rand || Math.random)() * options.reduce((sum, o) => sum + o.weight, 0);

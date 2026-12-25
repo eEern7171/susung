@@ -48,6 +48,23 @@ const last = (x) => x.events[x.events.length - 1];
   check('화상으로 쓰러지면 바로 끝난다', x.state.winner === 0 && last(x).type === 'end');
 }
 {
+  const s = battle(0); s.players[0].energy = 10;
+  let x = R.takeTurn(s, 'domain');
+  check('영역 전개는 주력 10을 쓰고 피해 30을 준다', x.state.players[0].domain === 3 && x.state.players[0].energy === 0 && x.state.players[1].hp === 90);
+  let hits = 0, ends = 0;
+  for (let i = 0; i < 300; i++) {
+    let t = JSON.parse(JSON.stringify(x.state)); t.rng = i * 104729;
+    for (let k = 0; k < 3; k++) {
+      t = R.takeTurn(t, 'charge').state; t.players[0].energy = 10; t.players[1].hp = 120;
+      const y = R.takeTurn(t, 'blast'); hits += y.events[0].hit && y.events[0].damage >= 72;
+      ends += y.events.some((e) => e.type === 'domainEnd'); t = y.state;
+      if (t.winner !== null) break;
+    }
+  }
+  check('영역 안에서는 반드시 맞고 1.5배, 3턴 뒤에 닫힌다', hits === 900 && ends === 300);
+  check('청뢰는 영역 전개를 쓸 수 없다', !('domain' in R.getActions(1)));
+}
+{
   const N = 6000, wins = [0, 0];
   let first = 0, draws = 0, turns = 0, valid = true;
   for (let i = 0; i < N; i++) {

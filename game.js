@@ -74,6 +74,8 @@
     idle: { turn: 0.55, spine: 0.06, armL: -0.45, foreL: -0.75, armR: 0.15, foreR: -0.75, legL: -0.5, shinL: 0.55, legR: 0.35, shinR: 0.2 },
     windup: { turn: 0.3, spine: -0.1, armL: -1.2, foreL: -0.8, armR: 0.8, foreR: -1.9, legL: -0.5, shinL: 0.6, legR: 0.5, shinR: 0.4 },
     punch: { turn: 0, spine: 0.35, armL: 0.5, foreL: -1.5, armR: -1.8, foreR: 0, legL: -0.8, shinL: 0.7, legR: 0.7, shinR: 0.1 },
+    // 포식: 상체를 굽히고 머리를 상대에게 들이민다.
+    devour: { turn: 0, spine: 0.72, armL: 0.55, foreL: -0.7, armR: 0.75, foreR: -0.7, legL: -0.75, shinL: 0.75, legR: 0.6, shinR: 0.15, head: -0.45 },
     cast: { turn: 0, spine: 0.2, armL: -1.7, foreL: 0, armR: -1.7, foreR: 0, legL: -0.5, shinL: 0.5, legR: 0.5, shinR: 0.1 },
     raise: { turn: 0.4, spine: -0.15, armL: -2.9, foreL: -0.2, armR: -2.9, foreR: -0.2, legL: -0.2, shinL: 0.2, legR: 0.2, shinR: 0.2 },
     hit: { turn: 0.2, spine: -0.5, armL: -0.9, foreL: -0.3, armR: -1.1, foreR: -0.3, legL: -0.6, shinL: 0.3, legR: 0.1, shinR: 0.5 },
@@ -485,6 +487,17 @@
     }
   }
 
+  const teeth = buildTeeth(THREE, scene, camera);
+  // 벌린 입이 상대를 감싸며 나타났다가 콱 닫힌다. 닫힌 순간에 끝나고, 사라지는 것은 뒤에서 이어진다.
+  async function chomp(foe) {
+    teeth.root.position.set(foe.homeX, 1.55, 0);
+    teeth.root.visible = true;
+    await tween(200, (t) => teeth.set(0.75 + 0.25 * t, t, 0.7 + 0.3 * t));
+    await tween(380, (t) => teeth.set(1 + 0.08 * t, 1));
+    await tween(90, (t) => teeth.set(1.08 * (1 - t), 1));
+    wait(420).then(() => tween(200, (t) => teeth.set(0, 1 - t))).then(() => { teeth.root.visible = false; });
+  }
+
   async function projectile(from, to, isLightning) {
     const shot = effect(isLightning ? new THREE.ConeGeometry(0.12, 1.3, 8) : new THREE.SphereGeometry(0.24, 20, 14), from.color, 1);
     if (isLightning) shot.rotation.z = -from.facing * Math.PI / 2;
@@ -586,6 +599,10 @@
     if (action.kind === 'melee') {
       await Promise.all([me.pose('windup', 260), moveTo(foe.homeX - me.facing * 1.15, 300)]);
       await me.pose('punch', 90);
+    } else if (action.kind === 'bite') {
+      await Promise.all([me.pose('windup', 260), moveTo(foe.homeX - me.facing * 1.6, 300)]);
+      await Promise.all([me.pose('devour', 260), moveTo(foe.homeX - me.facing * 1.2, 260), chomp(foe)]);
+      shake = Math.max(shake, 0.25);
     } else if (action.kind === 'projectile') {
       await me.pose('windup', 280);
       await me.pose('cast', 110);
@@ -925,6 +942,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '양형우의 주력 주먹이 매콤 펀치로, 불꽃탄이 상대를 깨무는 포식으로 바뀌었어요.',
       '주력이 최대 100이 되고, 주력바가 파란색이 되었어요. 쓰는 주력도 10배라 세기는 그대로예요.',
       '체력과 주력 숫자가 바 끝에 붙었어요.',
       '체력바 옆에 캐릭터 프로필이 생기고, 주력은 이어진 바로 보여요.',

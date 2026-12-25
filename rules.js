@@ -27,8 +27,8 @@
     {
       name: '양형우', color: 0xff5a36,
       skills: {
-        punch: { name: '주력 주먹', kind: 'melee', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
-        fireball: { name: '불꽃탄', kind: 'projectile', cost: 30, power: 23, accuracy: 0.95, desc: '피해 23' },
+        punch: { name: '매콤 펀치', kind: 'melee', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
+        devour: { name: '포식', kind: 'bite', cost: 30, power: 23, accuracy: 0.95, desc: '피해 23' },
         ember: { name: '불씨 낙인', kind: 'projectile', cost: 40, power: 14, accuracy: 0.95, burn: 3, desc: '피해 14, 3턴 화상' },
         blast: { name: '대폭발', kind: 'ultimate', cost: 80, power: 48, accuracy: 0.85, desc: '피해 48, 명중 85%' },
         domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 30, accuracy: 1, turns: 3, desc: '피해 30, 3턴간 꼭 명중, 공격 1.5배' },

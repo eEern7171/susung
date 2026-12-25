@@ -546,12 +546,15 @@
     bar.append(fill);
     const energyBar = make('div', 'bar energy'), energy = make('i');
     energyBar.append(energy);
-    const info = make('div', 'info'), caption = make('span', 'caption'), burn = make('span', 'burn');
-    info.append(caption, burn);
+    // 숫자는 바 바깥쪽 끝에 붙인다.
+    const hpText = make('b'), energyText = make('b');
+    const hpLine = make('div', 'gauge'), energyLine = make('div', 'gauge'), burn = make('div', 'burn');
+    hpLine.append(bar, hpText);
+    energyLine.append(energyBar, energyText);
     const lines = make('div', 'lines');
-    lines.append(name, bar, energyBar, info);
+    lines.append(name, hpLine, energyLine, burn);
     box.append(face, lines);
-    return { img, name, burn, fill, energy, caption };
+    return { img, name, burn, fill, energy, hpText, energyText };
   });
   function showStatus(players) {
     players.forEach((p, i) => {
@@ -560,7 +563,8 @@
       ui.fill.style.width = ratio * 100 + '%';
       ui.fill.classList.toggle('low', ratio <= 0.3);
       ui.energy.style.width = p.energy / CONFIG.maxEnergy * 100 + '%';
-      ui.caption.textContent = `체력 ${p.hp} · 주력 ${p.energy}`;
+      ui.hpText.textContent = p.hp;
+      ui.energyText.textContent = p.energy;
       ui.burn.textContent = [p.domain && `영역 ${p.domain}턴`, p.burn && `화상 ${p.burn}턴`].filter(Boolean).join(' · ');
     });
   }
@@ -921,6 +925,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '체력과 주력 숫자가 바 끝에 붙었어요.',
       '체력바 옆에 캐릭터 프로필이 생기고, 주력은 이어진 연한 빨간 바로 보여요.',
       '캐릭터 선택을 누르면 큰 상자에 캐릭터 프로필이 나와요.',
       '발밑의 색깔 원과 빛이 없어지고, 내 캐릭터 발밑에만 흰 원이 보여요.',

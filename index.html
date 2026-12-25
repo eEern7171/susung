@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 // 새 버전이 올라와 있으면 저장된 옛 화면 대신 새 화면을 받아 다시 연다. (버전 숫자는 deploy.sh가 바꾼다)
-const VERSION = "20261225165707";
+const VERSION = "20261225170803";
 if (location.protocol.startsWith("http")) {
   fetch("version.txt?" + Date.now(), { cache: "no-store" })
     .then((r) => (r.ok ? r.text() : VERSION))
@@ -26,8 +26,8 @@ if (location.protocol.startsWith("http")) {
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dokdo&family=Song+Myung&display=swap">
-<link rel="stylesheet" href="style.css?v=20261225165707">
-<link rel="stylesheet" href="home.css?v=20261225165707">
+<link rel="stylesheet" href="style.css?v=20261225170803">
+<link rel="stylesheet" href="home.css?v=20261225170803">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
 </script>
@@ -81,10 +81,10 @@ if (location.protocol.startsWith("http")) {
   <p id="message" aria-live="polite">불러오는 중…</p>
   <div id="buttons"></div>
 </footer>
-<script src="rules.js?v=20261225165707"></script>
-<script src="online.js?v=20261225165707"></script>
-<script src="classroom.js?v=20261225165707"></script>
-<script src="outfit.js?v=20261225165707"></script>
-<script src="game.js?v=20261225165707"></script>
+<script src="rules.js?v=20261225170803"></script>
+<script src="online.js?v=20261225170803"></script>
+<script src="classroom.js?v=20261225170803"></script>
+<script src="outfit.js?v=20261225170803"></script>
+<script src="game.js?v=20261225170803"></script>
 </body>
 </html>

@@ -4,13 +4,25 @@
   const $ = (id) => document.getElementById(id);
   const { CONFIG, FIGHTERS } = Rules;
 
+  // 브라우저의 그래픽 가속이 꺼져 있으면 그래픽카드 대신 CPU로 그려서 아주 느리다.
+  const softwareOnly = (() => {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      const name = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      return /swiftshader|basic render|llvmpipe|software/i.test(name);
+    } catch { return false; }
+  })();
+  const SLOW_HINT = '그래픽 가속이 꺼져 있어 느려요. 브라우저 설정 → 시스템 → 그래픽 가속을 켜 주세요.';
+
   let THREE, renderer, Reflector;
   try {
     // 거울은 없어도 게임이 되므로 받지 못하면 그냥 넘어간다.
     const mirrorLoading = import('three/addons/objects/Reflector.js').catch(() => ({}));
     THREE = await import('three');
     ({ Reflector } = await mirrorLoading);
-    renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: true });
+    renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: !softwareOnly });
   } catch (error) {
     console.error(error);
     $('homeNotice').textContent = THREE
@@ -26,6 +38,7 @@
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
   renderer.shadowMap.enabled = true;
   let homeOpen = true, homeSince = performance.now(), lowMode = false;
+  let saver = 0; // 느린 기기에서 자동으로 낮춘 화질 단계(0~4)
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b0a8, 2));
   const sun = new THREE.DirectionalLight(0xfff6e8, 1.8);
@@ -229,7 +242,8 @@
   function resize() {
     const { clientWidth: w, clientHeight: h } = $('stage');
     if (!w || !h) return;
-    renderer.setPixelRatio(lowMode ? Math.min(devicePixelRatio, 0.75) : Math.min(devicePixelRatio, 2));
+    const sharpest = Math.min(lowMode ? 0.75 : 2, [2, 1, 0.75, 0.75, 0.5][saver]);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, sharpest));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = homeOpen ? 52 : 40;
@@ -246,15 +260,42 @@
   new ResizeObserver(resize).observe($('stage'));
   resize();
 
+  // 화면이 끊기면 화질을 한 단계씩 낮춘다. 끝까지 낮춰도 빨라지지 않으면 화질 탓이 아니므로 되돌린다.
+  let lastFrame = 0, frames = 0, spent = 0, settle = performance.now() + 2500, firstAverage = 0, watching = true;
+  function watchSpeed(now) {
+    const gap = now - lastFrame;
+    lastFrame = now;
+    if (!watching || document.hidden) return;
+    if (gap > 1500) { frames = spent = 0; settle = now + 1000; return; } // 다른 탭에 다녀온 경우
+    if (now < settle) return;
+    frames += 1;
+    spent += gap;
+    if (spent < 1500 || frames < 5) return;
+    const average = spent / frames;
+    frames = spent = 0;
+    if (average < 30) return;
+    firstAverage ||= average;
+    if (saver < 4) saver += 1;
+    else {
+      watching = false;
+      if (average < firstAverage * 0.85) return;
+      saver = 0;
+    }
+    settle = now + 700;
+    applyQuality();
+  }
+
   renderer.setAnimationLoop(() => {
     const now = performance.now();
+    watchSpeed(now);
+
     for (const t of [...tweens]) {
       const raw = Math.min(1, Math.max(0, (now - t.start) / t.ms));
       t.step(raw * raw * (3 - 2 * raw));
       if (raw === 1) { tweens.delete(t); t.resolve(); }
     }
     men.forEach((m) => m.update(now / 1000));
-    if (!lowMode) classroom.update(now / 1000); // 저사양에서는 선풍기를 멈춘다
+    if (!lowMode && saver < 3) classroom.update(now / 1000); // 저사양에서는 선풍기를 멈춘다
     const d = camera.userData.distance || 8;
     shake *= 0.88;
     const jitter = () => (reducedMotion ? 0 : (Math.random() - 0.5) * shake);
@@ -490,7 +531,7 @@
   }
 
   // ── 홈 화면 ────────────────────────────────────────────
-  function openHome(notice = '') {
+  function openHome(notice) {
     homeOpen = true;
     homeSince = performance.now();
     document.body.classList.add('at-home');
@@ -499,7 +540,7 @@
     $('home').hidden = false;
     $('room').hidden = true;
     $('stage').inert = $('panel').inert = true;
-    $('homeNotice').textContent = notice;
+    $('homeNotice').textContent = notice || (softwareOnly ? SLOW_HINT : '');
     showCurrent(null);
     showButtons([]);
   }
@@ -521,16 +562,21 @@
   }
 
   // 켜면 해상도를 낮추고 그림자, 발밑의 빛, 선풍기를 끈다. 선택은 이 기기에 저장된다.
+  function applyQuality() {
+    const low = lowMode || saver >= 3;
+    sun.castShadow = !low && saver < 2;
+    classroom.setLow(low);
+    classroom.setMirror(!low && saver < 1);
+    // 발밑의 빛과 원, 올라오는 빛 알갱이도 끈다. 누구 차례인지는 위쪽 체력 칸의 테두리로 보인다.
+    for (const m of men) m.light.visible = m.mark.visible = m.aura.visible = !low;
+    resize();
+  }
   function setLowMode(on) {
     lowMode = on;
-    sun.castShadow = !on;
-    classroom.setLow(on);
-    // 발밑의 빛과 원, 올라오는 빛 알갱이도 끈다. 누구 차례인지는 위쪽 체력 칸의 테두리로 보인다.
-    for (const m of men) m.light.visible = m.mark.visible = m.aura.visible = !on;
+    applyQuality();
     document.body.classList.toggle('low', on);
     $('lowMode').setAttribute('aria-pressed', on);
     $('lowState').textContent = on ? '켜짐' : '꺼짐';
-    resize();
     try { localStorage.setItem('lowMode', on ? '1' : '0'); } catch { /* 저장이 막힌 브라우저 */ }
   }
 
@@ -543,6 +589,8 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '느린 컴퓨터에서는 화질을 자동으로 낮춰서 덜 끊겨요.',
+      '방장이 나간 방 번호로는 들어갈 수 없어요. 없는 방은 바로 알려줘요.',
       '홈으로 나가면 방 번호가 사라져요.',
       '교실 폭을 줄이고 거울을 사물함 옆으로 옮겼어요.',
       '칠판 왼쪽에 TV와 충전함을, 뒷문 옆에 거울을 놓았어요.',
@@ -600,11 +648,18 @@
     };
     let saved = null;
     try { saved = localStorage.getItem('lowMode'); } catch { /* 저장이 막힌 브라우저 */ }
+    if (softwareOnly) { saver = 4; watching = false; applyQuality(); }
     if (saved === '1') setLowMode(true);
     for (const id of ['playAi', 'playOnline', 'playLocal', 'joinButton']) $(id).disabled = false;
   }
 
+  function leaveRoom() {
+    if (net) net.close();
+    net = null;
+  }
+
   function startOffline(newMode) {
+    leaveRoom();
     closeHome();
     mode = newMode;
     me = 0;
@@ -702,8 +757,7 @@
   // 대전이나 온라인 방을 정리하고 홈으로 간다. 애니메이션 중이면 끝난 뒤에 이동한다.
   function goHome(text = '') {
     game += 1;
-    if (net) net.close();
-    net = null;
+    leaveRoom();
     state = null;
     history.replaceState(null, '', location.pathname + location.search);
     menuText = text;
@@ -711,17 +765,23 @@
     if (!playing) openHome(text);
   }
 
-  function goOnline(code) {
-    closeHome();
+  function goOnline(code, patient = false) {
+    leaveRoom();
+    // 참가자는 방이 정말 있는지 확인될 때까지 홈에 머문다.
+    if (code) $('homeNotice').textContent = `${code}번 방을 찾는 중…`;
+    else closeHome();
     mode = 'online';
     $('room').hidden = true;
     $('turn').textContent = '';
     me = code ? 1 : 0;
     const cancel = { title: '취소', detail: '메뉴로 돌아가기', onClick: () => goHome() };
-    say(code ? `${code}번 방에 들어가는 중…` : '방을 만드는 중…');
-    showButtons([cancel]);
+    if (!code) {
+      say('방을 만드는 중…');
+      showButtons([cancel]);
+    }
     net = Online.connect({
       code,
+      patient,
       onRoom(room) {
         $('roomCode').textContent = room;
         $('room').hidden = false;
@@ -734,6 +794,7 @@
         showButtons(buttons);
       },
       onConnected() {
+        if (code) { closeHome(); showButtons([]); }
         $('room').hidden = true;
         markMe(me);
         if (me === 0) startOnlineMatch();
@@ -809,6 +870,6 @@
   const roomFromLink = () => (location.hash.match(/^#room=(\d{4})$/) || [])[1];
   window.addEventListener('hashchange', () => { if (roomFromLink()) location.reload(); });
   setUpHome();
-  if (roomFromLink()) goOnline(roomFromLink());
-  else openHome();
+  openHome();
+  if (roomFromLink()) goOnline(roomFromLink(), true);
 })();

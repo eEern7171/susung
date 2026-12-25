@@ -5,6 +5,7 @@
   const PREFIX = 'stickman-battle-';
   const RETRY_MS = 3000;
   const MAX_TRIES = 8;
+  const LINK_TRIES = 4; // 초대 링크: 방장이 메신저에서 돌아올 때까지 조금 기다린다.
   const SILENCE_MS = 45000; // 이 시간 동안 아무 신호가 없으면 끊긴 것으로 본다.
 
   function loadPeerJs() {
@@ -24,7 +25,7 @@
   const newCode = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, '0');
 
   // code가 없으면 방을 만들고, 있으면 그 방에 참가한다.
-  function connect({ code, onRoom, onConnected, onMessage, onEnd }) {
+  function connect({ code, patient, onRoom, onConnected, onMessage, onEnd }) {
     const isHost = !code;
     let roomCode = code || newCode();
     let peer, conn, timer, retryTimer, closed = false, tries = 0, lastSeen = 0, lastTick = 0;
@@ -101,7 +102,10 @@
       self.on('disconnected', () => { if (!conn && self === peer) setTimeout(wake, 1000); });
       self.on('error', (error) => {
         if (closed || conn || self !== peer) return;
-        if (error.type === 'peer-unavailable') return join.retrySoon();
+        if (error.type === 'peer-unavailable') {
+          if (tries >= (patient ? LINK_TRIES : 1)) return end('없는 방이에요. 방장이 나갔거나 번호가 달라요.');
+          return join.retrySoon();
+        }
         if (error.type === 'unavailable-id' && !opened && ++tries < MAX_TRIES) {
           // 다른 사람이 쓰고 있는 방 번호면 새 번호로 다시 만든다.
           roomCode = newCode();

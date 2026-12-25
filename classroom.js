@@ -379,6 +379,10 @@
       mirror = new Reflector(new THREE.PlaneGeometry(MIRROR.w, MIRROR.h), { textureWidth: 384, textureHeight: 1024, clipBias: 0.003, color: 0xb9bcc0 });
       mirror.position.set(MIRROR.x, MIRROR.y, MIRROR.z);
       scene.add(mirror);
+      // 거울은 교실을 한 번 더 그리므로 세 장면에 한 번만 새로 비춘다.
+      const reflect = mirror.onBeforeRender;
+      let turn = 0;
+      mirror.onBeforeRender = (...args) => { if (turn++ % 3 === 0) reflect(...args); };
       dullMirror.visible = false;
     }
 
@@ -519,11 +523,13 @@
     }
     return {
       update(time) { fans.forEach((f, i) => { f.rotation.y = i * 0.7 - time * 7; }); },
-      // 저사양: 싸움터를 둘러싼 책상만 남기고, 게시물을 떼고, 거울을 비치지 않게 한다.
+      // 저사양: 싸움터를 둘러싼 책상만 남기고 게시물을 뗀다.
       setLow(on) {
         for (const m of extras) m.visible = !on;
         notice.material.map = on ? notices.empty : notices.full;
-        if (mirror) { mirror.visible = !on; dullMirror.visible = on; }
+      },
+      setMirror(on) {
+        if (mirror) { mirror.visible = on; dullMirror.visible = !on; }
       },
     };
   };

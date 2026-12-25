@@ -531,6 +531,12 @@
   }
 
   // ── 홈 화면 ────────────────────────────────────────────
+  let hintClosed = false;
+  function closeNotice() {
+    if ($('homeNotice').textContent === SLOW_HINT) hintClosed = true;
+    $('homeNotice').textContent = '';
+  }
+
   function openHome(notice) {
     homeOpen = true;
     homeSince = performance.now();
@@ -540,7 +546,7 @@
     $('home').hidden = false;
     $('room').hidden = true;
     $('stage').inert = $('panel').inert = true;
-    $('homeNotice').textContent = notice || (softwareOnly ? SLOW_HINT : '');
+    $('homeNotice').textContent = notice || (softwareOnly && !hintClosed ? SLOW_HINT : '');
     showCurrent(null);
     showButtons([]);
   }
@@ -589,6 +595,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '홈 화면의 알림을 누르면 사라져요.',
       '켜둔 게임도 새로고침 없이 새 버전으로 바뀌어요.',
       '느린 컴퓨터에서는 화질을 자동으로 낮춰서 덜 끊겨요.',
       '방장이 나간 방 번호로는 들어갈 수 없어요. 없는 방은 바로 알려줘요.',
@@ -640,11 +647,17 @@
       // 옛 버전이 켜져 있었다면 새 버전으로 바꾼 뒤 이어서 들어간다.
       if (!(await checkUpdate(code)) && homeOpen) goOnline(code);
     };
+    $('homeNotice').classList.add('closable');
+    $('homeNotice').onclick = closeNotice;
     $('lowMode').onclick = () => setLowMode(!lowMode);
     $('openHelp').onclick = () => openSheet('help');
     $('openLog').onclick = () => openSheet('log');
     $('closeSheet').onclick = closeSheet;
-    window.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
+    window.addEventListener('keydown', (event) => { 
+      if (event.key !== 'Escape') return;
+      if (!$('sheet').hidden) closeSheet();
+      else if (homeOpen) closeNotice();
+    });
     $('goHome').onclick = () => {
       const fighting = state && state.winner === null;
       if (!fighting || confirm('대전을 그만두고 홈으로 갈까요?')) goHome();

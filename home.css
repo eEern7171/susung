@@ -63,6 +63,8 @@ body { position: relative; }
   background: #1b0b19e6; font-size: 15px; white-space: nowrap;
 }
 #homeNotice:empty { display: none; }
+#homeNotice.closable { padding: 12px 16px; cursor: pointer; }
+#homeNotice.closable::after { content: '✕'; margin-left: 12px; color: #aeb6d6; }
 
 .sheet {
   position: absolute; left: 50%; top: 50%; z-index: 2; transform: translate(-50%, -50%);

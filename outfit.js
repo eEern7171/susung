@@ -15,8 +15,9 @@
     const lathe = (points) => new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), 28);
 
     // ── 상의 곡면: 높이별 반지름 [높이, 반지름] ─────────────────
-    const PROFILE = [[-0.2, 0.285], [0, 0.255], [0.2, 0.222], [0.36, 0.222], [0.53, 0.258], [0.64, 0.281], [0.72, 0.248], [0.775, 0.15], [0.83, 0.098]];
-    const DEPTH = 0.8;
+    const PROFILE = [[-0.2, 0.3], [0, 0.284], [0.2, 0.266], [0.36, 0.254], [0.53, 0.253], [0.64, 0.264], [0.72, 0.238], [0.775, 0.15], [0.83, 0.098]];
+    // 높이별 앞뒤 두께 비율: 허리는 넉넉하고 가슴은 납작하다.
+    const depth = (y) => (y < 0.6 ? lerp(0.86, 0.7, Math.min(1, Math.max(0, (y - 0.1) / 0.45))) : lerp(0.7, 0.8, Math.min(1, (y - 0.6) / 0.17)));
     const lerp = (a, b, t) => a + (b - a) * t;
     function radius(y) {
       for (let i = 1; i < PROFILE.length; i++) {
@@ -27,7 +28,7 @@
     }
     // 곡면 위의 한 점. phi 0이 가슴 앞, 양수가 입은 사람의 왼쪽
     const point = (phi, y, lift) => new THREE.Vector3(
-      Math.sin(phi) * (radius(y) + lift), y * body.torso, Math.cos(phi) * (radius(y) + lift) * DEPTH);
+      Math.sin(phi) * (radius(y) + lift), y * body.torso, Math.cos(phi) * (radius(y) + lift) * depth(y));
     // 곡면에 딱 붙는 천 조각. shape(u, v)가 [phi, y]를 돌려준다.
     function patch(shape, lift, nu, nv) {
       const position = [], uv = [], index = [];
@@ -137,10 +138,10 @@
 
     // ── 소매 ───────────────────────────────────────────────
     const END = -0.31;
-    const sleeve = lathe([[0.108, END], [0.13, END], [0.13, -0.2], [0.122, -0.06], [0.106, 0.03], [0.07, 0.08], [0, 0.098]]);
+    const sleeve = lathe([[0.09, END], [0.107, END], [0.106, -0.2], [0.106, -0.06], [0.098, 0.03], [0.066, 0.08], [0, 0.096]]);
     const band = polo
-      ? lathe([[0.112, END - 0.004], [0.1345, END - 0.004], [0.1345, END + 0.065], [0.128, END + 0.068]])
-      : lathe([[0.129, END + 0.05], [0.133, END + 0.052], [0.133, END + 0.062], [0.129, END + 0.064]]);
+      ? lathe([[0.092, END - 0.004], [0.1115, END - 0.004], [0.1115, END + 0.065], [0.105, END + 0.068]])
+      : lathe([[0.105, END + 0.05], [0.1105, END + 0.052], [0.1105, END + 0.062], [0.105, END + 0.064]]);
     for (const arm of body.arms) {
       add(sleeve, white, arm);
       add(band, trim, arm);

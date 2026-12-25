@@ -1,7 +1,7 @@
 // 3D 교실 배경. 같은 모양(책상, 의자 등)은 한꺼번에 그려서(InstancedMesh) 휴대폰에서도 가볍다.
 (function () {
   'use strict';
-  const HALF_X = 9.5, HALF_Z = 8.5, HEIGHT = 4.7;
+  const HALF_X = 9.5, HALF_Z = 10.5, HEIGHT = 4.7;
   const RING_RADIUS = 4.85, RING_DESKS = 22;
 
   window.buildClassroom = function (THREE, scene) {
@@ -74,7 +74,7 @@
     plane(M.wall, HALF_Z * 2, HEIGHT, -HALF_X, HEIGHT / 2, 0, 0, Math.PI / 2);
     plane(M.wall, HALF_Z * 2, HEIGHT, HALF_X, HEIGHT / 2, 0, 0, -Math.PI / 2);
     for (const x of [-6, -2, 2, 6]) {
-      for (const z of [-5.2, 0, 5.2]) box(M.lamp, x, HEIGHT - 0.05, z, 0.32, 0.08, 2.6);
+      for (const z of [-6.6, 0, 6.6]) box(M.lamp, x, HEIGHT - 0.05, z, 0.32, 0.08, 3);
     }
 
     // ── 책상과 의자 ────────────────────────────────────────
@@ -135,9 +135,9 @@
       if (n % 2) place(chairParts, base.clone().multiply(matrix(0, 0, 0.35, 1, 1, 1, 0, 0.12, 0)));
       else place(chairParts, base.clone().multiply(matrix(0.05, DESK_H + 0.68, -0.05, 1, 1, 1, Math.PI, 0.3, 0)));
     }
-    [-5.6, -4.2, -2.8, -1.4, 0, 1.4, 2.8].forEach((z, i) => stack(-8.6, z, Math.PI / 2, i));
-    [-5, -3.6, -2.2].forEach((x, i) => stack(x, -7.7, 0, i + 1));
-    [7, 8.4].forEach((x, i) => stack(x, -7.6, 0, i + 2));
+    [-7, -5.6, -4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2, 5.6].forEach((z, i) => stack(-8.6, z, Math.PI / 2, i));
+    // 사물함 옆에 남은 책상 하나
+    place(deskParts, matrix(8.55, 0, -HALF_Z + 0.75), BEIGE);
     [-5.4, -4, 3.4, 4.8].forEach((z, i) => stack(8.6, z, -Math.PI / 2, i + 1));
 
     // ── 뒷벽: 사물함. 게시판과 시계는 앞벽 칠판 옆과 위에 있다 ──────────────────────────
@@ -208,11 +208,11 @@
     scene.add(face);
 
     // 교탁은 칠판 앞에 둔다.
-    box(M.top, 2.9, 1.42, 7.35, 1.8, 0.07, 0.75, BEIGE);
-    box(M.frame, 2.9, 1.08, 7.08, 1.6, 0.6, 0.05);
-    for (const x of [2.15, 3.65]) for (const z of [7.1, 7.6]) box(M.metal, x, 0.7, z, 0.07, 1.4, 0.07);
+    box(M.top, 2.9, 1.42, HALF_Z - 1.15, 1.8, 0.07, 0.75, BEIGE);
+    box(M.frame, 2.9, 1.08, HALF_Z - 1.42, 1.6, 0.6, 0.05);
+    for (const x of [2.15, 3.65]) for (const z of [HALF_Z - 1.4, HALF_Z - 0.9]) box(M.metal, x, 0.7, z, 0.07, 1.4, 0.07);
 
-    // ── 사물함: 3칸 2줄짜리 세 개와, 책상 하나 폭의 2칸 2줄짜리 한 개. 하나는 오른쪽 위 문이 열려 있다 ──────
+    // ── 사물함: 뒷벽을 채우고 책상 하나 놓을 자리만 남긴다. 하나는 오른쪽 위 문이 열려 있다 ──────
     const maple = canvasTexture(256, 512, (c, w, h) => {
       c.fillStyle = '#e3c79c';
       c.fillRect(0, 0, w, h);
@@ -232,14 +232,14 @@
     M.steel = new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.35, metalness: 0.45 });
     M.recess = lambert(0x74787e);
     M.panel = lambert(0xffffff);
-    const numbers = new THREE.MeshLambertMaterial({ map: canvasTexture(768, 256, (c) => {
+    const numbers = new THREE.MeshLambertMaterial({ map: canvasTexture(768, 512, (c) => {
       c.fillStyle = '#eceef0';
-      c.fillRect(0, 0, 768, 256);
+      c.fillRect(0, 0, 768, 512);
       c.fillStyle = '#25272b';
       c.font = 'bold 46px sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      for (let n = 0; n < 24; n++) c.fillText(String(n + 1).padStart(2, '0'), (n % 6) * 128 + 64, Math.floor(n / 6) * 64 + 34);
+      for (let n = 0; n < 48; n++) c.fillText(String(n + 1).padStart(2, '0'), (n % 6) * 128 + 64, Math.floor(n / 6) * 64 + 34);
     }) });
     const ring = new THREE.TorusGeometry(0.082, 0.02, 8, 24), disc = new THREE.CircleGeometry(0.08, 24);
     const DOOR = [new THREE.Color(0xe8c8a0), new THREE.Color(0x9ccb57)];
@@ -272,7 +272,7 @@
         on(M.steel, BOX, hx, hy + 0.13, 0.025, 0.125, 0.09, 0.018);
         for (const s of [-1, 1]) on(M.steel, BOX, cellW / 2 - 0.005, s * cellH * 0.36, 0.022, 0.022, 0.13, 0.02);
         const n = first + i, plate = new THREE.PlaneGeometry(0.1, 0.06), uv = plate.attributes.uv;
-        for (let k = 0; k < 4; k++) uv.setXY(k, (n % 6 + uv.getX(k)) / 6, 1 - (Math.floor(n / 6) + 1 - uv.getY(k)) / 4);
+        for (let k = 0; k < 4; k++) uv.setXY(k, (n % 6 + uv.getX(k)) / 6, 1 - (Math.floor(n / 6) + 1 - uv.getY(k)) / 8);
         const label = new THREE.Mesh(plate, numbers);
         label.applyMatrix4(hinge.clone().multiply(matrix(hx - cellW / 2, hy + 0.13, 0.036)));
         scene.add(label);
@@ -281,13 +281,11 @@
       for (let i = 1; i < columns; i++) box(M.inside, cx - W / 2 + T / 2 + i * (cellW + T), H / 2, mid - 0.03, 0.03, H - 0.1, D - 0.08);
       box(M.inside, cx, KICK + T * 1.5 + cellH, mid - 0.03, W - T * 2, 0.03, D - 0.08);
     }
-    lockers(-0.46, 2, 0, -1);
-    lockers(1.2, 3, 4, -1);
-    lockers(3.2, 3, 10, 2);
-    lockers(5.2, 3, 16, -1);
+    lockers(-6.82, 2, 0, -1);
+    for (let i = 0; i < 7; i++) lockers(-5.16 + i * 1.98, 3, 4 + i * 6, i === 5 ? 2 : -1);
 
     // ── 앞문과 뒷문: 칠판을 바라볼 때 오른쪽 벽의 앞쪽이 앞문, 맨 뒤쪽이 뒷문 ─────────
-    for (const [side, z, name] of [[-1, 7.1, '앞문'], [-1, -7.4, '뒷문']]) {
+    for (const [side, z, name] of [[-1, HALF_Z - 1.4, '앞문'], [-1, -HALF_Z + 1.1, '뒷문']]) {
       const at = (material, off, y, dz, depth, h, w) => box(material, side * (HALF_X - off), y, z + dz, depth, h, w);
       at(M.wood, 0.04, 1.75, 0, 0.1, 3.5, 1.9);
       at(M.door, 0.1, 1.5, 0, 0.08, 3, 1.6);
@@ -311,9 +309,9 @@
 
     // ── 왼쪽 벽: 복도 쪽 나무 창문 ─────────────────────
     const left = -HALF_X;
-    box(M.wood, left + 0.04, 2.95, -0.7, 0.1, 2.5, 11.4);
-    for (let i = 0; i < 4; i++) {
-      const z = -4.9 + i * 2.8;
+    box(M.wood, left + 0.04, 2.95, -0.15, 0.1, 2.5, 14);
+    for (let i = 0; i < 5; i++) {
+      const z = -5.75 + i * 2.8;
       for (const [y, h] of [[2.45, 1.2], [3.62, 0.82]]) {
         box(M.corridor, left + 0.08, y, z, 0.06, h, 2.5);
         box(M.sky, left + 0.1, y + h * 0.14, z - 0.45 + (i % 2) * 0.7, 0.05, h * 0.42, 0.95);
@@ -326,7 +324,7 @@
     const cage = new THREE.TorusGeometry(1, 0.022, 6, 40).rotateX(Math.PI / 2);
     const rod = new THREE.CylinderGeometry(0.035, 0.035, 1, 12), motor = new THREE.CylinderGeometry(0.13, 0.16, 0.2, 20);
     for (const x of [-4, 4]) {
-      for (const z of [-2.7, 2.7]) {
+      for (const z of [-3.6, 3.6]) {
         const y = HEIGHT - 0.55;
         put(rod, M.fan, matrix(x, HEIGHT - 0.25, z, 1, 0.5, 1));
         put(rod, M.fan, matrix(x, HEIGHT - 0.03, z, 4, 0.06, 4));
@@ -348,10 +346,10 @@
 
     // ── 오른쪽 벽: 바깥 창문 ─────────────────────────────────
     const right = HALF_X;
-    box(M.frame, right - 0.04, 2.75, 0, 0.1, 2.5, 12.6);
-    for (let i = 0; i < 5; i++) {
-      box(M.sky, right - 0.09, 2.75, -5 + i * 2.5, 0.06, 2.3, 2.25);
-      box(M.frame, right - 0.13, 2.75, -5 + i * 2.5, 0.05, 2.3, 0.06);
+    box(M.frame, right - 0.04, 2.75, 0, 0.1, 2.5, 17.6);
+    for (let i = 0; i < 7; i++) {
+      box(M.sky, right - 0.09, 2.75, -7.5 + i * 2.5, 0.06, 2.3, 2.25);
+      box(M.frame, right - 0.13, 2.75, -7.5 + i * 2.5, 0.05, 2.3, 0.06);
     }
 
     // ── 앞벽: 칠판 ─────────────────────────────────────────

@@ -234,7 +234,7 @@
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const wanted = Math.max(6.2, 3.2 / (halfHeight * camera.aspect) + 0.6);
     // 카메라가 칠판 벽을 뚫고 나가지 않게 하고, 모자란 만큼은 더 넓게 본다.
-    const distance = camera.userData.distance = Math.min(7.4, wanted);
+    const distance = camera.userData.distance = Math.min(9, wanted);
     if (!homeOpen && wanted > distance) {
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(3.2 / ((distance - 0.6) * camera.aspect)));
     }
@@ -538,6 +538,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '교실을 앞뒤로 늘리고 뒷벽을 사물함 46칸으로 채웠어요.',
       '뒷문을 복도 쪽 맨 뒤로 옮기고, 사물함을 늘리고, 천장에 선풍기 4개를 달았어요.',
       '교실에 사물함, 앞문, 뒷문이 생기고 칠판 쪽 배치가 바뀌었어요.',
       '저사양 그래픽을 켜면 발밑의 빛과 선풍기가 멈춰요.',

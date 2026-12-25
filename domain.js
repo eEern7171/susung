@@ -27,11 +27,13 @@ function buildDomain(THREE, scene) {
 
   function build() {
     sky = new THREE.MeshBasicMaterial({ map: paintSky(), side: THREE.BackSide, depthWrite: false });
-    // 처음에는 회색이다가 blue가 1이 되면 원래의 파란색이 된다.
+    // 처음에는 옅은 회청색이다가 blue가 1이 되면 짙은 파란색이 된다. 흰 얼룩은 하얗게 남긴다.
     sky.onBeforeCompile = (shader) => {
       shader.uniforms.blue = tint;
       shader.fragmentShader = 'uniform float blue;\n' + shader.fragmentShader.replace('#include <map_fragment>',
-        '#include <map_fragment>\ndiffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .5, .2))), diffuseColor.rgb, blue);');
+        '#include <map_fragment>\nfloat light = dot(diffuseColor.rgb, vec3(.3, .5, .2));'
+        + 'vec3 deep = diffuseColor.rgb * vec3(.55, 1.45, 2.3) + vec3(0., .008, .035);'
+        + 'diffuseColor.rgb = mix(mix(vec3(light) * vec3(.8, 1., 1.25), deep, blue), diffuseColor.rgb, smoothstep(.3, .6, light));');
     };
     root.add(new THREE.Mesh(new THREE.SphereGeometry(45, 48, 32), sky));
 
@@ -104,19 +106,19 @@ function buildDomain(THREE, scene) {
     root.add(hole);
   }
 
-  // ── 펼치는 연출: 흰 얼룩이 교실을 덮고, 걷히면서 별이 뜬 우주가 나온다 ──────
+  // ── 펼치는 연출: 흰 얼룩이 교실을 하얗게 덮는다 ──────
   // 교실보다 나중에, 캐릭터보다 먼저 그려서 캐릭터는 가려지지 않는다.
   const intro = new THREE.Group();
   intro.renderOrder = 1;
   intro.visible = false;
   scene.add(intro);
   const uniforms = {
-    cover: { value: 0 }, open: { value: 0 }, glow: { value: 0 }, center: { value: new THREE.Vector3(0, 0, -1) },
+    cover: { value: 0 }, center: { value: new THREE.Vector3(0, 0, -1) },
   };
   const NOISE = `
     varying vec3 p;
     uniform vec3 center;
-    uniform float cover, open, glow;
+    uniform float cover;
     float hash(vec3 q) { q = fract(q * .3183099 + .1); q *= 17.; return fract(q.x * q.y * q.z * (q.x + q.y + q.z)); }
     float noise(vec3 q) {
       vec3 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f);
@@ -124,37 +126,21 @@ function buildDomain(THREE, scene) {
         mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
     }
     float fbm(vec3 q) { return noise(q) * .53 + noise(q * 2.1 + 5.) * .27 + noise(q * 4.3 + 9.) * .13 + noise(q * 9.) * .07; }`;
-  const shell = (order, blending, body) => {
-    const material = new THREE.ShaderMaterial(Object.assign({
-      uniforms, side: THREE.BackSide, depthTest: false, depthWrite: false,
-      vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-      fragmentShader: `${NOISE}
-        void main() { vec3 d = normalize(p); float far = acos(clamp(dot(d, center), -1., 1.)); ${body} }`,
-    }, blending));
-    const m = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 20), material);
-    m.renderOrder = order;
-    m.frustumCulled = false;
-    intro.add(m);
-    return m;
-  };
-  const warp = shell(0, {}, `
-    float n = fbm(d * 2.4 + 4.), m = fbm(d * 5. + 17.);
-    vec3 c = mix(vec3(.075, .035, .12), vec3(.004, .002, .03), glow);
-    c += smoothstep(.22, .55, n) * mix(vec3(.34, .08, .55), vec3(.05, .13, .95), smoothstep(.25, .45, m)) * (.55 + glow * .8);
-    vec3 cell = floor(d * 95.);
-    float star = hash(cell + 3.);
-    c += step(.988, star) * smoothstep(.55, .1, length(fract(d * 95.) - .5)) * vec3(.75, .8, 1.);
-    gl_FragColor = vec4(c, 1.);`);
-  const veil = shell(1, {
+  const veil = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 20), new THREE.ShaderMaterial({
+    uniforms, side: THREE.BackSide, depthTest: false, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-  }, `
-    float n = (fbm(d * 4.2 + 2.) - .5) * 1.1;
-    // 캐릭터 뒤 먼 곳부터 덮고, 바닥은 먼 쪽에서 발밑으로 다가온다.
-    float when = d.y > -.12 ? .1 + far * .14 : .5 + .42 * pow(min(1., -d.y), .6);
-    float white = smoothstep(0., .07, cover * 1.45 - when - n * .42 - .06);
-    float hole = smoothstep(0., .07, open * 1.35 - far * .3 - .28 - n * .75);
-    gl_FragColor = vec4(1., 1., 1., white * (1. - hole));`);
-
+    vertexShader: 'varying vec3 p; void main() { p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `${NOISE}
+      void main() {
+        vec3 d = normalize(p);
+        float far = acos(clamp(dot(d, center), -1., 1.)), n = (fbm(d * 4.2 + 2.) - .5) * 1.1;
+        // 캐릭터 뒤 먼 곳부터 덮고, 바닥은 먼 쪽에서 발밑으로 다가온다.
+        float when = d.y > -.12 ? .1 + far * .14 : .5 + .42 * pow(min(1., -d.y), .6);
+        gl_FragColor = vec4(1., 1., 1., smoothstep(0., .07, cover * 1.45 - when - n * .42 - .06));
+      }`,
+  }));
+  veil.frustumCulled = false;
+  intro.add(veil);
 
   const forward = new THREE.Vector3();
   return {
@@ -165,17 +151,14 @@ function buildDomain(THREE, scene) {
       return true;
     },
     // 연출의 한 순간을 그린다. head는 얼룩이 퍼지기 시작하는 곳.
-    showIntro({ cover, open, tunnel, glow }, camera, head) {
+    showIntro(cover, camera, head) {
       intro.visible = cover > 0;
-      warp.visible = tunnel;
       intro.position.copy(camera.position);
       uniforms.center.value.copy(head).sub(camera.position).normalize();
       uniforms.cover.value = cover;
-      uniforms.open.value = open;
-      uniforms.glow.value = glow;
     },
     hideIntro() { intro.visible = false; },
-    // 블랙홀이 나타나는 순간. 고리가 조여들고, 회색이던 구름이 천천히 파래진다.
+    // 블랙홀이 나타나는 순간. 고리가 조여들고, 옅던 구름이 곧 파래진다.
     arrive(time) { arrived = time; },
     show(on) {
       if (on && !hole) build();
@@ -190,7 +173,7 @@ function buildDomain(THREE, scene) {
       hole.quaternion.copy(camera.quaternion);
       const age = time - arrived, ease = (ms) => 1 - Math.pow(1 - Math.min(1, Math.max(0, age / ms)), 3);
       const shut = ease(0.55), thick = Math.min(1, Math.max(0, (age - 0.15) / 0.3));
-      tint.value = Math.min(1, Math.max(0, age / 4));
+      tint.value = Math.min(1, Math.max(0, age / 1.2));
       hole.scale.setScalar(24 * (1.55 - 0.55 * shut) + Math.sin(time * 1.6) * 0.3);
       halo.material.opacity = thick;
       thin.material.opacity = 1 - thick;

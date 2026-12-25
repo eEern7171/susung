@@ -539,8 +539,8 @@
   }
 
   // ── 영역 전개 ──────────────────────────────────────────
-  // 배너 → 흰 얼룩이 교실을 덮음 → 별이 뜬 우주 → 번쩍 → 고리가 조여들며 블랙홀 등장
-  const CINE = { coverFrom: 1.25, coverTo: 2.65, openTo: 3.25, flash: 4.78, arrive: 5.38, end: 6.1 };
+  // 배너 → 흰 얼룩이 교실을 덮음 → 번쩍 → 고리가 조여들며 블랙홀 등장
+  const CINE = { coverFrom: 1.25, coverTo: 2.5, flash: 2.5, arrive: 2.95, end: 3.7 };
   const film = $('cutinFilm'), fx = $('domainFx');
   const loadFilm = () => { if (film.preload !== 'auto') { film.preload = 'auto'; film.load(); } };
   film.onplaying = () => { film.style.opacity = 1; };
@@ -593,15 +593,8 @@
     const rise = reducedMotion ? 0.4 : 0.07;
     $('whiteOut').style.opacity = t < CINE.arrive ? clamp01((t - CINE.flash) / rise) : 1 - clamp01((t - CINE.arrive) / 0.16);
     if (t < CINE.flash + rise) {
-      const tunnel = t >= CINE.coverTo;
-      room.visible = !tunnel;
       showCineCamera();
-      domain.showIntro({
-        cover: clamp01((t - CINE.coverFrom) / (CINE.coverTo - CINE.coverFrom)),
-        open: Math.max(0, (t - CINE.coverTo) / (CINE.openTo - CINE.coverTo)),
-        glow: clamp01((t - 3.3) / 1.2),
-        tunnel,
-      }, camera, head);
+      domain.showIntro(clamp01((t - CINE.coverFrom) / (CINE.coverTo - CINE.coverFrom)), camera, head);
     } else if (!cine.arrived) {
       domain.hideIntro();
       showDomain(true);
@@ -848,7 +841,7 @@
     log: ['업데이트 로그', [
       '새 버전이 나오면 홈 화면에서 10초 안에 저절로 바뀌어요.',
       '게임에 들어올 때 비밀번호를 입력해요. 한 번 맞히면 그 기기에서는 다시 묻지 않아요.',
-      '영역 전개를 쓰면 교실이 하얗게 덮이고 우주를 지나 블랙홀이 나타나요.',
+      '영역 전개를 쓰면 교실이 하얗게 덮이고 바로 푸른 영역이 펼쳐져요.',
       '양형우에게 새 능력 영역 전개가 생겼어요. 쓰면 배경이 우주로 바뀌어요.',
       'PLAY를 누르면 카드가 차례대로 빠르게 나와요.',
       '홍염의 이름이 양형우로 바뀌었어요.',

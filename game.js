@@ -19,16 +19,18 @@
   // ── 무대 ───────────────────────────────────────────────
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x252b40);
-  scene.fog = new THREE.Fog(0x252b40, 14, 32);
+  scene.background = new THREE.Color(0xcfc6da);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
   renderer.shadowMap.enabled = true;
-  let homeOpen = true, lowMode = false;
+  let homeOpen = true, homeSince = performance.now(), lowMode = false;
 
-  scene.add(new THREE.HemisphereLight(0xdde6ff, 0x4a4358, 2));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.5);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b0a8, 2));
+  const sun = new THREE.DirectionalLight(0xfff6e8, 1.8);
   sun.position.set(0.5, 7, 8);
   sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, far: 25 });
+  sun.shadow.normalBias = 0.03;
   scene.add(sun);
 
   const mesh = (geometry, material, parent, x = 0, y = 0, z = 0) => {
@@ -37,18 +39,7 @@
     parent.add(m);
     return m;
   };
-  const ground = mesh(new THREE.CircleGeometry(40, 48), new THREE.MeshStandardMaterial({ color: 0x353c55 }), scene, 0, -0.3, 0);
-  ground.rotation.x = -Math.PI / 2;
-  const arena = mesh(new THREE.CylinderGeometry(4.6, 4.9, 0.3, 48), new THREE.MeshStandardMaterial({ color: 0x737c9c }), scene, 0, -0.15, 0);
-  arena.receiveShadow = true;
-  const ring = mesh(new THREE.TorusGeometry(4.3, 0.035, 8, 80), new THREE.MeshBasicMaterial({ color: 0xe5e9ff }), scene, 0, 0.01, 0);
-  ring.rotation.x = Math.PI / 2;
-  for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2 + 0.2;
-    const height = 1.5 + (i % 4) * 0.9;
-    mesh(new THREE.BoxGeometry(0.9, height, 0.9), new THREE.MeshStandardMaterial({ color: 0x434b69 }),
-      scene, Math.cos(angle) * 11, height / 2 - 0.3, Math.sin(angle) * 11);
-  }
+  const classroom = buildClassroom(THREE, scene);
 
   // ── 졸라맨: 관절마다 그룹을 두고 회전시킨다 ────────────────
   // turn은 몸을 카메라 쪽으로 살짝 트는 각도다. 공격할 때는 0이라 상대를 똑바로 본다.
@@ -165,7 +156,7 @@
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
     const aura = new THREE.Points(geometry, new THREE.PointsMaterial({
-      color, size: 0.09, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false,
+      color, size: 0.09, transparent: true, opacity: 0.85, depthWrite: false,
     }));
     aura.frustumCulled = false;
     root.add(aura);
@@ -227,6 +218,7 @@
     renderer.setPixelRatio(lowMode ? Math.min(devicePixelRatio, 0.75) : Math.min(devicePixelRatio, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    camera.fov = homeOpen ? 48 : 40;
     // 좁은 화면에서도 두 캐릭터가 모두 보이도록 거리를 맞춘다.
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     camera.userData.distance = Math.max(6.2, 3.2 / (halfHeight * camera.aspect) + 0.6);
@@ -242,14 +234,21 @@
       t.step(raw * raw * (3 - 2 * raw));
       if (raw === 1) { tweens.delete(t); t.resolve(); }
     }
-    if (homeOpen) return; // 홈 화면에 가려져 있을 때는 그리지 않는다.
     men.forEach((m) => m.update(now / 1000));
+    classroom.update(now / 1000);
     const d = camera.userData.distance || 8;
     shake *= 0.88;
     const jitter = () => (reducedMotion ? 0 : (Math.random() - 0.5) * shake);
     const sway = reducedMotion ? 0 : Math.sin(now / 5000) * 0.35;
+    if (homeOpen) {
+      // 홈 화면: 교실 가운데의 두 캐릭터 둘레를 천천히 돈다.
+      const angle = reducedMotion ? 0.3 : (now - homeSince) / 7000 - 0.3;
+      camera.position.set(Math.sin(angle) * 7, 2.6, Math.cos(angle) * 7);
+      camera.lookAt(0, 1.55, 0);
+    } else {
     camera.position.set(sway + jitter(), 1.3 + d * 0.2 + jitter(), d);
     camera.lookAt(0, 1.3, 0);
+    }
     renderer.render(scene, camera);
   });
 
@@ -259,7 +258,7 @@
     object.material.dispose();
   }
   const effect = (geometry, color, opacity = 0.85) => mesh(geometry, new THREE.MeshBasicMaterial({
-    color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide,
   }), scene);
 
   async function burst(x, color, size) {
@@ -474,6 +473,10 @@
   // ── 홈 화면 ────────────────────────────────────────────
   function openHome(notice = '') {
     homeOpen = true;
+    homeSince = performance.now();
+    document.body.classList.add('at-home');
+    men.forEach((m) => m.reset());
+    resize();
     $('home').hidden = false;
     $('stage').inert = $('panel').inert = true;
     $('homeNotice').textContent = notice;
@@ -482,6 +485,8 @@
   }
   function closeHome() {
     homeOpen = false;
+    document.body.classList.remove('at-home');
+    resize();
     $('home').hidden = true;
     $('sheet').hidden = true;
     $('stage').inert = $('panel').inert = false;
@@ -495,7 +500,7 @@
     ]);
   }
 
-  // 켜면 해상도를 낮추고 그림자와 눈을 끈다. 선택은 이 기기에 저장된다.
+  // 켜면 해상도를 낮추고 그림자를 끈다. 선택은 이 기기에 저장된다.
   function setLowMode(on) {
     lowMode = on;
     sun.castShadow = !on;
@@ -515,6 +520,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '전투 배경을 3D 교실로 바꾸고, 홈 화면에서도 교실과 캐릭터가 보여요.',
       '방을 만들고 방 번호 4자리로 들어올 수 있어요.',
       '게임 이름을 수성대전으로 정하고 홈 화면을 만들었어요.',
       '한 턴에 한 명씩 번갈아 행동하도록 바꿨어요.',
@@ -557,14 +563,6 @@
       const fighting = state && state.winner === null;
       if (!fighting || confirm('대전을 그만두고 홈으로 갈까요?')) goHome();
     };
-    for (let i = 0; i < 26; i++) {
-      const flake = make('i');
-      flake.style.left = Math.random() * 110 + '%';
-      flake.style.animationDuration = 9 + Math.random() * 12 + 's';
-      flake.style.animationDelay = -Math.random() * 20 + 's';
-      flake.style.scale = 0.5 + Math.random();
-      $('snow').append(flake);
-    }
     let saved = null;
     try { saved = localStorage.getItem('lowMode'); } catch { /* 저장이 막힌 브라우저 */ }
     if (saved === '1') setLowMode(true);

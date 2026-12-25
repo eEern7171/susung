@@ -3,21 +3,18 @@ body { position: relative; }
 [hidden] { display: none !important; }
 #home {
   position: absolute; inset: 0; z-index: 10; overflow: hidden; container-type: size;
-  background: #1b0b19; color: #e4e6f5; user-select: none;
+  color: #e4e6f5; user-select: none;
 }
 #home button { min-height: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer; }
 #home button:disabled { opacity: .45; cursor: not-allowed; }
 #home button:focus-visible, #home input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-.fog-edge { position: absolute; inset: 0; background: #0b050b; clip-path: polygon(0 0, 53% 0, 100% 30%, 100% 100%, 65% 100%, 0 51%); }
-.fog { position: absolute; inset: 0; clip-path: polygon(0 0, 45% 0, 100% 38%, 100% 100%, 73% 100%, 0 45%); }
-.fog svg { width: 100%; height: 100%; display: block; will-change: transform; }
-.fog::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0d0f1a00 8%, #0d0f1a99 21%, #0d0f1a00 36%); }
-.snow i {
-  position: absolute; top: -3%; width: 1.4cqh; height: 1.4cqh; border-radius: 50%;
-  background: radial-gradient(#f4f7ff 30%, #f4f7ff00 70%); opacity: .8; will-change: transform; animation: fall linear infinite;
-}
-@keyframes fall { to { transform: translate(-9cqw, 108cqh); } }
+/* 홈에서는 3D 화면이 전체를 채우고, 두 모서리를 어둡게 덮는다. */
+.at-home #stage { position: absolute; inset: 0; }
+.at-home #panel, .at-home #hud, .at-home #popups { visibility: hidden; }
+.corner { position: absolute; inset: 0; background: #1b0b19; clip-path: polygon(53% 0, 100% 0, 100% 30%, 53% 0, 0 51%, 65% 100%, 0 100%, 0 51%, 53% 0); }
+.corner.edge { background: #0b050b; clip-path: polygon(45% 0, 100% 0, 100% 38%, 45% 0, 0 45%, 73% 100%, 0 100%, 0 45%, 45% 0); }
+.shade { position: absolute; inset: 0; background: linear-gradient(#120a1acc, #120a1a66 34%, #120a1a00 55%); }
 
 .logo {
   position: absolute; left: 50%; top: 5cqh; transform: translateX(-50%); margin: 0;
@@ -83,8 +80,6 @@ body { position: relative; }
 #center { display: grid; justify-items: center; align-content: start; gap: 4px; }
 #goHome { min-height: 0; padding: 5px 14px; font-size: 13px; pointer-events: auto; }
 
-body.low .snow { display: none; }
-@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
 
 /* 방을 만들고 기다리는 동안 보이는 방 번호 */
 #room {

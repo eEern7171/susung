@@ -16,43 +16,11 @@
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
 </script>
 </head>
-<body>
+<body class="at-home">
 <div id="home">
-  <div class="fog-edge"></div>
-  <div class="fog">
-    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#8d97b8"/><stop offset=".45" stop-color="#cdd8f6"/><stop offset="1" stop-color="#8e98b6"/>
-        </linearGradient>
-        <radialGradient id="moon"><stop offset="0" stop-color="#eef3ff"/><stop offset="1" stop-color="#dfe8ff" stop-opacity="0"/></radialGradient>
-        <filter id="far" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7"/></filter>
-        <filter id="near" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.5"/></filter>
-      </defs>
-      <rect width="1600" height="900" fill="url(#sky)"/>
-      <circle cx="800" cy="430" r="430" fill="url(#moon)"/>
-      <!-- 먼 산과 성루 -->
-      <g fill="#a3aecb" filter="url(#far)">
-        <path d="M0 560 L190 400 L340 510 L520 380 L700 540 L980 420 L1200 520 L1400 360 L1600 480 V900 H0Z"/>
-        <path d="M1130 470 q90 -14 120 -70 h130 q30 56 120 70 l-40 16 v70 h-290 v-70Z"/>
-        <path d="M1070 610 q110 -16 140 -80 h210 q30 64 140 80 l-50 18 v160 h-390 v-160Z"/>
-      </g>
-      <!-- 가까운 성벽 -->
-      <g fill="#7d88a8" filter="url(#near)" transform="translate(-40 0) scale(1.1 1)">
-        <path d="M0 700 h60 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h50 v34 h50 v-34 h40 V900 H0Z"/>
-      </g>
-      <!-- 성벽 위에서 마주 선 두 사람 -->
-      <g transform="translate(145 125) scale(.82)" stroke="#3b4260" fill="none" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
-        <g id="fighter">
-          <circle cx="650" cy="462" r="35" fill="#3b4260" stroke="none"/>
-          <path d="M650 500 L646 572" stroke-width="28"/>
-          <path d="M638 516 L612 556 L632 592 M662 516 L700 542 L738 528 M640 580 L608 634 L596 694 M654 580 L690 630 L694 694"/>
-        </g>
-        <use href="#fighter" transform="translate(1610 0) scale(-1 1)"/>
-      </g>
-    </svg>
-    <div class="snow" id="snow"></div>
-  </div>
+  <div class="shade"></div>
+  <div class="corner edge"></div>
+  <div class="corner"></div>
 
   <h1 class="logo"><span class="logo-name">수성대전</span><span class="logo-sub">한 턴씩, 끝까지</span></h1>
 
@@ -99,6 +67,7 @@
 </footer>
 <script src="rules.js"></script>
 <script src="online.js"></script>
+<script src="classroom.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

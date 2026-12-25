@@ -13,8 +13,8 @@ body {
   display: grid; grid-template-columns: minmax(0, 340px) auto minmax(0, 340px);
   justify-content: space-between; gap: 8px; pointer-events: none;
 }
-.status { background: #14161fd9; border-radius: 8px; padding: 8px 10px; border-top: 3px solid var(--color); }
-.status { opacity: .75; transition: opacity .2s; }
+.status { background: #14161f; border-radius: 8px; padding: 8px 10px; border-top: 3px solid var(--color); }
+.status { opacity: .88; transition: opacity .2s; }
 .status.active { opacity: 1; outline: 2px solid var(--color); }
 .status .row { display: flex; justify-content: space-between; gap: 6px; font-size: 14px; font-weight: 700; }
 .status .burn { color: #ffb08f; font-size: 12px; }
@@ -25,7 +25,8 @@ body {
 .pips i { height: 6px; border-radius: 2px; background: #3a3d4b; }
 .pips i.on { background: var(--color); }
 .caption { margin-top: 4px; font-size: 12px; color: #c3c6d4; }
-#turn { font-size: 14px; font-weight: 700; padding-top: 6px; white-space: nowrap; }
+#turn { font-size: 14px; font-weight: 700; padding: 3px 12px; border-radius: 8px; background: #14161f; white-space: nowrap; }
+#turn:empty { display: none; }
 
 .popup {
   position: absolute; transform: translate(-50%, -50%); font-size: 28px; font-weight: 900;

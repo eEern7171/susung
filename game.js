@@ -60,6 +60,7 @@
     parent.add(m);
     return m;
   };
+  const FRONT = 10; // 이펙트의 그리는 순서. 영역 전개의 블랙홀(1~5)보다 나중에 그려서 가려지지 않게 한다
   // 교실은 한 묶음으로 모아서, 영역 전개 때 통째로 숨길 수 있게 한다.
   const outside = new Set(scene.children);
   const classroom = buildClassroom(THREE, scene, Reflector);
@@ -79,8 +80,6 @@
     idle: { turn: 0.55, spine: 0.06, armL: -0.45, foreL: -0.75, armR: 0.15, foreR: -0.75, legL: -0.5, shinL: 0.55, legR: 0.35, shinR: 0.2 },
     windup: { turn: 0.3, spine: -0.1, armL: -1.2, foreL: -0.8, armR: 0.8, foreR: -1.9, legL: -0.5, shinL: 0.6, legR: 0.5, shinR: 0.4 },
     punch: { turn: 0, spine: 0.35, armL: 0.5, foreL: -1.5, armR: -1.8, foreR: 0, legL: -0.8, shinL: 0.7, legR: 0.7, shinR: 0.1 },
-    // 포식: 상체를 굽히고 머리를 상대에게 들이민다.
-    devour: { turn: 0, spine: 0.72, armL: 0.55, foreL: -0.7, armR: 0.75, foreR: -0.7, legL: -0.75, shinL: 0.75, legR: 0.6, shinR: 0.15, head: -0.45 },
     cast: { turn: 0, spine: 0.2, armL: -1.7, foreL: 0, armR: -1.7, foreR: 0, legL: -0.5, shinL: 0.5, legR: 0.5, shinR: 0.1 },
     raise: { turn: 0.4, spine: -0.15, armL: -2.9, foreL: -0.2, armR: -2.9, foreR: -0.2, legL: -0.2, shinL: 0.2, legR: 0.2, shinR: 0.2 },
     hit: { turn: 0.2, spine: -0.5, armL: -0.9, foreL: -0.3, armR: -1.1, foreR: -0.3, legL: -0.6, shinL: 0.3, legR: 0.1, shinR: 0.5 },
@@ -102,6 +101,12 @@
     straight: { ...GUARD, spine: 0.28, twist: 0.75, armR: -2.3, foreR: -0.02, armRz: 0, armL: -0.7, foreL: -2.1, legL: -0.9, shinL: 0.8, legR: 0.85, shinR: 0.08, head: -0.12 },
     straightEnd: { ...GUARD, spine: 0.33, twist: 0.88, armR: -2.22, foreR: -0.02, armRz: 0, armL: -0.7, foreL: -2.1, legL: -0.9, shinL: 0.8, legR: 0.92, shinR: 0.05, head: -0.12 },
     back: { turn: 0.3, spine: 0.1, armL: -0.75, foreL: -1.3, armR: -0.35, foreR: -1.4, legL: -0.15, shinL: 0.6, legR: 0.05, shinR: 0.55, twist: -0.05, hop: 0.05 },
+    // 포식: 몸을 낮춰 웅크렸다가 → 상체째 덮쳐서 물고 → 고개를 채며 뜯어낸다.
+    crouch: { turn: 0.12, spine: -0.12, armL: -1.35, foreL: -1.15, armR: -1.1, foreR: -1.35, armLz: 0.55, armRz: 0.55, legL: -0.85, shinL: 1.15, legR: 0.35, shinR: 0.95, head: -0.22, twist: -0.18 },
+    pounce: { turn: 0, spine: 0.7, armL: 0.2, foreL: -0.75, armR: 0.4, foreR: -0.75, armLz: 0.42, armRz: 0.42, legL: -0.85, shinL: 0.8, legR: 0.8, shinR: 0.1, head: -0.42, twist: 0.05 },
+    pounceEnd: { turn: 0, spine: 0.8, armL: 0.7, foreL: -0.6, armR: 0.85, foreR: -0.6, armLz: 0.36, armRz: 0.36, legL: -0.92, shinL: 0.9, legR: 0.85, shinR: 0.08, head: -0.36, twist: 0.14 },
+    tear: { turn: 0.05, spine: 0.3, armL: 0.25, foreL: -1.0, armR: 0.3, foreR: -1.1, armLz: 0.34, armRz: 0.34, legL: -0.68, shinL: 0.85, legR: 0.6, shinR: 0.35, head: -0.3, twist: -0.24 },
+    hurtBody: { turn: 0.12, spine: -0.3, armL: -1.0, foreL: -0.45, armR: -1.1, foreR: -0.45, armLz: 0.34, armRz: 0.34, legL: -0.6, shinL: 0.4, legR: 0.25, shinR: 0.5, head: 0.12, twist: 0.12 },
     hurtHead: { turn: 0.1, spine: -0.24, twist: -0.3, armL: -0.7, foreL: -0.9, armR: -0.5, foreR: -0.9, legL: -0.5, shinL: 0.4, legR: 0.3, shinR: 0.4, head: -0.3 },
   });
   // 따로 적지 않은 자세의 값: 팔을 옆으로 벌린 정도, 고개, 오른발 끝을 세운 정도, 허리를 돌린 정도, 뛴 높이
@@ -217,6 +222,7 @@
     const mark = mesh(new THREE.RingGeometry(0.62, 0.7, 48),
       new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }), scene, homeX, 0.015, 0);
     mark.rotation.x = -Math.PI / 2;
+    mark.renderOrder = FRONT;
 
     const man = { root, hips, isDummy: false, joints, mark, homeX, facing, color, breathing: true, turn: 0, resets: 0 };
     const now = {}; // 지금 자세의 값
@@ -268,8 +274,9 @@
 
   // ── 애니메이션 도구 ─────────────────────────────────────
   const tweens = new Set();
-  function tween(ms, step) {
-    return new Promise((resolve) => tweens.add({ start: gameNow(), ms, step, resolve }));
+  // even: 처음과 끝을 느리게 하지 않고 고르게 흐른다
+  function tween(ms, step, even = false) {
+    return new Promise((resolve) => tweens.add({ start: gameNow(), ms, step, resolve, even }));
   }
   const wait = (ms) => tween(ms, () => {});
 
@@ -322,10 +329,32 @@
       if (!landed && t >= hit) { landed = true; onHit(); }
     });
   }
-  // 얼굴을 맞고 밀려났다가 돌아온다. 쓰러질 때는 맞은 자세로 남는다.
-  function reel(foe, away, alive) {
+  // 양형우의 포식. 달려들고, 이빨이 벌어졌다 닫히고, 물러나는 것이 한 흐름이다.
+  function lunge(me, foe, onHit) {
+    const at = (d) => foe.homeX - me.facing * d, hit = 620, end = 1450;
+    const move = flow(me, [[0, 'idle', me.homeX], [190, 'stride', at(3)], [400, 'crouch', at(2)], [hit, 'pounce', at(1.2)],
+      [710, 'pounceEnd', at(1.1)], [900, 'tear', at(1.24)], [1190, 'back', at(2.9)], [end, 'idle', me.homeX]]);
+    // 이빨: [시각, 벌린 정도, 진하기, 크기]
+    const mouth = [[330, 0.55, 0, 0.72], [470, 1, 1, 0.97], [560, 1.1, 1, 1.03], [hit + 5, 0, 1, 1], [660, 0.07, 1, 1.02], [720, 0, 1, 1], [900, 0, 1, 1], [1130, 0, 0, 1.07]];
+    const jaw = [1, 2, 3].map((i) => curve(mouth.map((m) => m[0]), mouth.map((m) => m[i])));
+    const slack = 90, span = 220; // 무는 순간 잠깐 느려졌다가 풀린다
+    const { resets } = me;
+    let landed = false;
+    teeth.keepClear(men.indexOf(me) + 1);
+    return tween(end + slack, (u) => {
+      const w = u * (end + slack), s = Math.max(0, Math.min(1, (w - hit) / span));
+      const t = w - slack * s * s * (3 - 2 * s);
+      move(t);
+      teeth.root.visible = t > mouth[0][0] && t < mouth.at(-1)[0] && me.resets === resets;
+      teeth.root.position.set(foe.isDummy ? foe.homeX : foe.root.position.x, 1.6, 0); // 밀려나는 상대를 따라간다
+      if (teeth.root.visible) teeth.set(...jaw.map((value) => value(t)));
+      if (!landed && t >= hit) { landed = true; onHit(); }
+    }, true);
+  }
+  // 맞고 밀려났다가 돌아온다. 쓰러질 때는 맞은 자세로 남는다.
+  function reel(foe, away, alive, hurt) {
     const at = (d) => foe.homeX + away * d, end = 800;
-    const move = flow(foe, [[0, 'idle', at(0)], [85, 'hurtHead', at(0.22)], [260, 'hurtHead', at(0.45)], [430, 'hurtHead', at(0.47)], [end, alive ? 'idle' : 'hurtHead', at(0)]]);
+    const move = flow(foe, [[0, 'idle', at(0)], [85, hurt, at(0.22)], [260, hurt, at(0.45)], [430, hurt, at(0.47)], [end, alive ? 'idle' : hurt, at(0)]]);
     return tween(end, (u) => move(u * end));
   }
 
@@ -514,7 +543,7 @@
 
     for (const t of [...tweens]) {
       const raw = Math.min(1, Math.max(0, (now - t.start) / t.ms));
-      t.step(raw * raw * (3 - 2 * raw));
+      t.step(t.even ? raw : raw * raw * (3 - 2 * raw));
       if (raw === 1) { tweens.delete(t); t.resolve(); }
     }
     men.forEach((m, i) => {
@@ -560,9 +589,11 @@
     object.geometry.dispose();
     object.material.dispose();
   }
-  const effect = (geometry, color, opacity = 0.85) => mesh(geometry, new THREE.MeshBasicMaterial({
-    color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide,
-  }), scene);
+  function effect(geometry, color, opacity = 0.85) {
+    const object = mesh(geometry, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }), scene);
+    object.renderOrder = FRONT;
+    return object;
+  }
 
   async function burst(x, color, size) {
     const ball = effect(new THREE.SphereGeometry(1, 24, 16), color);
@@ -625,16 +656,6 @@
   }
 
   const teeth = buildTeeth(THREE, scene, camera);
-  // 벌린 입이 상대를 감싸며 나타났다가 콱 닫힌다. 닫힌 순간에 끝나고, 사라지는 것은 뒤에서 이어진다.
-  async function chomp(me, foe) {
-    teeth.keepClear(men.indexOf(me) + 1);
-    teeth.root.position.set(foe.homeX, 1.6, 0);
-    teeth.root.visible = true;
-    await tween(90, (t) => teeth.set(0.75 + 0.25 * t, t, 0.7 + 0.3 * t));
-    await tween(130, (t) => teeth.set(1 + 0.08 * t, 1));
-    await tween(50, (t) => teeth.set(1.08 * (1 - t), 1));
-    wait(300).then(() => tween(200, (t) => teeth.set(0, 1 - t))).then(() => { teeth.root.visible = false; });
-  }
 
   async function projectile(from, to, isLightning) {
     const shot = effect(isLightning ? new THREE.ConeGeometry(0.12, 1.3, 8) : new THREE.SphereGeometry(0.24, 20, 14), from.color, 1);
@@ -745,9 +766,8 @@
       await Promise.all([me.pose('windup', 260), moveTo(foe.homeX - me.facing * 1.15, 300)]);
       await me.pose('punch', 90);
     } else if (action.kind === 'bite') {
-      setShot(foe.homeX, { weight: 0.65, in: 0.38, swing: 0.45, up: -0.7, roll: 0.05 });
-      await Promise.all([me.pose('windup', 130), moveTo(foe.homeX - me.facing * 1.6, 170)]);
-      await Promise.all([me.pose('devour', 130), moveTo(foe.homeX - me.facing * 1.2, 130), chomp(me, foe)]);
+      setShot(foe.homeX, { weight: 0.65, in: 0.34, swing: 0.45, up: -0.7, roll: 0.05 });
+      await new Promise((landed) => { returning = lunge(me, foe, landed); });
       shake = Math.max(shake, 0.25);
     } else if (action.kind === 'projectile') {
       setShot(me.homeX, { weight: 0.45, in: 0.28, swing: 0.4, up: -0.7 });
@@ -770,7 +790,7 @@
       hitKick(action.kind === 'ultimate' || e.crit ? 1.6 : 1);
       const effects = burst(foe.homeX, me.color, action.kind === 'ultimate' ? 2 : 0.7);
       if (returning && !foe.isDummy) {
-        await Promise.all([reel(foe, me.facing, e.players[e.target].hp > 0), effects, wait(230).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
+        await Promise.all([reel(foe, me.facing, e.players[e.target].hp > 0, action.kind === 'bite' ? 'hurtBody' : 'hurtHead'), effects, wait(230).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
       } else {
         const recoil = foe.homeX + me.facing * 0.35;
         const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
@@ -1108,6 +1128,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '포식이 부드럽게 이어져요. 영역 안에서 번개창 같은 기술이 블랙홀에 가려지던 버그를 고쳤어요.',
       '영역 전개가 펼쳐진 동안에는 매콤 펀치에서 치명타가 꼭 터져요.',
       '매콤 펀치에 치명타가 터지면 검은 번개가 치고 화면이 흔들려요. 양형우의 치명타는 이제 매콤 펀치에서만 터져요.',
       '양형우의 매콤 펀치가 부드럽게 이어지는 스트레이트로 바뀌었어요.',

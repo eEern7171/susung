@@ -88,8 +88,19 @@
     chew: { turn: 0.9, spine: 0, armL: -0.12, foreL: -1.8, armR: -0.76, foreR: -1.76, legL: -0.3, shinL: 0.35, legR: 0.25, shinR: 0.15, armLz: -0.35, armRz: -0.65, head: -0.12 },
     win: { turn: 0.9, spine: -0.05, armL: -0.2, foreL: -0.3, armR: -3, foreR: 0, legL: -0.1, shinL: 0.1, legR: 0.15, shinR: 0 },
   };
-  // 따로 적지 않은 자세의 값: 팔을 옆으로 벌린 정도, 고개, 오른발 끝을 세운 정도
-  const REST = { armLz: 0.2, armRz: 0.2, head: 0, toeR: 0 };
+  // 스트레이트: 걸어 들어가 뒷손을 턱 옆에서 곧게 뻗고, 한 걸음 물러난다.
+  const GUARD = { turn: 0, spine: 0.16, armL: -0.95, foreL: -1.75, armR: -0.75, foreR: -2.0, armLz: 0.12, armRz: 0.12, twist: -0.15, legL: -0.6, shinL: 0.65, legR: 0.5, shinR: 0.3 };
+  Object.assign(POSES, {
+    guard: GUARD,
+    stride: { turn: 0.15, spine: 0.24, armL: 0.1, foreL: -1.5, armR: -0.9, foreR: -1.6, legL: 0.5, shinL: 0.75, legR: -0.7, shinR: 0.6, twist: 0.2, hop: 0.03 },
+    load: { ...GUARD, spine: 0.1, twist: -0.7, armL: -1.25, foreL: -1.2, armR: -0.55, foreR: -2.3, armRz: 0.2, legL: -0.5, shinL: 0.75, legR: 0.4, shinR: 0.65 },
+    straight: { ...GUARD, spine: 0.28, twist: 0.75, armR: -2.3, foreR: -0.02, armRz: 0, armL: -0.7, foreL: -2.1, legL: -0.9, shinL: 0.8, legR: 0.85, shinR: 0.08, head: -0.12 },
+    straightEnd: { ...GUARD, spine: 0.33, twist: 0.88, armR: -2.22, foreR: -0.02, armRz: 0, armL: -0.7, foreL: -2.1, legL: -0.9, shinL: 0.8, legR: 0.92, shinR: 0.05, head: -0.12 },
+    back: { turn: 0.3, spine: 0.1, armL: -0.75, foreL: -1.3, armR: -0.35, foreR: -1.4, legL: -0.15, shinL: 0.6, legR: 0.05, shinR: 0.55, twist: -0.05, hop: 0.05 },
+    hurtHead: { turn: 0.1, spine: -0.24, twist: -0.3, armL: -0.7, foreL: -0.9, armR: -0.5, foreR: -0.9, legL: -0.5, shinL: 0.4, legR: 0.3, shinR: 0.4, head: -0.3 },
+  });
+  // 따로 적지 않은 자세의 값: 팔을 옆으로 벌린 정도, 고개, 오른발 끝을 세운 정도, 허리를 돌린 정도, 뛴 높이
+  const REST = { armLz: 0.2, armRz: 0.2, head: 0, toeR: 0, twist: 0, hop: 0 };
   const TORSO = 0.8;  // 몸통 길이 비율 (1이 원래 길이)
   const LEG = 0.6;    // 허벅지와 종아리 각각의 길이
   const SHOULDER = 0.305; // 몸 중심에서 어깨까지의 거리
@@ -202,7 +213,7 @@
       new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }), scene, homeX, 0.015, 0);
     mark.rotation.x = -Math.PI / 2;
 
-    const man = { root, hips, isDummy: false, joints, mark, homeX, facing, color, breathing: true, turn: 0 };
+    const man = { root, hips, isDummy: false, joints, mark, homeX, facing, color, breathing: true, turn: 0, resets: 0 };
     const now = {}; // 지금 자세의 값
     const apply = (values) => {
       Object.assign(now, values);
@@ -211,6 +222,8 @@
       joints.armL.rotation.z = facing * now.armLz;
       joints.armR.rotation.z = -facing * now.armRz;
       head.rotation.x = now.head;
+      spine.rotation.y = facing * now.twist;
+      head.rotation.y = -facing * now.twist * 0.75; // 허리를 돌려도 눈은 상대를 본다
     };
     man.setPose = (pose) => apply({ ...REST, ...pose });
     man.pose = async (name, ms = 160, change) => {
@@ -230,13 +243,14 @@
         const knee = LEG * Math.cos(SPREAD) * Math.cos(a) + 0.11 - SOLE; // 꿇었을 때는 무릎이 바닥에 닿는다
         return Math.max(foot, knee);
       });
-      hips.position.y = Math.max(...heights) + SOLE;
+      hips.position.y = Math.max(...heights) + SOLE + now.hop;
       spine.scale.setScalar(1 + (man.breathing ? Math.sin(time * 2.6 + index) * 0.008 : 0));
       outfit.update(time);
       if (man.snack) man.snack.update();
     };
     if (index === 0) man.snack = buildSnack(THREE, spine, joints.foreL.children[1], joints.foreR.children[1]);
     man.reset = () => {
+      man.resets++;
       if (man.snack) man.snack.show(false);
       root.position.set(homeX, 0, 0);
       root.rotation.set(0, 0, 0);
@@ -253,6 +267,63 @@
     return new Promise((resolve) => tweens.add({ start: performance.now(), ms, step, resolve }));
   }
   const wait = (ms) => tween(ms, () => {});
+
+  // ── 부드럽게 이어지는 동작 ──────────────────────────────
+  // 허리 아래가 먼저 움직이고 팔이 뒤따른다. (주먹보다 몇 ms 먼저 움직이는지)
+  const LEAD = { turn: 60, legL: 60, shinL: 55, legR: 60, shinR: 55, hop: 45, twist: 42, spine: 28, head: 20, armL: 10, foreL: 0, armR: 8, foreR: 0 };
+  // 점들을 지나는 매끄러운 곡선. 점보다 더 튀어나가지 않는다.
+  function curve(ts, vs) {
+    const n = ts.length, d = [], m = new Array(n).fill(0);
+    for (let i = 0; i < n - 1; i++) d.push((vs[i + 1] - vs[i]) / (ts[i + 1] - ts[i]));
+    for (let i = 1; i < n - 1; i++) {
+      if (d[i - 1] * d[i] <= 0) continue;
+      const a = ts[i] - ts[i - 1], b = ts[i + 1] - ts[i];
+      m[i] = 3 * (a + b) / ((2 * b + a) / d[i - 1] + (b + 2 * a) / d[i]);
+    }
+    return (t) => {
+      if (t <= ts[0]) return vs[0];
+      if (t >= ts[n - 1]) return vs[n - 1];
+      let i = 0; while (t > ts[i + 1]) i++;
+      const h = ts[i + 1] - ts[i], u = (t - ts[i]) / h, u2 = u * u, u3 = u2 * u;
+      return (2 * u3 - 3 * u2 + 1) * vs[i] + (u3 - 2 * u2 + u) * h * m[i] + (3 * u2 - 2 * u3) * vs[i + 1] + (u3 - u2) * h * m[i + 1];
+    };
+  }
+  // keys: [시각(ms), 자세, x 위치]
+  function flow(man, keys) {
+    const ts = keys.map((k) => k[0]), poses = keys.map((k) => ({ ...REST, ...POSES[k[1]] }));
+    const lines = Object.keys(poses[0]).map((k) => [k, LEAD[k] ?? 0, curve(ts, poses.map((p) => p[k] ?? 0))]);
+    const x = curve(ts, keys.map((k) => k[2]));
+    const { resets } = man;
+    return (t) => {
+      if (man.resets !== resets) return; // 도중에 홈으로 나가면 그만둔다
+      const pose = {};
+      for (const [k, lead, at] of lines) pose[k] = at(t + lead * Math.min(1, Math.max(0, t) / 200));
+      man.setPose(pose);
+      man.root.position.x = x(t);
+    };
+  }
+
+  // 양형우의 스트레이트. onHit은 주먹이 닿는 순간 불린다. 돌아온 것이 끝나면 약속이 풀린다.
+  function straightPunch(me, foe, onHit) {
+    const at = (d) => foe.homeX - me.facing * d, hit = 670, end = 1480;
+    const move = flow(me, [[0, 'idle', me.homeX], [200, 'stride', at(2.9)], [410, 'guard', at(1.75)], [570, 'load', at(1.62)], [hit, 'straight', at(1.24)],
+      [750, 'straightEnd', at(1.12)], [980, 'guard', at(1.4)], [1220, 'back', at(3)], [end, 'idle', me.homeX]]);
+    const slack = 70, span = 170; // 맞는 순간 잠깐 느려졌다가 풀린다
+    let landed = false;
+    return tween(end + slack, (u) => {
+      const w = u * (end + slack), s = Math.max(0, Math.min(1, (w - hit) / span));
+      const t = w - slack * s * s * (3 - 2 * s);
+      move(t);
+      if (!landed && t >= hit) { landed = true; onHit(); }
+    });
+  }
+  // 얼굴을 맞고 밀려났다가 돌아온다. 쓰러질 때는 맞은 자세로 남는다.
+  function reel(foe, away, alive) {
+    const at = (d) => foe.homeX + away * d, end = 800;
+    const move = flow(foe, [[0, 'idle', at(0)], [85, 'hurtHead', at(0.22)], [260, 'hurtHead', at(0.45)], [430, 'hurtHead', at(0.47)], [end, alive ? 'idle' : 'hurtHead', at(0)]]);
+    return tween(end, (u) => move(u * end));
+  }
+
   let shake = 0;
   const men = [createStickman(0), createStickman(1)];
   // 영역 전개의 흰 얼룩보다 나중에 그린다.
@@ -613,7 +684,11 @@
       return tween(ms, (t) => { me.root.position.x = from + (x - from) * t; });
     };
     say(`${FIGHTERS[e.player].name}의 ${action.name}!`);
-    if (action.kind === 'melee') {
+    let returning = null; // 때리고 돌아오는 것까지 한 동작인 공격
+    if (action.kind === 'melee' && !lightning) {
+      setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
+      await new Promise((landed) => { returning = straightPunch(me, foe, landed); });
+    } else if (action.kind === 'melee') {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await Promise.all([me.pose('windup', 260), moveTo(foe.homeX - me.facing * 1.15, 300)]);
       await me.pose('punch', 90);
@@ -641,11 +716,15 @@
       popup(e.target, `${e.crit ? '치명타! ' : ''}-${e.damage}`, e.crit ? '#ffe14d' : '#ffffff', e.damage);
       shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : 0.15);
       hitKick(action.kind === 'ultimate' || e.crit ? 1.6 : 1);
-      const recoil = foe.homeX + me.facing * 0.35;
-      const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
       const effects = burst(foe.homeX, me.color, action.kind === 'ultimate' ? 2 : 0.7);
-      await foe.pose('hit', 100);
-      await Promise.all([knock, effects]);
+      if (returning && !foe.isDummy) {
+        await Promise.all([reel(foe, me.facing, e.players[e.target].hp > 0), effects, wait(230).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
+      } else {
+        const recoil = foe.homeX + me.facing * 0.35;
+        const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
+        await foe.pose('hit', 100);
+        await Promise.all([knock, effects]);
+      }
       if (action.burn) say(`${nameOf(e.target)}에게 화상을 입혔다!`);
       else if (action.drain) say(`${nameOf(e.target)}의 주력이 줄었다!`);
     } else {
@@ -654,7 +733,7 @@
       await wait(300);
     }
     setShot();
-    const back = [me.pose('idle', 260), moveTo(me.homeX, 260)];
+    const back = returning ? [returning] : [me.pose('idle', 260), moveTo(me.homeX, 260)];
     if (e.players[e.target].hp > 0) back.push(foe.pose('idle', 260));
     await Promise.all(back);
     if (e.absorbed) {
@@ -976,6 +1055,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '양형우의 매콤 펀치가 부드럽게 이어지는 스트레이트로 바뀌었어요.',
       '전투 카메라가 더 역동적으로 움직여요. 친구를 기다릴 때는 빈 교실이 보이고, 포식의 이빨이 하얘졌어요.',
       '양형우의 팔이 더 두꺼워졌어요.',
       '청뢰가 세졌어요. 번개창 26, 감전 18, 낙뢰 52.',

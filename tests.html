@@ -81,6 +81,13 @@ const last = (x) => x.events[x.events.length - 1];
   };
   const often = (n) => n > 140 && n < 260;
   check('양형우의 치명타는 매콤 펀치에서만 터진다', often(crits(0, 'punch')) && ['devour', 'ember', 'blast'].every((id) => crits(0, id) === 0));
+  let sure = 0;
+  for (let i = 0; i < 500; i++) {
+    const b = battle(0); b.players[0].domain = 1 + i % 3; b.rng = i * 7919;
+    const e = R.takeTurn(b, 'punch').events[0]; sure += e.crit && e.damage === 27;
+    b.players[0].energy = 100; sure -= R.takeTurn(b, 'devour').events[0].crit || R.takeTurn(b, 'blast').events[0].crit;
+  }
+  check('영역 안에서는 매콤 펀치만 치명타가 꼭 터진다 (피해 27)', sure === 500);
   check('청뢰의 치명타는 그대로 모든 공격에서 터진다', ['punch', 'spear', 'shock', 'thunder'].every((id) => often(crits(1, id))));
   check('포식은 피해 25를 주고 그 20%를 회복한다', absorbs);
   check('포식으로 회복해도 최대 체력을 넘지 않는다', bite(R.CONFIG.maxHp - 2, 1).state.players[0].hp === R.CONFIG.maxHp && bite(R.CONFIG.maxHp, 1).events[0].absorbed === 0);

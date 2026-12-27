@@ -387,12 +387,15 @@
     const seen = men[viewer] === man ? 1.5 : 0; // 화면을 보는 쪽으로 몸을 돌려 헤드셋이 보이게 한다
     const move = flow(man, [[0, 'idle', homeX], [260, 'hold', homeX], [400, 'hold', homeX], [690, 'lift', homeX], [930, 'wear', homeX], [end, 'wear', homeX]], { turn: seen });
     const size = curve([120, 300], [0, 1]);
-    headset.held = true;
-    await tween(end, (u) => {
-      if (man.resets !== resets) return;
-      move(u * end);
-      headset.show(size(u * end));
-    }, true);
+    if (man.guarded) await man.pose('wear', 300, { turn: seen + 0.25 }); // 이미 끼고 있으면 손만 대고 배리어를 다시 펼친다
+    else {
+      headset.held = true;
+      await tween(end, (u) => {
+        if (man.resets !== resets) return;
+        move(u * end);
+        headset.show(size(u * end));
+      }, true);
+    }
     if (man.resets !== resets) return;
     headset.wear();
     man.guarded = true;
@@ -663,6 +666,14 @@
     removeEffect(wave);
   }
 
+  // 양형우의 공격이 맞는 순간 터지는 하얀 빛. 밀려나는 상대를 따라간다.
+  const impact = buildImpact(THREE, scene, FRONT + 1);
+  async function whiteHit(me, foe, size) {
+    impact.start(me.facing, size);
+    await tween(420, (t) => impact.draw(t, foe.isDummy ? foe.homeX : foe.root.position.x, 1.4, camera), true);
+    impact.stop();
+  }
+
   // 회복: 초록 고리가 발에서 머리까지 올라가고 초록 빛이 떠오른다.
   async function healGlow(man) {
     const COLOR = 0x4dff88;
@@ -792,7 +803,7 @@
       ui.energy.style.width = p.energy / CONFIG.maxEnergy * 100 + '%';
       ui.hpText.textContent = p.hp;
       ui.energyText.textContent = p.energy;
-      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.guard && '배리어'].filter(Boolean).join(' · ');
+      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.guard && `배리어 ${p.guard}턴`].filter(Boolean).join(' · ');
       if (!p.guard) dropGuard(men[i]);
     });
   }
@@ -845,7 +856,8 @@
       shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : 0.15);
       hitKick(action.kind === 'ultimate' || e.crit ? 1.6 : 1);
       if (wall) wall.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
-      const effects = wall ? wait(420) : burst(foe.homeX, me.color, action.kind === 'ultimate' ? 2 : 0.7);
+      const big = action.kind === 'ultimate';
+      const effects = wall ? wait(420) : lightning ? burst(foe.homeX, me.color, big ? 2 : 0.7) : whiteHit(me, foe, big ? 1.5 : 0.95);
       if (returning && !foe.isDummy) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         await Promise.all([reel(foe, me.facing, e.players[e.target].hp > 0, bite ? 'hurtBody' : 'hurtHead', pace), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
@@ -1021,7 +1033,7 @@
     shake = 0.5;
     hitKick(1.6);
     say(`${josa(FIGHTERS[e.player].name, '이', '가')} 영역을 펼쳤다! 이제 공격이 1.5배로 세진다!`);
-    const effects = burst(men[e.target].homeX, 0xffe95a, 2);
+    const effects = whiteHit(man, men[e.target], 1.5);
     await men[e.target].pose('hit', 100);
     await effects;
     if (e.players[e.target].hp > 0) await men[e.target].pose('idle', 260);
@@ -1184,10 +1196,11 @@
       '주력 모으기: 주력 +40. 큰 기술을 준비할 때 써요.',
       '회복: 체력을 25 채우고 차례를 넘겨요. 누구나 한 판에 3번 쓸 수 있어요.',
       '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
-      '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 턴에 받는 피해가 70% 줄어요.',
+      '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 2턴 동안 받는 피해가 70% 줄어요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '노이즈 캔슬링이 2턴 동안 이어지고 배리어가 동그래졌어요. 양형우의 공격이 맞으면 하얀 빛이 터져요.',
       '양형우의 불씨 낙인이 노이즈 캔슬링으로 바뀌었어요. 헤드셋을 끼면 배리어가 다음 공격의 피해를 70% 막아요. 포식도 더 빨라졌어요.',
       '포식이 부드럽게 이어져요. 영역 안에서 번개창 같은 기술이 블랙홀에 가려지던 버그를 고쳤어요.',
       '영역 전개가 펼쳐진 동안에는 매콤 펀치에서 치명타가 꼭 터져요.',

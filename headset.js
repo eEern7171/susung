@@ -79,7 +79,7 @@ function buildBarrier(THREE, scene, order) {
     time: { value: 0 }, grow: { value: 0 }, fade: { value: 0 },
     hit: { value: new THREE.Vector3(1, 0, 0) }, ripple: { value: 9 }, // ripple: 맞은 뒤 지난 시간(초)
   };
-  const SIZE = new THREE.Vector3(1.2, 1.5, 1.2), MIDDLE = 1.2;
+  const RADIUS = 1.32, MIDDLE = 1.12;
   const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false,
     vertexShader: `
@@ -110,14 +110,14 @@ function buildBarrier(THREE, scene, order) {
         #include <colorspace_fragment>
       }`,
   }));
-  shell.scale.copy(SIZE);
+  shell.scale.setScalar(RADIUS);
   shell.position.y = MIDDLE;
   shell.renderOrder = order;
   shell.visible = false;
   scene.add(shell);
   let struck = -99, now = 0;
   return {
-    shell, radius: SIZE.x, top: MIDDLE + SIZE.y,
+    shell, radius: RADIUS, top: MIDDLE + RADIUS,
     set(grow, fade) { uniforms.grow.value = grow; uniforms.fade.value = fade; shell.visible = fade > 0; },
     // x, y: 맞은 쪽 방향
     strike(x, y) { uniforms.hit.value.set(x, y, 0).normalize(); struck = now; },

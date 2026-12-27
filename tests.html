@@ -48,20 +48,22 @@ const last = (x) => x.events[x.events.length - 1];
   }
 }
 {
-  // 노이즈 캔슬링: 상대의 다음 턴 한 번만 피해가 70% 줄어든다.
+  // 노이즈 캔슬링: 상대의 다음 턴 두 번 동안 피해가 70% 줄어든다.
   const s = battle(0); s.players[0].energy = 100; s.players[1].energy = 100;
   const x = R.takeTurn(s, 'cancel').state;
-  check('노이즈 캔슬링은 주력 40을 쓰고 차례를 넘긴다', x.current === 1 && x.players[0].energy === 60 && x.players[0].guard === 0.7 && x.players[1].hp === R.CONFIG.maxHp);
+  check('노이즈 캔슬링은 주력 40을 쓰고 차례를 넘긴다', x.current === 1 && x.players[0].energy === 60 && x.players[0].guard === 2 && x.players[1].hp === R.CONFIG.maxHp);
   const damage = (state, id) => { for (let i = 0; ; i++) { const e = R.takeTurn({ ...state, rng: i * 7919 }, id).events[0]; if (!e.crit) return e.damage; } };
   check('배리어가 피해를 70% 줄인다', damage(x, 'punch') === 4 && damage(x, 'spear') === 8 && damage(x, 'shock') === 5 && damage(x, 'thunder') === 16);
-  const y = R.takeTurn(x, 'charge').state;
-  check('상대 차례가 지나면 배리어가 사라진다', y.players[0].guard === 0 && damage(R.takeTurn(y, 'charge').state, 'spear') === 26);
-  const hit = R.takeTurn(x, 'spear');
-  check('맞는 순간에는 배리어가 있고 차례가 넘어가면 없다', hit.events[0].players[0].guard === 0.7 && last(hit).players[0].guard === 0);
+  const next = (state) => R.takeTurn(R.takeTurn(state, 'charge').state, 'charge').state; // 서로 한 번씩 주력을 모은다
+  const y = next(x), z = next(y);
+  check('배리어는 상대의 두 번째 턴까지 막고 사라진다', y.players[0].guard === 1 && damage(y, 'spear') === 8 && z.players[0].guard === 0 && damage(z, 'spear') === 26);
+  const hit = R.takeTurn(y, 'spear');
+  check('맞는 순간에는 배리어가 있고 차례가 넘어가면 없다', hit.events[0].players[0].guard === 1 && last(hit).players[0].guard === 0);
+  check('배리어 안에서 다시 쓰면 2턴으로 채워진다', R.takeTurn({ ...R.takeTurn(x, 'charge').state }, 'cancel').state.players[0].guard === 2);
   let p = R.practiceTurn(R.createPractice(0, 5), 'cancel');
-  const kept = p.state.players[0].guard === 0.7;
-  p = R.practiceTurn(p.state, 'punch');
-  check('연습에서는 다음 행동을 할 때 배리어가 걷힌다', kept && p.events[0].players[0].guard === 0);
+  const left = [p.state.players[0].guard];
+  for (let i = 0; i < 2; i++) { p = R.practiceTurn(p.state, 'punch'); left.push(p.events[0].players[0].guard); }
+  check('연습에서는 행동할 때마다 배리어가 1턴씩 줄어든다', left.join() === '2,1,0');
 }
 {
   const s = battle(0); s.players[0].energy = 100;

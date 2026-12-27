@@ -859,7 +859,7 @@
       if (wall) wall.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
       const big = action.kind === 'ultimate';
       const effects = wall ? wait(420) : lightning ? burst(foe.homeX, me.color, big ? 2 : 0.7)
-        : action.kind === 'bite' ? null : whiteHit(me, foe, big ? 1 : 0.65); // 포식은 이빨만 보인다
+        : action.kind === 'bite' || e.crit ? null : whiteHit(me, foe, big ? 1 : 0.65); // 포식은 이빨만, 치명타는 검은 번개만 보인다
       if (returning && !foe.isDummy) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         await Promise.all([reel(foe, me.facing, e.players[e.target].hp > 0, bite ? 'hurtBody' : 'hurtHead', pace), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
@@ -1201,6 +1201,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '매콤 펀치에 치명타가 터지면 하얀 이펙트 없이 검은 번개만 나와요.',
       '하얀 타격 이펙트가 작아지고 안에서부터 사라져요. 이제 매콤 펀치와 대폭발에서만 나와요. 노이즈 캔슬링 동작이 더 빨라졌어요.',
       '노이즈 캔슬링이 2턴 동안 이어지고 배리어가 동그래졌어요. 양형우의 공격이 맞으면 하얀 빛이 터져요.',
       '양형우의 불씨 낙인이 노이즈 캔슬링으로 바뀌었어요. 헤드셋을 끼면 배리어가 다음 공격의 피해를 70% 막아요. 포식도 더 빨라졌어요.',

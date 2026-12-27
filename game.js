@@ -106,6 +106,12 @@
     pounce: { turn: 0, spine: 0.7, armL: 0.2, foreL: -0.75, armR: 0.4, foreR: -0.75, armLz: 0.42, armRz: 0.42, legL: -0.85, shinL: 0.8, legR: 0.8, shinR: 0.1, head: -0.42, twist: 0.05 },
     pounceEnd: { turn: 0, spine: 0.8, armL: 0.7, foreL: -0.6, armR: 0.85, foreR: -0.6, armLz: 0.36, armRz: 0.36, legL: -0.92, shinL: 0.9, legR: 0.85, shinR: 0.08, head: -0.36, twist: 0.14 },
     tear: { turn: 0.05, spine: 0.3, armL: 0.25, foreL: -1.0, armR: 0.3, foreR: -1.1, armLz: 0.34, armRz: 0.34, legL: -0.68, shinL: 0.85, legR: 0.6, shinR: 0.35, head: -0.3, twist: -0.24 },
+    // 노이즈 캔슬링: 헤드셋을 가슴 앞에서 들고 → 머리 위로 올려서 → 귀까지 내려쓴다.
+    hold: { turn: 0.25, spine: 0.06, armL: -0.75, foreL: -1.35, armR: -0.75, foreR: -1.35, armLz: 0.1, armRz: 0.1, legL: -0.15, shinL: 0.15, legR: 0.12, shinR: 0.1, head: 0.28 },
+    lift: { turn: 0.25, spine: -0.06, armL: -2.6, foreL: -0.95, armR: -2.6, foreR: -0.95, armLz: 0.1, armRz: 0.1, legL: -0.15, shinL: 0.12, legR: 0.12, shinR: 0.08, head: 0.05 },
+    wear: { turn: 0.25, spine: 0.05, armL: -2.1, foreL: -2.0, armR: -2.1, foreR: -2.0, armLz: 0.28, armRz: 0.28, legL: -0.25, shinL: 0.35, legR: 0.18, shinR: 0.3, head: 0.16 },
+    // 배리어 안에서 버티는 자세
+    brace: { turn: 0.15, spine: 0.12, armL: -1.0, foreL: -1.7, armR: -0.8, foreR: -1.8, armLz: 0.3, armRz: 0.3, legL: -0.45, shinL: 0.6, legR: 0.35, shinR: 0.45, head: 0.1 },
     hurtBody: { turn: 0.12, spine: -0.3, armL: -1.0, foreL: -0.45, armR: -1.1, foreR: -0.45, armLz: 0.34, armRz: 0.34, legL: -0.6, shinL: 0.4, legR: 0.25, shinR: 0.5, head: 0.12, twist: 0.12 },
     hurtHead: { turn: 0.1, spine: -0.24, twist: -0.3, armL: -0.7, foreL: -0.9, armR: -0.5, foreR: -0.9, legL: -0.5, shinL: 0.4, legR: 0.3, shinR: 0.4, head: -0.3 },
   });
@@ -258,11 +264,26 @@
       spine.scale.setScalar(1 + (man.breathing ? Math.sin(time * 2.6 + index) * 0.008 : 0));
       outfit.update(time);
       if (man.snack) man.snack.update();
+      if (man.headset) {
+        man.headset.update();
+        man.barrier.update(time, root.position.x);
+      }
     };
-    if (index === 0) man.snack = buildSnack(THREE, spine, joints.foreL.children[1], joints.foreR.children[1]);
+    if (index === 0) {
+      const hands = [joints.foreL.children[1], joints.foreR.children[1]];
+      man.snack = buildSnack(THREE, spine, ...hands);
+      man.headset = buildHeadset(THREE, head, ...hands);
+      man.barrier = buildBarrier(THREE, scene, FRONT);
+    }
+    man.guarded = false; // 배리어가 펼쳐져 있는지
     man.reset = () => {
       man.resets++;
       if (man.snack) man.snack.show(false);
+      if (man.headset) {
+        man.guarded = false;
+        man.headset.show(0);
+        man.barrier.set(0, 0);
+      }
       root.position.set(homeX, 0, 0);
       root.rotation.set(0, 0, 0);
       man.breathing = true;
@@ -300,9 +321,10 @@
       return (2 * u3 - 3 * u2 + 1) * vs[i] + (u3 - 2 * u2 + u) * h * m[i] + (3 * u2 - 2 * u3) * vs[i + 1] + (u3 - u2) * h * m[i + 1];
     };
   }
-  // keys: [시각(ms), 자세, x 위치]
-  function flow(man, keys) {
+  // keys: [시각(ms), 자세, x 위치], add: 첫 자세 다음부터 더하는 값
+  function flow(man, keys, add = {}) {
     const ts = keys.map((k) => k[0]), poses = keys.map((k) => ({ ...REST, ...POSES[k[1]] }));
+    poses.slice(1).forEach((pose) => { for (const k in add) pose[k] += add[k]; });
     const lines = Object.keys(poses[0]).map((k) => [k, LEAD[k] ?? 0, curve(ts, poses.map((p) => p[k] ?? 0))]);
     const x = curve(ts, keys.map((k) => k[2]));
     const { resets } = man;
@@ -329,7 +351,8 @@
       if (!landed && t >= hit) { landed = true; onHit(); }
     });
   }
-  // 양형우의 포식. 달려들고, 이빨이 벌어졌다 닫히고, 물러나는 것이 한 흐름이다.
+  // 양형우의 포식. 달려들고, 이빨이 벌어졌다 닫히고, 물러나는 것이 한 흐름이다. 시각은 모두 BITE_PACE배로 짧아진다.
+  const BITE_PACE = 0.68;
   function lunge(me, foe, onHit) {
     const at = (d) => foe.homeX - me.facing * d, hit = 620, end = 1450;
     const move = flow(me, [[0, 'idle', me.homeX], [190, 'stride', at(3)], [400, 'crouch', at(2)], [hit, 'pounce', at(1.2)],
@@ -341,7 +364,7 @@
     const { resets } = me;
     let landed = false;
     teeth.keepClear(men.indexOf(me) + 1);
-    return tween(end + slack, (u) => {
+    return tween((end + slack) * BITE_PACE, (u) => {
       const w = u * (end + slack), s = Math.max(0, Math.min(1, (w - hit) / span));
       const t = w - slack * s * s * (3 - 2 * s);
       move(t);
@@ -352,10 +375,40 @@
     }, true);
   }
   // 맞고 밀려났다가 돌아온다. 쓰러질 때는 맞은 자세로 남는다.
-  function reel(foe, away, alive, hurt) {
+  function reel(foe, away, alive, hurt, pace) {
     const at = (d) => foe.homeX + away * d, end = 800;
     const move = flow(foe, [[0, 'idle', at(0)], [85, hurt, at(0.22)], [260, hurt, at(0.45)], [430, hurt, at(0.47)], [end, alive ? 'idle' : hurt, at(0)]]);
-    return tween(end, (u) => move(u * end));
+    return tween(end * pace, (u) => move(u * end));
+  }
+
+  // 헤드셋을 꺼내 쓰고 배리어를 펼친다.
+  async function putOnHeadset(man) {
+    const { headset, barrier, resets, homeX } = man, end = 1050;
+    const seen = men[viewer] === man ? 1.5 : 0; // 화면을 보는 쪽으로 몸을 돌려 헤드셋이 보이게 한다
+    const move = flow(man, [[0, 'idle', homeX], [260, 'hold', homeX], [400, 'hold', homeX], [690, 'lift', homeX], [930, 'wear', homeX], [end, 'wear', homeX]], { turn: seen });
+    const size = curve([120, 300], [0, 1]);
+    headset.held = true;
+    await tween(end, (u) => {
+      if (man.resets !== resets) return;
+      move(u * end);
+      headset.show(size(u * end));
+    }, true);
+    if (man.resets !== resets) return;
+    headset.wear();
+    man.guarded = true;
+    man.pose('brace', 420);
+    await tween(520, (t) => { if (man.resets === resets) barrier.set(t, 1); });
+  }
+  // 배리어가 걷히고 헤드셋이 사라진다.
+  function dropGuard(man) {
+    if (!man.guarded) return;
+    man.guarded = false;
+    const { resets } = man;
+    tween(380, (t) => {
+      if (man.resets !== resets || man.guarded) return;
+      man.barrier.set(1, 1 - t);
+      man.headset.show(1 - t);
+    });
   }
 
   let shake = 0;
@@ -657,11 +710,11 @@
 
   const teeth = buildTeeth(THREE, scene, camera);
 
-  async function projectile(from, to, isLightning) {
+  async function projectile(from, x, isLightning) {
     const shot = effect(isLightning ? new THREE.ConeGeometry(0.12, 1.3, 8) : new THREE.SphereGeometry(0.24, 20, 14), from.color, 1);
     if (isLightning) shot.rotation.z = -from.facing * Math.PI / 2;
     const start = from.homeX + from.facing * 0.8;
-    await tween(isLightning ? 200 : 330, (t) => shot.position.set(start + (to.homeX - start) * t, 1.5, 0));
+    await tween(isLightning ? 200 : 330, (t) => shot.position.set(start + (x - start) * t, 1.5, 0));
     removeEffect(shot);
   }
 
@@ -672,7 +725,7 @@
       setShot(to.homeX, { weight: 0.6, in: 0.1, swing: 0.2, up: -0.9, tilt: 0.7 });
       const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0);
       const bolt = effect(new THREE.TubeGeometry(curve, 48, 0.12, 6), 0xbfe5ff, 1);
-      bolt.position.x = to.homeX;
+      bolt.position.set(to.homeX, to.guarded ? to.barrier.top : 0, 0);
       shake = 0.5;
       tween(380, (t) => { bolt.material.opacity = 1 - t; }).then(() => removeEffect(bolt));
       await wait(80);
@@ -722,13 +775,13 @@
     energyBar.append(energy);
     // 숫자는 바 바깥쪽 끝에 붙인다.
     const hpText = make('b'), energyText = make('b');
-    const hpLine = make('div', 'gauge'), energyLine = make('div', 'gauge'), burn = make('div', 'burn');
+    const hpLine = make('div', 'gauge'), energyLine = make('div', 'gauge'), effects = make('div', 'effects');
     hpLine.append(bar, hpText);
     energyLine.append(energyBar, energyText);
     const lines = make('div', 'lines');
-    lines.append(name, hpLine, energyLine, burn);
+    lines.append(name, hpLine, energyLine, effects);
     box.append(face, lines);
-    return { img, name, burn, fill, energy, hpText, energyText };
+    return { img, name, effects, fill, energy, hpText, energyText };
   });
   function showStatus(players) {
     players.forEach((p, i) => {
@@ -739,7 +792,8 @@
       ui.energy.style.width = p.energy / CONFIG.maxEnergy * 100 + '%';
       ui.hpText.textContent = p.hp;
       ui.energyText.textContent = p.energy;
-      ui.burn.textContent = [p.domain && `영역 ${p.domain}턴`, p.burn && `화상 ${p.burn}턴`].filter(Boolean).join(' · ');
+      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.guard && '배리어'].filter(Boolean).join(' · ');
+      if (!p.guard) dropGuard(men[i]);
     });
   }
   const say = (text) => { $('message').textContent = text; };
@@ -756,6 +810,8 @@
       return tween(ms, (t) => { me.root.position.x = from + (x - from) * t; });
     };
     say(`${FIGHTERS[e.player].name}의 ${action.name}!`);
+    const wall = foe.guarded ? foe.barrier : null; // 배리어가 있으면 그 겉면에서 막힌다
+    const hitX = foe.homeX - (wall ? me.facing * wall.radius : 0);
     let returning = null; // 때리고 돌아오는 것까지 한 동작인 공격
     if (action.kind === 'melee' && !lightning) {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
@@ -763,7 +819,7 @@
       if (e.crit) await blackFlash(me, foe);
     } else if (action.kind === 'melee') {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
-      await Promise.all([me.pose('windup', 260), moveTo(foe.homeX - me.facing * 1.15, 300)]);
+      await Promise.all([me.pose('windup', 260), moveTo(hitX - me.facing * (wall ? 0.8 : 1.15), 300)]);
       await me.pose('punch', 90);
     } else if (action.kind === 'bite') {
       setShot(foe.homeX, { weight: 0.65, in: 0.34, swing: 0.45, up: -0.7, roll: 0.05 });
@@ -774,7 +830,7 @@
       await me.pose('windup', 280);
       await me.pose('cast', 110);
       setShot(foe.homeX, { weight: 0.6, in: 0.3, swing: 0.15, up: -0.4, roll: 0.03 });
-      await projectile(me, foe, lightning);
+      await projectile(me, hitX, lightning);
     } else {
       setShot(me.homeX, { weight: 0.75, in: 0.3, swing: 0.5, up: -1.1, tilt: 0.55 }); // 아래에서 올려다본다
       await me.pose('raise', 420);
@@ -788,17 +844,19 @@
       popup(e.target, `${e.crit ? '치명타! ' : ''}-${e.damage}`, e.crit ? '#ffe14d' : '#ffffff', e.damage);
       shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : 0.15);
       hitKick(action.kind === 'ultimate' || e.crit ? 1.6 : 1);
-      const effects = burst(foe.homeX, me.color, action.kind === 'ultimate' ? 2 : 0.7);
+      if (wall) wall.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
+      const effects = wall ? wait(420) : burst(foe.homeX, me.color, action.kind === 'ultimate' ? 2 : 0.7);
       if (returning && !foe.isDummy) {
-        await Promise.all([reel(foe, me.facing, e.players[e.target].hp > 0, action.kind === 'bite' ? 'hurtBody' : 'hurtHead'), effects, wait(230).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
+        const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
+        await Promise.all([reel(foe, me.facing, e.players[e.target].hp > 0, bite ? 'hurtBody' : 'hurtHead', pace), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
       } else {
-        const recoil = foe.homeX + me.facing * 0.35;
+        const recoil = foe.homeX + me.facing * (wall ? 0.12 : 0.35);
         const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
-        await foe.pose('hit', 100);
+        if (!wall) await foe.pose('hit', 100);
         await Promise.all([knock, effects]);
       }
-      if (action.burn) say(`${nameOf(e.target)}에게 화상을 입혔다!`);
-      else if (action.drain) say(`${nameOf(e.target)}의 주력이 줄었다!`);
+      if (wall) say('배리어가 피해를 70% 줄였다!');
+      if (action.drain) say(`${nameOf(e.target)}의 주력이 줄었다!`);
     } else {
       popup(e.target, '빗나감', '#c3c6d4');
       say('공격이 빗나갔다!');
@@ -973,6 +1031,7 @@
   async function play(e) {
     const man = men[e.player];
     const name = e.player === undefined ? '' : nameOf(e.player);
+    if (man && !e.players[e.player].guard) dropGuard(man);
     if (e.type === 'attack') return playAttack(e);
     if (e.type === 'domain') return playDomain(e);
     if (e.type === 'domainEnd') {
@@ -1002,19 +1061,19 @@
       await glow;
       if (man.snack) man.snack.show(false);
       await man.pose('idle', 220);
-    } else if (e.type === 'burn') {
-      say(`${josa(name, '이', '가')} 화상 피해를 입었다!`);
-      setShot(man.homeX, { weight: 0.45, in: 0.2, swing: 0.15, up: -0.4 });
+    } else if (e.type === 'guard') {
+      say(`${name}의 노이즈 캔슬링!`);
+      setShot(man.homeX, { weight: 0.65, in: 0.28, swing: 0.2, up: -0.5, tilt: 0.25 });
+      await putOnHeadset(man);
       showStatus(e.players);
-      popup(e.player, `${man.isDummy ? '화상 ' : ''}-${e.damage}`, '#ffb08f', e.damage);
-      await burst(man.homeX, FIGHTERS[0].color, 0.5);
-      await wait(350);
+      await wait(500);
     } else if (e.type === 'turn') {
       setShot();
       showStatus(e.players);
       await Promise.all(men.map((m) => m.pose('idle', 150)));
     } else if (e.type === 'end') {
       const falling = men.filter((_, i) => e.players[i].hp <= 0);
+      falling.forEach(dropGuard);
       await Promise.all(falling.map(async (m) => {
         m.breathing = false;
         m.pose('limp', 400);
@@ -1125,9 +1184,11 @@
       '주력 모으기: 주력 +40. 큰 기술을 준비할 때 써요.',
       '회복: 체력을 25 채우고 차례를 넘겨요. 누구나 한 판에 3번 쓸 수 있어요.',
       '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
+      '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 턴에 받는 피해가 70% 줄어요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '양형우의 불씨 낙인이 노이즈 캔슬링으로 바뀌었어요. 헤드셋을 끼면 배리어가 다음 공격의 피해를 70% 막아요. 포식도 더 빨라졌어요.',
       '포식이 부드럽게 이어져요. 영역 안에서 번개창 같은 기술이 블랙홀에 가려지던 버그를 고쳤어요.',
       '영역 전개가 펼쳐진 동안에는 매콤 펀치에서 치명타가 꼭 터져요.',
       '매콤 펀치에 치명타가 터지면 검은 번개가 치고 화면이 흔들려요. 양형우의 치명타는 이제 매콤 펀치에서만 터져요.',
@@ -1366,7 +1427,7 @@
     const practice = mode === 'practice';
     say(practice ? '연습 모드! 주력은 매번 가득 차요. 기술을 마음껏 써보세요.'
       : mode === 'local' ? `${FIGHTERS[player].name} 차례! 무엇을 할까?` : '내 차례! 무엇을 할까?');
-    // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 공격 기술만 보여 준다.
+    // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 회복과 주력 모으기를 빼고 보여 준다.
     showButtons(Object.entries(practice ? FIGHTERS[player].skills : Rules.getActions(player)).map(([id, a]) => ({
       title: a.name,
       detail: `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}`,

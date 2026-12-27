@@ -36,7 +36,7 @@ body {
 #status1 .gauge { flex-direction: row-reverse; }
 .gauge b { min-width: 34px; font-size: 18px; line-height: 1; -webkit-text-stroke: 3px #14161f; paint-order: stroke fill; }
 .gauge .energy + b { font-size: 16px; }
-.burn { min-height: 16px; margin-top: 2px; font-size: 12px; font-weight: 700; line-height: 16px; color: #ffb08f; }
+.effects { min-height: 16px; margin-top: 2px; font-size: 12px; font-weight: 700; line-height: 16px; color: #a9c4ff; }
 #turn { font-size: 14px; font-weight: 700; padding: 3px 12px; border-radius: 8px; background: #14161f; white-space: nowrap; }
 #turn:empty { display: none; }
 
@@ -87,7 +87,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
   .bar.energy { height: 9px; margin-top: 2px; }
   .gauge b { min-width: 27px; font-size: 14px; }
   .gauge .energy + b { font-size: 13px; }
-  .burn { min-height: 14px; margin-top: 1px; font-size: 11px; line-height: 14px; }
+  .effects { min-height: 14px; margin-top: 1px; font-size: 11px; line-height: 14px; }
   #panel { padding: 6px 10px 8px; }
   #message { margin-bottom: 4px; font-size: 14px; }
   #buttons { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; min-height: 66px; }

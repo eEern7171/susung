@@ -13,7 +13,6 @@
     healUses: 3,        // 한 판에 회복할 수 있는 횟수. 회복만 하면서 버티지 못하게 한다
     critChance: 0.1,
     critMultiplier: 1.5,
-    burnDamage: 5,
     domainPower: 1.5,   // 영역 전개 중에 내 공격이 세지는 비율
     maxTurns: 60,       // 넘으면 체력이 많은 쪽 승리
   };
@@ -23,14 +22,14 @@
     heal: { name: '회복', kind: 'heal', cost: 0, heal: 25, desc: '체력 +25' },
   };
 
-  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다
+  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율, block: 상대의 다음 턴에 받는 피해가 줄어드는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다
   const FIGHTERS = [
     {
       name: '양형우', color: 0xff5a36,
       skills: {
         punch: { name: '매콤 펀치', kind: 'melee', cost: 0, power: 12, accuracy: 1, domainCrit: true, desc: '피해 12' },
         devour: { name: '포식', kind: 'bite', cost: 30, power: 25, accuracy: 1, absorb: 0.2, noCrit: true, desc: '피해 25, 피해의 20% 회복' },
-        ember: { name: '불씨 낙인', kind: 'projectile', cost: 40, power: 14, accuracy: 1, burn: 3, noCrit: true, desc: '피해 14, 3턴 화상' },
+        cancel: { name: '노이즈 캔슬링', kind: 'guard', cost: 40, block: 0.7, desc: '상대의 다음 공격 피해 70% 감소' },
         blast: { name: '대폭발', kind: 'ultimate', cost: 80, power: 48, accuracy: 1, noCrit: true, desc: '피해 48' },
         domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 30, accuracy: 1, turns: 3, desc: '피해 30, 3턴간 공격 1.5배' },
       },
@@ -52,7 +51,7 @@
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자, 'draw': 무승부
       rng: seed >>> 0,
-      players: FIGHTERS.map(() => ({ hp: CONFIG.maxHp, energy: CONFIG.startEnergy, burn: 0, domain: 0, heals: CONFIG.healUses })),
+      players: FIGHTERS.map(() => ({ hp: CONFIG.maxHp, energy: CONFIG.startEnergy, guard: 0, domain: 0, heals: CONFIG.healUses })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
@@ -104,6 +103,7 @@
     const action = getActions(player)[actionId];
     me.energy -= action.cost;
     const inDomain = me.domain > 0; // 내 영역 안에서는 공격이 더 세다
+    const weaken = (damage) => Math.max(1, Math.round(damage * (1 - foe.guard))); // 상대의 배리어가 피해를 줄인다
 
     if (action.kind === 'charge') {
       me.energy = Math.min(CONFIG.maxEnergy, me.energy + action.gain);
@@ -113,10 +113,14 @@
       me.hp += amount;
       me.heals -= 1;
       emit({ type: 'heal', player, amount });
+    } else if (action.kind === 'guard') {
+      me.guard = action.block;
+      emit({ type: 'guard', player });
     } else if (action.kind === 'domain') {
+      const damage = weaken(action.power);
       me.domain = action.turns;
-      foe.hp = Math.max(0, foe.hp - action.power);
-      emit({ type: 'domain', player, target, damage: action.power });
+      foe.hp = Math.max(0, foe.hp - damage);
+      emit({ type: 'domain', player, target, damage });
     } else {
       const hit = random(state) < action.accuracy || inDomain;
       const lucky = hit && random(state) < CONFIG.critChance;
@@ -124,13 +128,12 @@
       let damage = 0, absorbed = 0;
       if (hit) {
         damage = action.power * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1);
-        damage = Math.max(1, Math.round(damage));
+        damage = weaken(damage);
         foe.hp = Math.max(0, foe.hp - damage);
         if (action.absorb) {
           absorbed = Math.min(Math.round(damage * action.absorb), CONFIG.maxHp - me.hp);
           me.hp += absorbed;
         }
-        if (action.burn) foe.burn = action.burn;
         if (action.drain) foe.energy = Math.max(0, foe.energy - action.drain);
       }
       emit({ type: 'attack', player, target, actionId, hit, crit, damage, absorbed });
@@ -141,21 +144,16 @@
       if (me.domain === 0) emit({ type: 'domainEnd', player });
     }
 
-    // 상대 차례 시작: 화상 피해를 입고, 주력을 회복한다.
+    // 상대 차례 시작: 상대의 배리어는 내 차례 한 번을 막고 사라진다. 상대가 주력을 회복한다.
+    foe.guard = 0;
     state.turn += 1;
     state.current = target;
-    if (foe.burn > 0) {
-      foe.burn -= 1;
-      foe.hp = Math.max(0, foe.hp - CONFIG.burnDamage);
-      emit({ type: 'burn', player: target, damage: CONFIG.burnDamage });
-      if (foe.hp <= 0) return finish();
-    }
     foe.energy = Math.min(CONFIG.maxEnergy, foe.energy + CONFIG.energyPerTurn);
     emit({ type: 'turn', turn: state.turn, player: target });
     return { state, events };
   }
 
-  // 연습 모드: 더미는 행동하지 않고, 매번 내 주력과 더미의 체력이 가득 찬다. 화상은 남아서 이어진다.
+  // 연습 모드: 더미는 행동하지 않고, 매번 내 주력과 더미의 체력이 가득 찬다.
   function readyPractice(state, player) {
     state.turn = 1;
     state.current = player;
@@ -167,7 +165,10 @@
     return readyPractice(createBattle(seed), player);
   }
   function practiceTurn(oldState, actionId) {
-    const { state, events } = takeTurn(oldState, actionId);
+    // 더미는 때리지 않으니, 배리어는 내가 다음 행동을 할 때 걷힌다.
+    const before = JSON.parse(JSON.stringify(oldState));
+    before.players[oldState.current].guard = 0;
+    const { state, events } = takeTurn(before, actionId);
     readyPractice(state, oldState.current);
     events[events.length - 1].players = JSON.parse(JSON.stringify(state.players));
     return { state, events };
@@ -184,10 +185,11 @@
       if (a.kind === 'charge') weight = me.energy >= 80 ? 0 : 3;
       else if (a.kind === 'heal') weight = CONFIG.maxHp - me.hp < a.heal ? 0 : 5 * (1 - me.hp / CONFIG.maxHp); // 많이 다쳤을수록 자주
       else if (a.kind === 'domain') weight = me.domain > 0 ? 0 : 8;
+      else if (a.kind === 'guard') weight = foe.energy >= 70 ? 3 : 0; // 상대가 큰 기술을 쓸 수 있을 때만 막는다
       else {
         weight = 1 + a.power / 10;
-        if (a.power >= foe.hp) weight += 12;
-        if (a.burn && foe.burn > 0) weight *= 0.3;
+        if (foe.guard > 0 && a.cost) weight *= 0.2; // 배리어에는 주력을 아낀다
+        if (a.power * (1 - foe.guard) >= foe.hp) weight += 12;
       }
       if (me.domain > 0 && (a.kind === 'charge' || a.kind === 'heal')) weight *= 0.4; // 영역이 열려 있을 때는 공격을 서두른다
       return { id, weight };

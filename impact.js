@@ -1,13 +1,23 @@
 'use strict';
-// 타격 이펙트: 뾰족한 하얀 빛살이 사방으로 튀고, 얇은 고리와 동그란 빛이 퍼진다. 늘 카메라를 마주 본다.
+// 타격 이펙트: 뾰족한 하얀 빛살이 사방으로 튀고, 얇은 고리와 동그란 빛이 퍼진다. 가운데부터 사라진다. 늘 카메라를 마주 본다.
 function buildImpact(THREE, scene, order) {
   const root = new THREE.Group();
   root.visible = false;
   root.renderOrder = order;
   scene.add(root);
   const materials = [];
+  // hole보다 안쪽은 그리지 않는다. 길이는 이펙트 크기를 1로 본 값이다.
+  const hole = { value: -1 }, center = { value: root.position }, unit = { value: 1 };
+  const hollow = (shader) => {
+    Object.assign(shader.uniforms, { hole, center, unit });
+    shader.vertexShader = 'uniform vec3 center; uniform float unit; varying float away;\n' + shader.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\naway = distance((modelMatrix * vec4(position, 1.)).xyz, center) / unit;');
+    shader.fragmentShader = 'uniform float hole; varying float away;\n' + shader.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\ndiffuseColor.a *= smoothstep(hole - .04, hole + .14, away);');
+  };
   const add = (geometry) => {
     const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    material.onBeforeCompile = hollow;
     materials.push(material);
     const m = new THREE.Mesh(geometry, material);
     m.renderOrder = order + materials.length * 0.01;
@@ -70,9 +80,12 @@ function buildImpact(THREE, scene, order) {
       root.position.set(x, y, 0);
       root.quaternion.copy(camera.quaternion);
       root.scale.set(size * side, size, size);
-      const fade = 1 - clamp((t - 0.45) / 0.55);
+      const gone = clamp((t - 0.26) / 0.74);
+      unit.value = size;
+      hole.value = gone > 0 ? 1.75 * gone * (1.5 - 0.5 * gone) : -1;
+      const fade = 1 - clamp((t - 0.8) / 0.2);
       glow.scale.setScalar(0.35 + 0.6 * out(t * 3));
-      glow.material.opacity = 0.9 * (1 - clamp((t - 0.2) / 0.6));
+      glow.material.opacity = 0.9 * fade;
       ring.scale.setScalar(0.35 + 0.85 * out(t * 1.6));
       ring.material.opacity = 0.85 * fade;
       core.scale.setScalar(0.6 + 0.9 * out(t * 2));
@@ -83,7 +96,7 @@ function buildImpact(THREE, scene, order) {
         const from = s.from * grow + leave * 0.35, angle = s.angle + lean;
         s.mesh.position.set(Math.cos(angle) * from, Math.sin(angle) * from, 0);
         s.mesh.rotation.z = angle;
-        s.mesh.scale.set(Math.max(0.001, s.length * grow * (1 - leave * 0.45)), Math.max(0.001, s.width * grow * (1 - leave)), 1);
+        s.mesh.scale.set(Math.max(0.001, s.length * grow * (1 - leave * 0.1)), Math.max(0.001, s.width * grow * (1 - leave * 0.55)), 1);
         s.mesh.material.opacity = clamp(fade * 1.6);
       }
       for (const d of dots) {

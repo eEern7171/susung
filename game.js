@@ -381,16 +381,17 @@
     return tween(end * pace, (u) => move(u * end));
   }
 
-  // 헤드셋을 꺼내 쓰고 배리어를 펼친다.
+  // 헤드셋을 꺼내 쓰고 배리어를 펼친다. 쓰는 동작의 시각은 모두 WEAR_PACE배로 짧아진다.
+  const WEAR_PACE = 0.6;
   async function putOnHeadset(man) {
     const { headset, barrier, resets, homeX } = man, end = 1050;
     const seen = men[viewer] === man ? 1.5 : 0; // 화면을 보는 쪽으로 몸을 돌려 헤드셋이 보이게 한다
     const move = flow(man, [[0, 'idle', homeX], [260, 'hold', homeX], [400, 'hold', homeX], [690, 'lift', homeX], [930, 'wear', homeX], [end, 'wear', homeX]], { turn: seen });
     const size = curve([120, 300], [0, 1]);
-    if (man.guarded) await man.pose('wear', 300, { turn: seen + 0.25 }); // 이미 끼고 있으면 손만 대고 배리어를 다시 펼친다
+    if (man.guarded) await man.pose('wear', 180, { turn: seen + 0.25 }); // 이미 끼고 있으면 손만 대고 배리어를 다시 펼친다
     else {
       headset.held = true;
-      await tween(end, (u) => {
+      await tween(end * WEAR_PACE, (u) => {
         if (man.resets !== resets) return;
         move(u * end);
         headset.show(size(u * end));
@@ -399,8 +400,8 @@
     if (man.resets !== resets) return;
     headset.wear();
     man.guarded = true;
-    man.pose('brace', 420);
-    await tween(520, (t) => { if (man.resets === resets) barrier.set(t, 1); });
+    man.pose('brace', 260);
+    await tween(320, (t) => { if (man.resets === resets) barrier.set(t, 1); });
   }
   // 배리어가 걷히고 헤드셋이 사라진다.
   function dropGuard(man) {
@@ -666,7 +667,7 @@
     removeEffect(wave);
   }
 
-  // 양형우의 공격이 맞는 순간 터지는 하얀 빛. 밀려나는 상대를 따라간다.
+  // 매콤 펀치와 대폭발이 맞는 순간 터지는 하얀 빛. 밀려나는 상대를 따라간다.
   const impact = buildImpact(THREE, scene, FRONT + 1);
   async function whiteHit(me, foe, size) {
     impact.start(me.facing, size);
@@ -857,7 +858,8 @@
       hitKick(action.kind === 'ultimate' || e.crit ? 1.6 : 1);
       if (wall) wall.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
       const big = action.kind === 'ultimate';
-      const effects = wall ? wait(420) : lightning ? burst(foe.homeX, me.color, big ? 2 : 0.7) : whiteHit(me, foe, big ? 1.5 : 0.95);
+      const effects = wall ? wait(420) : lightning ? burst(foe.homeX, me.color, big ? 2 : 0.7)
+        : action.kind === 'bite' ? null : whiteHit(me, foe, big ? 1 : 0.65); // 포식은 이빨만 보인다
       if (returning && !foe.isDummy) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         await Promise.all([reel(foe, me.facing, e.players[e.target].hp > 0, bite ? 'hurtBody' : 'hurtHead', pace), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
@@ -1033,9 +1035,8 @@
     shake = 0.5;
     hitKick(1.6);
     say(`${josa(FIGHTERS[e.player].name, '이', '가')} 영역을 펼쳤다! 이제 공격이 1.5배로 세진다!`);
-    const effects = whiteHit(man, men[e.target], 1.5);
     await men[e.target].pose('hit', 100);
-    await effects;
+    await wait(320);
     if (e.players[e.target].hp > 0) await men[e.target].pose('idle', 260);
     await wait(500);
   }
@@ -1078,7 +1079,7 @@
       setShot(man.homeX, { weight: 0.65, in: 0.28, swing: 0.2, up: -0.5, tilt: 0.25 });
       await putOnHeadset(man);
       showStatus(e.players);
-      await wait(500);
+      await wait(300);
     } else if (e.type === 'turn') {
       setShot();
       showStatus(e.players);
@@ -1200,6 +1201,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '하얀 타격 이펙트가 작아지고 안에서부터 사라져요. 이제 매콤 펀치와 대폭발에서만 나와요. 노이즈 캔슬링 동작이 더 빨라졌어요.',
       '노이즈 캔슬링이 2턴 동안 이어지고 배리어가 동그래졌어요. 양형우의 공격이 맞으면 하얀 빛이 터져요.',
       '양형우의 불씨 낙인이 노이즈 캔슬링으로 바뀌었어요. 헤드셋을 끼면 배리어가 다음 공격의 피해를 70% 막아요. 포식도 더 빨라졌어요.',
       '포식이 부드럽게 이어져요. 영역 안에서 번개창 같은 기술이 블랙홀에 가려지던 버그를 고쳤어요.',

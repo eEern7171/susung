@@ -37,7 +37,12 @@
   scene.background = new THREE.Color(0xcfc6da);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
   renderer.shadowMap.enabled = true;
-  let homeOpen = true, homeSince = performance.now(), lowMode = false;
+  // 게임 속 시각. 치명타 때 멈추거나 느려진다.
+  const clock = { at: performance.now(), real: performance.now(), rate: 1 };
+  const gameNow = () => clock.at + (performance.now() - clock.real) * clock.rate;
+  function setPace(rate) { clock.at = gameNow(); clock.real = performance.now(); clock.rate = rate; }
+
+  let homeOpen = true, homeSince = gameNow(), lowMode = false;
   let saver = 0; // 느린 기기에서 자동으로 낮춘 화질 단계(0~4)
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b0a8, 2));
@@ -264,7 +269,7 @@
   // ── 애니메이션 도구 ─────────────────────────────────────
   const tweens = new Set();
   function tween(ms, step) {
-    return new Promise((resolve) => tweens.add({ start: performance.now(), ms, step, resolve }));
+    return new Promise((resolve) => tweens.add({ start: gameNow(), ms, step, resolve }));
   }
   const wait = (ms) => tween(ms, () => {});
 
@@ -413,7 +418,7 @@
   // 방을 만들고 친구를 기다리는 동안: 캐릭터 없이 칠판 쪽에서 책상들을 바라본다.
   let waiting = false, glide = null; // glide: 친구가 들어오면 기다리던 자리에서 싸움 자리로 날아간다
   function setWaiting(on) {
-    if (waiting && !on && !homeOpen && !reducedMotion) glide = { from: camera.position.clone(), turn: camera.quaternion.clone(), start: performance.now() };
+    if (waiting && !on && !homeOpen && !reducedMotion) glide = { from: camera.position.clone(), turn: camera.quaternion.clone(), start: gameNow() };
     if (on) glide = null;
     waiting = on;
     for (const m of men) m.root.visible = !on;
@@ -463,10 +468,49 @@
     applyQuality();
   }
 
+  // ── 매콤 펀치 치명타: 검은 번개 ─────────────────────────
+  const flashCanvas = $('flash'), flashInk = flashCanvas.getContext('2d');
+  let flash = null; // { start, me, foe, release }
+  // 화면을 가리는 그림이 끝나면 약속이 풀린다. 그동안 게임 시간은 멈춘다.
+  function blackFlash(me, foe) {
+    stopFlash();
+    const { width, height } = renderer.domElement;
+    const size = Math.min(1, (lowMode || saver >= 2 ? 800 : 1600) / Math.max(width, height));
+    flashCanvas.width = Math.round(width * size);
+    flashCanvas.height = Math.round(height * size);
+    flashCanvas.hidden = false;
+    return new Promise((release) => {
+      flash = { start: performance.now() - (reducedMotion ? BlackFlash.HOLD : 0), me, foe, release };
+      setPace(BlackFlash.paceAt(reducedMotion ? BlackFlash.HOLD : 0));
+    });
+  }
+  function stopFlash() {
+    if (!flash) return;
+    flash.release();
+    flash = null;
+    flashCanvas.hidden = true;
+    setPace(1);
+  }
+  const flashTime = () => performance.now() - flash.start;
+  function updateFlash() {
+    const T = flashTime();
+    if (T > BlackFlash.END) return stopFlash();
+    setPace(BlackFlash.paceAt(T));
+    if (T >= BlackFlash.HOLD) flash.release();
+  }
+  function drawFlash() {
+    const { me, foe } = flash, spot = (x) => { const v = new THREE.Vector3(x, 2.02, 0).project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };
+    const at = spot(foe.homeX - me.facing * 0.2);
+    BlackFlash.draw(flashInk, flashTime(), at, spot(foe.homeX)[0] > spot(me.homeX)[0], renderer.domElement, reducedMotion ? 0 : lowMode || saver >= 2 ? 4 : 9);
+  }
+
+  let lastNow = gameNow();
   renderer.setAnimationLoop(() => {
-    const now = performance.now();
-    const gap = Math.min(100, now - lastFrame);
-    watchSpeed(now);
+    if (flash) { updateFlash(); settle = Math.max(settle, performance.now() + 500); } // 치명타 동안은 속도를 재지 않는다
+    const now = gameNow();
+    const gap = Math.min(100, now - lastNow);
+    lastNow = now;
+    watchSpeed(performance.now());
 
     for (const t of [...tweens]) {
       const raw = Math.min(1, Math.max(0, (now - t.start) / t.ms));
@@ -490,6 +534,12 @@
       camera.lookAt(0, 0.95, 0);
     } else {
       placeBattleCamera(now, gap);
+      if (flash && !reducedMotion) {
+        const [x, y, roll] = BlackFlash.quake(flashTime());
+        camera.translateX(x);
+        camera.translateY(y);
+        camera.rotateZ(roll);
+      }
       if (glide) {
         const t = Math.min(1, (now - glide.start) / 1100), left = 1 - t * t * (3 - 2 * t);
         camera.position.lerp(glide.from, left);
@@ -502,6 +552,7 @@
     domain.update(now / 1000, camera);
     updateDummy(gap);
     renderer.render(scene, camera);
+    if (flash) drawFlash();
   });
 
   function removeEffect(object) {
@@ -688,6 +739,7 @@
     if (action.kind === 'melee' && !lightning) {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await new Promise((landed) => { returning = straightPunch(me, foe, landed); });
+      if (e.crit) await blackFlash(me, foe);
     } else if (action.kind === 'melee') {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await Promise.all([me.pose('windup', 260), moveTo(foe.homeX - me.facing * 1.15, 300)]);
@@ -841,7 +893,7 @@
     film.play().catch(() => {}); // 영상이 막혀도 띠와 글자는 나온다
     fx.hidden = false;
     man.pose('sign', 260);
-    return new Promise((resolve) => { cine = { man, start: performance.now(), game, arrived: false, resolve }; });
+    return new Promise((resolve) => { cine = { man, start: gameNow(), game, arrived: false, resolve }; });
   }
 
   // 영역이 끝나면 하얀 유리 조각처럼 깨진다.
@@ -995,9 +1047,10 @@
 
   function openHome(notice) {
     homeOpen = true;
+    stopFlash();
     setWaiting(false);
     setShot();
-    homeSince = performance.now();
+    homeSince = gameNow();
     document.body.classList.add('at-home');
     men.forEach((m) => m.reset());
     showDomain(false);
@@ -1055,6 +1108,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '매콤 펀치에 치명타가 터지면 검은 번개가 치고 화면이 흔들려요. 양형우의 치명타는 이제 매콤 펀치에서만 터져요.',
       '양형우의 매콤 펀치가 부드럽게 이어지는 스트레이트로 바뀌었어요.',
       '전투 카메라가 더 역동적으로 움직여요. 친구를 기다릴 때는 빈 교실이 보이고, 포식의 이빨이 하얘졌어요.',
       '양형우의 팔이 더 두꺼워졌어요.',

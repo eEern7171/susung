@@ -23,15 +23,15 @@
     heal: { name: '회복', kind: 'heal', cost: 0, heal: 25, desc: '체력 +25' },
   };
 
-  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율
+  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율, noCrit: 치명타가 터지지 않는다
   const FIGHTERS = [
     {
       name: '양형우', color: 0xff5a36,
       skills: {
         punch: { name: '매콤 펀치', kind: 'melee', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
-        devour: { name: '포식', kind: 'bite', cost: 30, power: 25, accuracy: 1, absorb: 0.2, desc: '피해 25, 피해의 20% 회복' },
-        ember: { name: '불씨 낙인', kind: 'projectile', cost: 40, power: 14, accuracy: 1, burn: 3, desc: '피해 14, 3턴 화상' },
-        blast: { name: '대폭발', kind: 'ultimate', cost: 80, power: 48, accuracy: 1, desc: '피해 48' },
+        devour: { name: '포식', kind: 'bite', cost: 30, power: 25, accuracy: 1, absorb: 0.2, noCrit: true, desc: '피해 25, 피해의 20% 회복' },
+        ember: { name: '불씨 낙인', kind: 'projectile', cost: 40, power: 14, accuracy: 1, burn: 3, noCrit: true, desc: '피해 14, 3턴 화상' },
+        blast: { name: '대폭발', kind: 'ultimate', cost: 80, power: 48, accuracy: 1, noCrit: true, desc: '피해 48' },
         domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 30, accuracy: 1, turns: 3, desc: '피해 30, 3턴간 공격 1.5배' },
       },
     },
@@ -119,7 +119,7 @@
       emit({ type: 'domain', player, target, damage: action.power });
     } else {
       const hit = random(state) < action.accuracy || inDomain;
-      const crit = hit && random(state) < CONFIG.critChance;
+      const crit = hit && random(state) < CONFIG.critChance && !action.noCrit;
       let damage = 0, absorbed = 0;
       if (hit) {
         damage = action.power * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1);

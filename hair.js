@@ -1,8 +1,13 @@
 'use strict';
+// 앞머리 가닥: [방향, 내려오는 깊이, 폭, 옆으로 휘는 정도]
+const DEFAULT_FRINGE = [[-0.72, 1.5, 0.036, 0.1], [-0.46, 1.42, 0.034, 0.14], [-0.2, 1.36, 0.03, -0.1],
+  [0.05, 1.45, 0.028, 0.16], [0.3, 1.32, 0.033, -0.12], [0.52, 1.46, 0.034, 0.1], [0.78, 1.52, 0.037, -0.08]];
 // 머리카락: 정수리에서 흘러내리는 머리 가닥을 하나의 모양으로 합쳐서 만든다. 앞은 +z 방향이다.
-function buildHair(THREE, headRadius) {
+// style: seed 가닥의 배치, color 색, length 내려오는 길이, lift 부푼 정도, flick 끝이 뻗친 정도, fringe 앞머리
+function buildHair(THREE, headRadius, style) {
+  const { seed: start = 11, color = [0.030, 0.026, 0.030], length = 1, lift: puff = 1, flick: wild = 1, fringe = DEFAULT_FRINGE } = style;
   const positions = [], colors = [], index = [];
-  let seed = 11;
+  let seed = start;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const between = (a, b) => a + (b - a) * random();
   const at = (theta, phi, r) => new THREE.Vector3(
@@ -10,11 +15,11 @@ function buildHair(THREE, headRadius) {
   // 방향(0 앞, π 뒤)마다 머리카락이 내려오는 깊이
   const hairline = (phi) => {
     const back = (1 - Math.cos(phi)) / 2;
-    return 1.1 + 1.05 * Math.pow(back, 0.55);
+    return (1.1 + 1.05 * Math.pow(back, 0.55)) * length;
   };
   const push = (v, shade) => {
     positions.push(v.x, v.y, v.z);
-    colors.push(0.030 * shade, 0.026 * shade, 0.030 * shade);
+    colors.push(...color.map((c) => c * shade));
     return positions.length / 3 - 1;
   };
 
@@ -57,15 +62,14 @@ function buildHair(THREE, headRadius) {
     for (let i = 0; i < count; i++) {
       const phi = ((i + between(-0.35, 0.35)) / count) * Math.PI * 2;
       lock(phi, from + between(-0.05, 0.05), hairline(phi) * reach * between(0.9, 1.08), width * between(0.8, 1.2),
-        lift * between(0.6, 1.3), between(-0.22, 0.3), flick * between(0.2, 1.4));
+        lift * puff * between(0.6, 1.3), between(-0.22, 0.3), flick * wild * between(0.2, 1.4));
     }
   };
   ring(30, 0.45, 1.06, 0.043, 0.05, 0.03);
   ring(24, 0.2, 0.92, 0.046, 0.09, 0.08);
   ring(15, 0.03, 0.66, 0.045, 0.13, 0.13);
   // 이마로 내려온 앞머리
-  for (const [phi, to, width, swirl] of [[-0.72, 1.5, 0.036, 0.1], [-0.46, 1.42, 0.034, 0.14], [-0.2, 1.36, 0.03, -0.1],
-    [0.05, 1.45, 0.028, 0.16], [0.3, 1.32, 0.033, -0.12], [0.52, 1.46, 0.034, 0.1], [0.78, 1.52, 0.037, -0.08]]) {
+  for (const [phi, to, width, swirl] of fringe) {
     lock(phi, 0.3, to + 0.14, width, 0.085, swirl, 0.035);
   }
 

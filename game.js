@@ -159,13 +159,32 @@
   }
 
   // 기본 캐릭터를 175cm, 65kg으로 볼 때 양형우는 166cm, 80kg이다.
+  // hair: 머리카락 모양(없으면 민머리), top: 교복 윗옷, own: 양형우만 쓰는 쫀드기와 헤드셋
   const LOOKS = [
-    { skin: 0xa56b45, height: 166 / 175, build: { belly: 1.36, chest: 1.22, limb: 1.22, arm: 1.6 } },
-    { skin: 0xe0a076, height: 1 },
+    { skin: 0xa56b45, height: 166 / 175, build: { belly: 1.36, chest: 1.22, limb: 1.22, arm: 1.6 }, hair: {}, top: 'shirt', own: true },
+    { skin: 0xe0a076, height: 1, top: 'polo' },
   ];
-  function createStickman(index) {
-    const look = LOOKS[index];
-    const color = FIGHTERS[index].color;
+  // 아직 스킬이 없는 캐릭터. 캐릭터 선택과 홈 화면에만 나온다. 스킬이 생기면 rules.js의 FIGHTERS로 옮긴다.
+  const NEWCOMERS = [
+    { // 짧고 삐죽한 머리
+      name: '임용현', color: 0x3ecf8e,
+      look: { skin: 0xd99c70, height: 1, top: 'shirt', hair: { seed: 23, length: 0.8, lift: 0.8, flick: 3.2,
+        fringe: [[-0.6, 1.0, 0.036, 0.05], [-0.3, 0.92, 0.036, -0.08], [0, 0.95, 0.036, 0.06], [0.3, 0.9, 0.036, 0.1], [0.6, 1.0, 0.036, -0.05]] } },
+    },
+    { // 가운데에서 갈라진 갈색 머리
+      name: '천재영', color: 0xf2b632,
+      look: { skin: 0xe8b48e, height: 1, top: 'polo', hair: { seed: 37, color: [0.075, 0.036, 0.018], length: 1.08, lift: 1.5, flick: 0.6,
+        fringe: [[-0.95, 1.6, 0.05, -0.25], [-0.62, 1.52, 0.05, -0.5], [-0.32, 1.36, 0.048, -0.68], [-0.1, 1.12, 0.044, -0.72],
+          [0.1, 1.12, 0.044, 0.72], [0.32, 1.36, 0.048, 0.68], [0.62, 1.52, 0.05, 0.5], [0.95, 1.6, 0.05, 0.25]] } },
+    },
+    { // 이마를 덮는 차분한 머리
+      name: '유경빈', color: 0xa77bff,
+      look: { skin: 0xe2a981, height: 1, top: 'shirt', hair: { seed: 51, color: [0.022, 0.024, 0.036], length: 1.1, lift: 1.1, flick: 0,
+        fringe: [-0.96, -0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72, 0.96].map((phi, i) => [phi, 1.42 + (i % 2) * 0.06, 0.05, 0.04]) } },
+    },
+  ];
+  // index: 서는 자리 (0 왼쪽, 1 오른쪽)
+  function createStickman(index, look = LOOKS[index], color = FIGHTERS[index].color) {
     const skin = new THREE.MeshStandardMaterial({ color: look.skin, roughness: 0.55 });
     const root = new THREE.Group();
     root.scale.setScalar(look.height);
@@ -191,7 +210,7 @@
     part('torso', spine);
     part('neck', spine, 0, 0.775 * TORSO + 0.035);
     const head = part('head', spine, 0, 0.775 * TORSO + 0.365);
-    if (index === 0) head.add(buildHair(THREE, 0.3)); // 양형우만 머리카락이 있다
+    if (look.hair) head.add(buildHair(THREE, 0.3, look.hair));
 
     const joints = { spine };
     const feet = {};
@@ -218,7 +237,7 @@
       arm.children[0].scale.set(0.82, 0.5, 0.82); // 팔을 들어도 소매 밖으로 살이 나오지 않게 팔꿈치 쪽만 남긴다
       arm.children[0].position.y = -0.21;
     }
-    const outfit = wearUniform(THREE, index === 0 ? 'shirt' : 'polo', {
+    const outfit = wearUniform(THREE, look.top, {
       spine, arms: pick('arm'), legs: pick('leg'), shins: pick('shin'), feet: [feet.L, feet.R], torso: TORSO, leg: LEG, footShape: SHAPES.foot,
     });
 
@@ -269,7 +288,7 @@
         man.barrier.update(time, root.position.x);
       }
     };
-    if (index === 0) {
+    if (look.own) {
       const hands = [joints.foreL.children[1], joints.foreR.children[1]];
       man.snack = buildSnack(THREE, spine, ...hands);
       man.headset = buildHeadset(THREE, head, ...hands);
@@ -425,6 +444,18 @@
     if (!o.isMesh) return;
     for (const material of [o.material].flat()) Object.assign(material, { stencilWrite: true, stencilRef: i + 1, stencilZPass: THREE.ReplaceStencilOp });
   }));
+
+  // ── 스킬이 없는 캐릭터 ─────────────────────────────────
+  // 고르면 홈 화면의 왼쪽 자리에 양형우 대신 선다. 처음 고를 때 만든다.
+  let guest = null; // 지금 고른 NEWCOMERS 항목
+  function showGuest() {
+    if (guest && !guest.man) {
+      guest.man = createStickman(0, guest.look, guest.color);
+      guest.man.mark.visible = false;
+    }
+    for (const { man } of NEWCOMERS) if (man) man.root.visible = homeOpen && man === guest?.man;
+    men[0].root.visible = !(homeOpen && guest);
+  }
 
   // ── 연습 더미 ──────────────────────────────────────────
   const dummy = buildDummy(THREE);
@@ -608,6 +639,7 @@
       m.mark.visible = !homeOpen && !waiting && i === viewer; // 한 기기에서 둘이 할 때는 지금 차례인 쪽
       m.mark.position.x = m.root.position.x;
     });
+    if (homeOpen && guest) guest.man.update(now / 1000);
     if (!lowMode && saver < 3) classroom.update(now / 1000); // 저사양에서는 선풍기를 멈춘다
     shake *= 0.88;
     if (homeOpen) {
@@ -1154,9 +1186,11 @@
     $('homeNotice').textContent = notice || (softwareOnly && !hintClosed ? SLOW_HINT : '');
     showCurrent(null);
     showButtons([]);
+    showGuest();
   }
   function closeHome() {
     homeOpen = false;
+    showGuest();
     view = null;
     document.body.classList.remove('at-home');
     resize();
@@ -1201,6 +1235,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '새 캐릭터 임용현, 천재영, 유경빈이 생겼어요. 스킬은 아직 준비 중이라 캐릭터 선택과 홈 화면에서만 볼 수 있어요.',
       '매콤 펀치에 치명타가 터지면 하얀 이펙트 없이 검은 번개만 나와요.',
       '하얀 타격 이펙트가 작아지고 안에서부터 사라져요. 이제 매콤 펀치와 대폭발에서만 나와요. 노이즈 캔슬링 동작이 더 빨라졌어요.',
       '노이즈 캔슬링이 2턴 동안 이어지고 배리어가 동그래졌어요. 양형우의 공격이 맞으면 하얀 빛이 터져요.',
@@ -1275,9 +1310,12 @@
   }
 
   // ── 캐릭터 선택 ────────────────────────────────────────
+  const ROSTER = [...FIGHTERS, ...NEWCOMERS];
   function pickFighter(index) {
-    picked = index;
-    $('pickedName').textContent = FIGHTERS[index].name;
+    guest = NEWCOMERS[index - FIGHTERS.length] ?? null;
+    if (!guest) picked = index;
+    showGuest();
+    $('pickedName').textContent = ROSTER[index].name;
     [...$('fighters').children].forEach((card, i) => card.setAttribute('aria-pressed', i === index));
     try { localStorage.setItem('fighter', index); } catch { /* 저장이 막힌 브라우저 */ }
   }
@@ -1285,32 +1323,33 @@
     if (!$('picker').hidden) return closePicker(); // 다시 누르면 닫는다
     $('sheet').hidden = true;
     $('picker').hidden = false;
-    $('fighters').children[picked].focus();
+    $('fighters').querySelector('[aria-pressed="true"]').focus();
   }
   function closePicker() {
     $('picker').hidden = true;
     $('openPicker').focus();
   }
   function setUpPicker() {
-    $('fighters').replaceChildren(...FIGHTERS.map((fighter, i) => {
-      const card = make('button', 'fighter');
+    $('fighters').replaceChildren(...ROSTER.map((fighter, i) => {
+      const card = make('button', fighter.skills ? 'fighter' : 'fighter newcomer');
       card.type = 'button';
       card.style.setProperty('--color', '#' + fighter.color.toString(16).padStart(6, '0'));
       const face = make('img'), skills = make('span', 'skills');
       face.src = `face-${i}.jpg`;
       face.alt = '';
-      for (const skill of Object.values(fighter.skills)) {
+      if (!fighter.skills) skills.append(make('span', '', '스킬 준비 중'));
+      for (const skill of Object.values(fighter.skills ?? {})) {
         const line = make('span', '', skill.name);
         line.append(make('small', '', skill.desc));
         skills.append(line);
       }
       card.append(face, make('b', '', fighter.name), skills);
-      card.onclick = () => { pickFighter(i); closePicker(); };
+      card.onclick = () => { pickFighter(i); closeNotice(); closePicker(); };
       return card;
     }));
     let saved = null;
     try { saved = localStorage.getItem('fighter'); } catch { /* 저장이 막힌 브라우저 */ }
-    pickFighter(saved === '1' ? 1 : 0);
+    pickFighter(ROSTER[saved] ? Number(saved) : 0);
     $('openPicker').onclick = openPicker;
     $('closePicker').onclick = closePicker;
   }
@@ -1331,7 +1370,10 @@
 
   function setUpHome() {
     setUpPicker();
-    $('play').onclick = openModes;
+    $('play').onclick = () => {
+      if (!guest) return openModes();
+      $('homeNotice').textContent = `${josa(guest.name, '은', '는')} 아직 스킬이 없어요. 다른 캐릭터를 골라 주세요.`;
+    };
     $('closeModes').onclick = closeModes;
     $('modeDuel').onclick = () => goOnline();
     $('modeLocal').onclick = () => startOffline('local');

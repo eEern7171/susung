@@ -1015,7 +1015,9 @@
     }
   }
 
-  const nameOf = (player) => (men[player].isDummy ? '연습 더미' : fighterOf(player).name);
+  // 둘이 같은 캐릭터면 상대 쪽 이름 앞에 '상대'를 붙여 구별한다.
+  const nameOf = (player) => (men[player].isDummy ? '연습 더미'
+    : (player !== me && men[0].who === men[1].who ? '상대 ' : '') + fighterOf(player).name);
 
   function popup(player, text, color, damage = 0) {
     if (men[player].isDummy) return showDamage(text, damage);
@@ -1098,7 +1100,7 @@
       const from = me.root.position.x;
       return tween(ms, (t) => { me.root.position.x = from + (x - from) * t; });
     };
-    say(`${fighterOf(e.player).name}의 ${action.name}!`);
+    say(`${nameOf(e.player)}의 ${action.name}!`);
     const wall = foe.guarded ? foe.barrier : null; // 배리어가 있으면 그 겉면에서 막힌다
     const hitX = foe.homeX - (wall ? me.facing * wall.radius : 0);
     let returning = null; // 때리고 돌아오는 것까지 한 동작인 공격
@@ -1169,7 +1171,7 @@
     await Promise.all(back);
     if (e.absorbed) {
       popup(e.player, `+${e.absorbed}`, '#7dffa0');
-      say(`${josa(fighterOf(e.player).name, '이', '가')} 체력을 ${e.absorbed} 흡수했다!`);
+      say(`${josa(nameOf(e.player), '이', '가')} 체력을 ${e.absorbed} 흡수했다!`);
       await wait(350);
     }
     await wait(350);
@@ -1313,7 +1315,7 @@
 
   async function playDomain(e) {
     const man = men[e.player], from = game;
-    say(`${fighterOf(e.player).name}의 영역 전개!`);
+    say(`${nameOf(e.player)}의 영역 전개!`);
     await runCine(man);
     if (from !== game) return;
     showStatus(e.players);
@@ -1321,7 +1323,7 @@
     popup(e.target, `-${e.damage}`, '#ffffff', e.damage);
     shake = 0.5;
     hitKick(1.6);
-    say(`${josa(fighterOf(e.player).name, '이', '가')} 영역을 펼쳤다! 이제 공격이 1.5배로 세진다!`);
+    say(`${josa(nameOf(e.player), '이', '가')} 영역을 펼쳤다! 이제 공격이 1.5배로 세진다!`);
     await men[e.target].pose('hit', 100);
     await wait(320);
     if (e.players[e.target].hp > 0) await men[e.target].pose('idle', 260);
@@ -1337,6 +1339,7 @@
     if (e.type === 'domainEnd') {
       say(`${name}의 영역이 사라졌다!`);
       showStatus(e.players);
+      if (e.players.some((p) => p.domain > 0)) return wait(600); // 상대의 영역은 아직 열려 있다
       if (reducedMotion) { showDomain(false); return wait(600); }
       const breaking = shatter();
       showDomain(false);
@@ -1493,6 +1496,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '친구와 같은 캐릭터를 골라도 그대로 대전할 수 있어요.',
       '유현민에게 뎀프시롤 스킬이 생겨서 이제 유현민으로 대전할 수 있어요. 좌우로 흔들며 파고들어 훅을 여섯 번 꽂아요.',
       '유경빈, 천재영, 유현민, 임용현의 키와 체형, 옷이 바뀌었어요. 유현민과 임용현은 머리도 새로 했어요.',
       '어떤 캐릭터를 골라도 처음 양형우가 있던 자리에 서요. 홈 화면과 대전이 모두 같아요.',
@@ -1795,7 +1799,7 @@
       return;
     }
     showCurrent(null);
-    const text = state.winner === 'draw' ? '무승부!' : `${fighterOf(state.winner).name} 승리!`;
+    const text = state.winner === 'draw' ? '무승부!' : `${nameOf(state.winner)} 승리!`;
     if (mode === 'online') askRematch(text);
     else showResult(`${text} 다시 해볼까?`);
     if (inbox.length) onMessage(inbox.shift());
@@ -1893,9 +1897,8 @@
     if (isHost) {
       // 참가자가 보낸 값은 항상 규칙으로 검사한다.
       if (message.type === 'hello' && !state) {
-        // 같은 캐릭터를 골랐으면 방장이 쓰고, 참가자는 남은 캐릭터를 쓴다.
-        const rivals = others();
-        pair = [picked, rivals.includes(message.fighter) ? message.fighter : rivals[0]];
+        // 둘이 같은 캐릭터를 골라도 된다. 모르는 캐릭터면 다른 캐릭터로 바꾼다.
+        pair = [picked, Number.isInteger(message.fighter) && FIGHTERS[message.fighter] ? message.fighter : others()[0]];
         startOnlineMatch();
       } else if (message.type === 'pick' && state && message.turn === state.turn
         && typeof message.id === 'string' && Rules.canUse(state, 1 - me, message.id)) {

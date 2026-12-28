@@ -522,12 +522,13 @@
   let front = 1; // 전투 카메라가 교실의 어느 쪽에 있는지. 사물함을 보는 쪽 1 ~ 반대쪽 -1
   // 영역 전개의 흰 얼룩보다 나중에 그린다.
   const drawLate = (object) => object.traverse((o) => { if (o.isGroup) o.renderOrder = 2; });
-  // 뎀프시롤의 푸른 잔상으로 쓸 똑같은 모형
+  // 뎀프시롤의 하늘색 잔상으로 쓸 똑같은 모형
   function buildEcho(slot, who) {
     const echo = createStickman(slot, who);
     // 불투명한 것처럼 가까운 것부터 그리되 뒤가 비치게 한다. 몸 안쪽이 겹쳐 보이지 않는다.
     echo.ink = new THREE.MeshBasicMaterial({
-      color: 0x4178ff, toneMapped: false, blending: THREE.CustomBlending,
+      color: 0x9adfff, toneMapped: false, blending: THREE.CustomBlending,
+      blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, // 화면 자체가 비쳐서 어두워지지 않게 한다
       stencilWrite: true, stencilRef: slot + 1, stencilFunc: THREE.NotEqualStencilFunc, // 본래 몸은 가리지 않는다
     });
     echo.root.traverse((o) => {
@@ -712,7 +713,8 @@
   const flashCanvas = $('flash'), flashInk = flashCanvas.getContext('2d');
   let flash = null; // { start, me, foe, release }
   // 화면을 가리는 그림이 끝나면 약속이 풀린다. 그동안 게임 시간은 멈춘다.
-  function blackFlash(me, foe) {
+  // quick: 연타 도중이라 짧게 멈추고 바로 이어진다
+  function blackFlash(me, foe, quick = false) {
     stopFlash();
     const { width, height } = renderer.domElement;
     const size = Math.min(1, (lowMode || saver >= 2 ? 800 : 1600) / Math.max(width, height));
@@ -720,7 +722,7 @@
     flashCanvas.height = Math.round(height * size);
     flashCanvas.hidden = false;
     return new Promise((release) => {
-      flash = { start: performance.now() - (reducedMotion ? BlackFlash.HOLD : 0), me, foe, release };
+      flash = { start: performance.now() - (reducedMotion ? BlackFlash.HOLD : 0), me, foe, release, quick };
       setPace(BlackFlash.paceAt(reducedMotion ? BlackFlash.HOLD : 0));
     });
   }
@@ -731,11 +733,11 @@
     flashCanvas.hidden = true;
     setPace(1);
   }
-  const flashTime = () => performance.now() - flash.start;
+  const flashTime = () => (performance.now() - flash.start) * (flash.quick ? 1.5 : 1);
   function updateFlash() {
     const T = flashTime();
     if (T > BlackFlash.END) return stopFlash();
-    setPace(BlackFlash.paceAt(T));
+    setPace(flash.quick && T >= BlackFlash.HOLD ? 1 : BlackFlash.paceAt(T));
     if (T >= BlackFlash.HOLD) flash.release();
   }
   function drawFlash() {
@@ -834,10 +836,10 @@
   });
   const HOOK_END = -roll.side(roll.FIRST + roll.hits.length - 1); // 마지막 훅에 고개가 돌아가는 쪽
   // 좌우로 흔들며 파고든 뒤 훅을 번갈아 여섯 번 꽂는다. 마지막 훅이 닿는 순간 onHit이 불린다. 돌아온 것이 끝나면 약속이 풀린다.
-  function dempseyRoll(me, foe, wall, onHit) {
+  function dempseyRoll(me, foe, wall, e, onHit) {
     const { resets } = me, hurtResets = foe.resets, { hits, FIRST, END } = roll, last = hits.length - 1;
     const gap = Math.abs(foe.homeX - me.homeX), edge = wall ? wall.radius : foe.isDummy ? 0.34 : 0.24; // edge: 상대의 가운데에서 주먹이 닿는 곳까지
-    const root = roll.approach(gap - edge - 0.98), x = (t) => me.homeX + me.facing * root(t);
+    const root = roll.approach(gap - edge - 1.08), x = (t) => me.homeX + me.facing * root(t);
     const high = wall ? 1.45 : foe.isDummy ? 1.42 : foe.rig.head.getWorldPosition(new THREE.Vector3()).y - 0.1;
     const spots = hits.map((_, i) => ({ x: gap - edge, y: high + (i === last ? 0.04 : 0) }));
     const under = flow(me, [[0, 'idle', 0], [roll.START, 'guard', 0], [hits[last] + 230, 'guard', 0], [hits[last] + 440, 'back', 0], [END, 'idle', 0]]);
@@ -862,11 +864,11 @@
     };
     const echoes = reducedMotion ? [] : me.echoes.slice(0, lowMode || saver >= 2 ? 1 : 2);
     // 훅이 닿을 때마다 잠깐 느려졌다가 풀린다.
-    const slack = hits.map((_, i) => (i === last ? 120 : 38)), total = slack.reduce((a, b) => a + b);
+    const slack = hits.map((_, i) => (i === last ? 120 : 20)), total = slack.reduce((a, b) => a + b);
     const clock = (w) => {
       let t = w, sum = 0;
       hits.forEach((at, i) => {
-        const s = Math.max(0, Math.min(1, (w - at - sum) / (i === last ? 230 : 95)));
+        const s = Math.max(0, Math.min(1, (w - at - sum) / (i === last ? 230 : 60)));
         t -= slack[i] * s * s * (3 - 2 * s);
         sum += slack[i];
       });
@@ -880,13 +882,13 @@
       if (me.resets !== resets) return clear();
       const t = clock(u * (END + total));
       place(me, t);
-      // 푸른 잔상이 조금 늦게 따라온다.
+      // 하늘색 잔상이 조금 늦게 따라온다.
       const shown = Math.min(1, Math.max(0, (t - 420) / 200)) * Math.min(1, Math.max(0, (hits[last] + 260 - t) / 160));
       echoes.forEach((echo, i) => {
         echo.root.visible = shown > 0;
         if (!shown) return;
-        place(echo, t - 75 * (i + 1));
-        echo.ink.opacity = [0.42, 0.24][i] * shown;
+        place(echo, t - 65 * (i + 1));
+        echo.ink.opacity = [0.36, 0.2][i] * shown;
         echo.update(t / 1000);
       });
       // 하얀 궤적: 흔들 때는 머리를, 때릴 때는 주먹을 따라간다.
@@ -907,10 +909,17 @@
           foe.sway = d;
           onHit();
         } else {
+          const blow = e.hits?.[struck];
           shake = Math.max(shake, 0.14);
           hitKick(0.55);
           if (wall) wall.strike(-me.facing, 0.25);
-          else impact.start(me.facing * d, 0.4);
+          impact.stop();
+          if (blow) { // 주먹 한 대마다 피해가 들어간다
+            showStatus(e.players.map((p, i) => (i === e.target ? { ...p, hp: blow.hp } : p)));
+            popupBlow(e.target, blow, d * 46);
+          }
+          if (blow?.crit) blackFlash(me, foe, true);
+          else if (!wall) impact.start(me.facing * d, 0.4);
         }
       }
       if (struck < 0 || struck === last || foe.resets !== hurtResets) return;
@@ -1019,14 +1028,15 @@
   const nameOf = (player) => (men[player].isDummy ? '연습 더미'
     : (player !== me && men[0].who === men[1].who ? '상대 ' : '') + fighterOf(player).name);
 
-  function popup(player, text, color, damage = 0) {
+  const popupBlow = (player, { crit, damage }, shift) => popup(player, `${crit ? '치명타! ' : ''}-${damage}`, crit ? '#ffe14d' : '#ffffff', damage, shift);
+  function popup(player, text, color, damage = 0, shift = 0) {
     if (men[player].isDummy) return showDamage(text, damage);
     const v = new THREE.Vector3(men[player].homeX, 2.7, 0).project(camera);
     const el = document.createElement('div');
     el.className = 'popup';
     el.textContent = text;
     el.style.color = color;
-    el.style.left = (v.x + 1) * 50 + '%';
+    el.style.left = `calc(${(v.x + 1) * 50}% + ${shift}px)`;
     el.style.top = `max(80px, ${(1 - v.y) * 50}%)`;
     $('popups').append(el);
     setTimeout(() => el.remove(), 1000);
@@ -1111,7 +1121,8 @@
       setShot(foe.homeX, { weight: 0.55, in: 0.28, swing: 0.8, up: -0.7, roll: 0.05 });
       await new Promise((landed) => { returning = goWild(me, foe, wall, landed); });
     } else if (action.kind === 'dempsey') {
-      await new Promise((landed) => { returning = dempseyRoll(me, foe, wall, landed); });
+      await new Promise((landed) => { returning = dempseyRoll(me, foe, wall, e, landed); });
+      if (e.crit) await blackFlash(me, foe);
     } else if (action.kind === 'melee' && !lightning) {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await new Promise((landed) => { returning = straightPunch(me, foe, landed); });
@@ -1140,14 +1151,14 @@
 
     showStatus(e.players);
     if (e.hit) {
-      popup(e.target, `${e.crit ? '치명타! ' : ''}-${e.damage}`, e.crit ? '#ffe14d' : '#ffffff', e.damage);
+      popupBlow(e.target, e.hits?.at(-1) ?? e);
       const rolling = action.kind === 'dempsey';
       shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : rolling ? 0.36 : 0.15);
       hitKick(action.kind === 'ultimate' || e.crit || rolling ? 1.6 : 1);
       if (wall) wall.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
       const big = action.kind === 'ultimate';
       const effects = wall ? wait(420) : lightning ? burst(foe.homeX, me.color, big ? 2 : 0.7)
-        : action.kind === 'bite' || (e.crit && action.kind === 'melee') ? null : whiteHit(me, foe, big ? 1 : rolling ? 0.8 : action.kind === 'jab' ? 0.45 : 0.65, rolling && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 매콤 펀치의 치명타는 검은 번개만 보인다
+        : action.kind === 'bite' || (e.crit && (action.kind === 'melee' || rolling)) ? null : whiteHit(me, foe, big ? 1 : rolling ? 0.8 : action.kind === 'jab' ? 0.45 : 0.65, rolling && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 매콤 펀치의 치명타는 검은 번개만 보인다
       if (returning && !foe.isDummy && !wall) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         const alive = e.players[e.target].hp > 0;
@@ -1496,6 +1507,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '뎀프시롤이 갈수록 빨라지고, 주먹 한 대마다 피해가 들어가요. 한 대마다 10% 확률로 흑섬이 터져요.',
       '친구와 같은 캐릭터를 골라도 그대로 대전할 수 있어요.',
       '유현민에게 뎀프시롤 스킬이 생겨서 이제 유현민으로 대전할 수 있어요. 좌우로 흔들며 파고들어 훅을 여섯 번 꽂아요.',
       '유경빈, 천재영, 유현민, 임용현의 키와 체형, 옷이 바뀌었어요. 유현민과 임용현은 머리도 새로 했어요.',

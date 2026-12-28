@@ -8,9 +8,9 @@ function buildDempsey(THREE, curve) {
   const smooth = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const mix = (a, b, t) => a + (b - a) * t;
 
-  // ── 박자 ─────────────────────────────────────────────
+  // ── 박자: 갈수록 빨라진다 ────────────────────────────────
   // 몸이 가운데를 지나 반대쪽으로 넘어가는 순간들. 앞쪽은 흔들기만 하고, 뒤쪽은 그 순간에 훅이 꽂힌다.
-  const START = 330, WEAVES = [400, 390, 370, 340, 310], HOOKS = [360, 340, 310, 290, 400], FINISH = 760;
+  const START = 330, WEAVES = [460, 405, 360, 325, 300], HOOKS = [285, 255, 230, 205, 185], FINISH = 760;
   const beats = [START];
   for (const ms of [...WEAVES, ...HOOKS]) beats.push(beats.at(-1) + ms);
   const FIRST = WEAVES.length;
@@ -48,8 +48,8 @@ function buildDempsey(THREE, curve) {
   const COVER = [0.125, 0.79, 0.37, 0.45, -1, 0.05];
   // 자기 훅이 닿은 때가 0, 반대 손의 훅이 1, 다시 자기 훅이 2
   const SWING = [
-    [0, 0.02, 0.62, 0.66, 1, 0.45, -0.1], [0.12, -0.26, 0.68, 0.54, 0.9, 0.6, 0.2], [0.28, -0.4, 0.62, 0.36, 0.7, 0.4, 0.6], [0.5, -0.1, 0.66, 0.38, 0.6, -0.5, 0.5], [0.74, 0.16, 0.66, 0.34, 0.6, -0.8, -0.1],
-    [1, 0.46, 0.34, -0.06, 0.5, 0.1, -1], [1.18, 0.66, 0.3, -0.3, 0.4, 0.5, -1], [1.45, 0.56, 0.06, -0.06, 0.4, 0, -1], [1.7, 0.6, 0.06, 0.16, 0.6, -0.2, -1], [1.87, 0.7, 0.34, 0.4, 1, -0.1, -0.7],
+    [0, 0.1, 0.64, 0.8, 1, 0.45, -0.1], [0.14, -0.34, 0.68, 0.62, 0.9, 0.6, 0.2], [0.3, -0.5, 0.58, 0.36, 0.7, 0.4, 0.6], [0.5, -0.16, 0.62, 0.4, 0.6, -0.5, 0.5], [0.74, 0.16, 0.66, 0.34, 0.6, -0.8, -0.1],
+    [1, 0.52, 0.34, -0.1, 0.5, 0.1, -1], [1.18, 0.84, 0.36, -0.4, 0.4, 0.5, -1], [1.45, 0.86, 0.12, -0.34, 0.4, 0, -1], [1.7, 0.98, 0.2, -0.08, 0.6, -0.2, -1], [1.87, 1.04, 0.42, 0.34, 1, -0.1, -0.7],
   ];
   const HOOK_ARM = (i) => (side(FIRST + i) > 0 ? 1 : 0); // 0 왼손, 1 오른손
   const armAt = [0, 1].map((arm) => {
@@ -147,7 +147,7 @@ function buildDempsey(THREE, curve) {
         const on = t < at ? smooth(at - 75, at - 8, t) : 1 - smooth(at + 12, at + 80, t);
         if (!on) return;
         const pass = min(1, max(-1, (t - at) / 60)); // 바깥에서 안쪽으로 훑는다
-        pole.set(o * (0.27 - 0.24 * pass), spots[k].y / size, (spots[k].x - root(t)) / size - 0.1).sub(rig.hips.position).applyQuaternion(footQ.copy(spineQ).invert());
+        pole.set(o * (0.16 - 0.5 * pass), spots[k].y / size, (spots[k].x - root(t)) / size - 0.1).sub(rig.hips.position).applyQuaternion(footQ.copy(spineQ).invert());
         target.lerp(pole, on);
       });
       reach(target.sub(shoulder), pole.set(o * po, py, pz), ...TORSO_ARM, 1, upper, lower);

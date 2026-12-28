@@ -23,7 +23,7 @@
     heal: { name: '회복', kind: 'heal', cost: 0, heal: 25, desc: '체력 +25' },
   };
 
-  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다
+  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다)
   const FIGHTERS = [
     {
       name: '양형우', color: 0xff5a36,
@@ -54,7 +54,7 @@
     {
       name: '유현민', color: 0xff6fae,
       skills: {
-        dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 50, power: 40, accuracy: 1, noCrit: true, desc: '피해 40' },
+        dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 50, power: 7, blows: 6, accuracy: 1, desc: '피해 7씩 6번' },
       },
     },
   ];
@@ -137,6 +137,16 @@
       me.domain = action.turns;
       foe.hp = Math.max(0, foe.hp - damage);
       emit({ type: 'domain', player, target, damage });
+    } else if (action.blows) {
+      const hits = [];
+      for (let i = 0; i < action.blows; i++) {
+        const crit = random(state) < CONFIG.critChance;
+        const damage = weaken(action.power * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1));
+        foe.hp = Math.max(0, foe.hp - damage);
+        hits.push({ damage, crit, hp: foe.hp }); // hp: 이 한 대를 맞은 뒤 상대의 체력
+      }
+      const damage = hits.reduce((sum, h) => sum + h.damage, 0);
+      emit({ type: 'attack', player, target, actionId, hit: true, crit: hits[hits.length - 1].crit, damage, absorbed: 0, hits });
     } else {
       const hit = random(state) < action.accuracy || inDomain;
       const lucky = hit && random(state) < CONFIG.critChance;
@@ -204,9 +214,10 @@
       else if (a.kind === 'domain') weight = me.domain > 0 ? 0 : 8;
       else if (a.kind === 'guard') weight = foe.energy >= 70 && me.guard === 0 ? 3 : 0; // 상대가 큰 기술을 쓸 수 있을 때만 막는다
       else {
-        weight = 1 + a.power / 10;
+        const power = a.power * (a.blows || 1);
+        weight = 1 + power / 10;
         if (foe.guard > 0 && a.cost) weight *= 0.2; // 배리어에는 주력을 아낀다
-        if (a.power * (foe.guard > 0 ? 1 - CONFIG.guardBlock : 1) >= foe.hp) weight += 12;
+        if (power * (foe.guard > 0 ? 1 - CONFIG.guardBlock : 1) >= foe.hp) weight += 12;
       }
       if (me.domain > 0 && (a.kind === 'charge' || a.kind === 'heal')) weight *= 0.4; // 영역이 열려 있을 때는 공격을 서두른다
       return { id, weight };

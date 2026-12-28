@@ -148,16 +148,16 @@ const last = (x) => x.events[x.events.length - 1];
     s.rng = i * 7919;
     const x = R.takeTurn(s, 'dempsey'), e = x.events[0];
     let hp = R.CONFIG.maxHp;
-    right = right && e.hits.length === 6 && x.state.players[0].energy === 50;
+    right = right && e.hits.length === 6 && x.state.players[0].energy === 60;
     for (const h of e.hits) { hp -= h.crit ? 11 : 7; count += h.crit; right = right && h.damage === (h.crit ? 11 : 7) && h.hp === hp; }
     right = right && x.state.players[1].hp === hp && e.damage === R.CONFIG.maxHp - hp;
   }
-  check('뎀프시롤은 주력 50, 한 대마다 피해 7(흑섬 11)씩 여섯 번', right);
-  check('뎀프시롤의 흑섬은 한 대마다 10%로 터진다', count > 1080 && count < 1320);
+  check('뎀프시롤은 주력 40, 한 대마다 피해 7(흑섬 11)씩 여섯 번', right);
+  check('뎀프시롤의 흑섬은 한 대마다 15%로 터진다', count > 1660 && count < 1940);
   s.players[1].guard = 2;
   check('배리어는 뎀프시롤의 한 대 한 대를 줄인다', R.takeTurn(s, 'dempsey').events[0].hits.every((h) => h.damage === (h.crit ? 3 : 2)));
   s.players[1].guard = 0;
-  s.players[0].energy = 49;
+  s.players[0].energy = 39;
   check('주력이 모자라면 뎀프시롤을 쓸 수 없다', !R.canUse(s, 0, 'dempsey'));
   let ok = true;
   const wins = [0, 0, 0];

@@ -23,7 +23,7 @@
     heal: { name: '회복', kind: 'heal', cost: 0, heal: 25, desc: '체력 +25' },
   };
 
-  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다)
+  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률
   const FIGHTERS = [
     {
       name: '양형우', color: 0xff5a36,
@@ -54,7 +54,7 @@
     {
       name: '유현민', color: 0xff6fae,
       skills: {
-        dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 50, power: 7, blows: 6, accuracy: 1, desc: '피해 7씩 6번' },
+        dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 40, power: 7, blows: 6, critChance: 0.15, accuracy: 1, desc: '피해 7씩 6번' },
       },
     },
   ];
@@ -140,7 +140,7 @@
     } else if (action.blows) {
       const hits = [];
       for (let i = 0; i < action.blows; i++) {
-        const crit = random(state) < CONFIG.critChance;
+        const crit = random(state) < (action.critChance ?? CONFIG.critChance);
         const damage = weaken(action.power * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1));
         foe.hp = Math.max(0, foe.hp - damage);
         hits.push({ damage, crit, hp: foe.hp }); // hp: 이 한 대를 맞은 뒤 상대의 체력

@@ -51,6 +51,12 @@
         frenzy: { name: '지랄하기', kind: 'frenzy', cost: 30, power: 30, accuracy: 1, noCrit: true, desc: '피해 30' },
       },
     },
+    {
+      name: '유현민', color: 0xff6fae,
+      skills: {
+        dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 50, power: 40, accuracy: 1, noCrit: true, desc: '피해 40' },
+      },
+    },
   ];
 
   // lineup: 왼쪽과 오른쪽에 서는 캐릭터의 번호
@@ -207,7 +213,7 @@
     });
     let roll = (rand || Math.random)() * options.reduce((sum, o) => sum + o.weight, 0);
     for (const o of options) if ((roll -= o.weight) < 0) return o.id;
-    return 'punch';
+    return options.find((o) => o.weight > 0).id;
   }
 
   const Rules = { CONFIG, FIGHTERS, createBattle, getActions, canUse, takeTurn, createPractice, practiceTurn, chooseAi };

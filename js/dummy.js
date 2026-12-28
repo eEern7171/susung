@@ -69,19 +69,22 @@
     block(body, blue, 0.03, 0.14, 0.14, -0.475, 1.42, 0.05);
     for (const x of [-0.2, 0.2]) for (const turn of [-0.8, 0.8]) block(body, black, 0.07, 0.3, 0.03, x, 1.42, 0.38, turn);
 
-    let tilt = 0, speed = 0;
+    let tilt = 0, speed = 0, roll = 0, rollSpeed = 0;
     return {
       root,
       height: 2.15,
-      reset() { tilt = speed = 0; },
-      // push: 맞아서 밀린 정도(0이면 가만히 있는다)
-      update(push, seconds) {
+      reset() { tilt = speed = roll = rollSpeed = 0; },
+      // push: 맞아서 밀린 정도(0이면 가만히 있는다), sway: 옆으로 맞은 쪽과 세기
+      update(push, seconds, sway = 0) {
         for (let left = Math.min(seconds, 0.1); left > 0; left -= 0.01) {
           const dt = Math.min(left, 0.01);
           speed += ((push * 1.3 - tilt) * 130 - speed * 5) * dt;
           tilt += speed * dt;
+          rollSpeed += ((push * sway * 3.4 - roll) * 170 - rollSpeed * 7) * dt;
+          roll += rollSpeed * dt;
         }
-        body.rotation.x = -tilt;
+        body.rotation.x = -Math.min(0.75, Math.max(-0.75, tilt));
+        body.rotation.z = Math.min(0.5, Math.max(-0.5, roll));
       },
     };
   };

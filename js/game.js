@@ -118,8 +118,9 @@
     hurtBody: { turn: 0.12, spine: -0.3, armL: -1.0, foreL: -0.45, armR: -1.1, foreR: -0.45, armLz: 0.34, armRz: 0.34, legL: -0.6, shinL: 0.4, legR: 0.25, shinR: 0.5, head: 0.12, twist: 0.12 },
     hurtHead: { turn: 0.1, spine: -0.24, twist: -0.3, armL: -0.7, foreL: -0.9, armR: -0.5, foreR: -0.9, legL: -0.5, shinL: 0.4, legR: 0.3, shinR: 0.4, head: -0.3 },
   });
-  // 따로 적지 않은 자세의 값: 팔을 옆으로 벌린 정도, 고개, 오른발 끝을 세운 정도, 허리를 돌린 정도, 뛴 높이
-  const REST = { armLz: 0.2, armRz: 0.2, head: 0, toeR: 0, twist: 0, hop: 0 };
+  // 따로 적지 않은 자세의 값: 팔을 옆으로 벌린 정도, 고개, 오른발 끝을 세운 정도, 허리를 돌린 정도, 뛴 높이.
+  // 왼손 쪽이 +: 고개를 돌린 정도 headY, 고개를 기울인 정도 tip, 몸을 옆으로 기울인 정도 lean
+  const REST = { armLz: 0.2, armRz: 0.2, head: 0, headY: 0, tip: 0, toeR: 0, twist: 0, lean: 0, hop: 0 };
   const TORSO = 0.8;  // 몸통 길이 비율 (1이 원래 길이)
   const LEG = 0.6;    // 허벅지와 종아리 각각의 길이
   const SHOULDER = 0.305; // 몸 중심에서 어깨까지의 거리
@@ -161,6 +162,10 @@
     SHAPES.foot.computeVertexNormals();
   }
 
+  // 살짝 옆에서 갈라져 양쪽으로 크게 흘러내리는 풍성한 검은 머리
+  const sweptHair = (seed, size) => ({ seed, color: [0.026, 0.025, 0.030], length: 1.14, lift: 1.45 * size, flick: 0.7, rise: 0.15 * size, wave: 0.05,
+    fringe: [[-0.75, 1.78, 0.056, -0.5], [-0.55, 1.74, 0.058, -0.6], [-0.42, 1.64, 0.058, -0.6], [-0.34, 1.5, 0.058, -0.48], [-0.28, 1.3, 0.055, -0.3],
+      [-0.14, 1.3, 0.058, 0.4], [-0.11, 1.48, 0.06, 0.62], [-0.06, 1.6, 0.062, 0.84], [0, 1.66, 0.062, 1.02], [0.1, 1.72, 0.058, 1.12], [0.28, 1.78, 0.056, 1.08], [0.5, 1.8, 0.055, 0.8]] });
   // 기본 캐릭터를 175cm, 65kg으로 볼 때 양형우는 166cm, 80kg이다.
   // hair: 머리카락 모양(없으면 민머리), top: 교복 윗옷, own: 양형우만 쓰는 쫀드기와 헤드셋, finger: 지건을 쓸 때 펴는 손가락, face: 프로필 그림 번호
   // 순서는 rules.js의 FIGHTERS와 같다.
@@ -171,12 +176,9 @@
       skin: 0xe2a981, height: 182 / 175, top: 'polo', finger: true, face: 4, hair: { seed: 51, color: [0.022, 0.024, 0.036], length: 1.1, lift: 1.1, flick: 0,
         fringe: [-0.96, -0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72, 0.96].map((phi, i) => [phi, 1.42 + (i % 2) * 0.06, 0.05, 0.04]) },
     },
+    { face: 5, skin: 0xe6b08a, height: 169 / 175, build: { waist: 1.05, chest: 1.36, limb: 1.12, sleeve: 1.3, arm: 1.75, pecs: 0.035, neck: 1.4, head: 1, hand: 1.15 }, top: 'shirt', hair: sweptHair(64, 1) },
   ];
   // 아직 스킬이 없는 캐릭터. 캐릭터 선택과 홈 화면에만 나온다. 스킬이 생기면 rules.js의 FIGHTERS로 옮긴다.
-  // 살짝 옆에서 갈라져 양쪽으로 크게 흘러내리는 풍성한 검은 머리
-  const sweptHair = (seed, size) => ({ seed, color: [0.026, 0.025, 0.030], length: 1.14, lift: 1.45 * size, flick: 0.7, rise: 0.15 * size, wave: 0.05,
-    fringe: [[-0.75, 1.78, 0.056, -0.5], [-0.55, 1.74, 0.058, -0.6], [-0.42, 1.64, 0.058, -0.6], [-0.34, 1.5, 0.058, -0.48], [-0.28, 1.3, 0.055, -0.3],
-      [-0.14, 1.3, 0.058, 0.4], [-0.11, 1.48, 0.06, 0.62], [-0.06, 1.6, 0.062, 0.84], [0, 1.66, 0.062, 1.02], [0.1, 1.72, 0.058, 1.12], [0.28, 1.78, 0.056, 1.08], [0.5, 1.8, 0.055, 0.8]] });
   const NEWCOMERS = [
     { // 짧고 삐죽한 머리
       name: '임용현', color: 0x3ecf8e,
@@ -187,10 +189,6 @@
       look: { face: 3, skin: 0xe8b48e, height: 180 / 175, top: 'shirt', hair: { seed: 37, color: [0.075, 0.036, 0.018], length: 1.08, lift: 1.5, flick: 0.6,
         fringe: [[-0.95, 1.6, 0.05, -0.25], [-0.62, 1.52, 0.05, -0.5], [-0.32, 1.36, 0.048, -0.68], [-0.1, 1.12, 0.044, -0.72],
           [0.1, 1.12, 0.044, 0.72], [0.32, 1.36, 0.048, 0.68], [0.62, 1.52, 0.05, 0.5], [0.95, 1.6, 0.05, 0.25]] } },
-    },
-    { // 부풀려서 옆으로 넘긴 머리
-      name: '유현민', color: 0xff6fae,
-      look: { face: 5, skin: 0xe6b08a, height: 169 / 175, build: { waist: 1.05, chest: 1.36, limb: 1.12, sleeve: 1.3, arm: 1.75, pecs: 0.035, neck: 1.4, head: 1, hand: 1.15 }, top: 'shirt', hair: sweptHair(64, 1) },
     },
   ];
   // 캐릭터 선택에 나오는 모두. 앞쪽은 FIGHTERS와 번호가 같다.
@@ -220,6 +218,7 @@
     };
     const hips = joint(root, 0, 1.02);
     const spine = joint(hips, 0, 0);
+    spine.rotation.order = 'ZXY';
     part('torso', spine);
     part('neck', spine, 0, 0.775 * TORSO + 0.035);
     const head = part('head', spine, 0, 0.775 * TORSO + 0.365);
@@ -270,9 +269,9 @@
       for (const k in joints) joints[k].rotation.x = now[k];
       joints.armL.rotation.z = facing * now.armLz;
       joints.armR.rotation.z = -facing * now.armRz;
-      head.rotation.x = now.head;
       spine.rotation.y = facing * now.twist;
-      head.rotation.y = -facing * now.twist * 0.75; // 허리를 돌려도 눈은 상대를 본다
+      spine.rotation.z = -facing * now.lean;
+      head.rotation.set(now.head, facing * (now.headY - now.twist * 0.75), -facing * now.tip); // 허리를 돌려도 눈은 상대를 본다
     };
     man.setPose = (pose) => apply({ ...REST, ...pose });
     man.pose = async (name, ms = 160, change) => {
@@ -282,9 +281,8 @@
         apply(mix);
       });
     };
-    man.update = (time) => {
-      root.rotation.y = facing * (Math.PI / 2 - man.turn * front); // 카메라가 있는 쪽으로 몸을 튼다
-      // 다리를 굽힌 만큼 골반을 내려서 발이 항상 바닥에 닿게 한다.
+    // 다리를 굽힌 만큼 골반을 내려서 발이 항상 바닥에 닿게 한다.
+    man.stand = () => {
       const heights = ['L', 'R'].map((side) => {
         const a = joints['leg' + side].rotation.x, b = joints['shin' + side].rotation.x;
         feet[side].rotation.x = -(a + b) + (side === 'R' ? now.toeR : 0);
@@ -293,6 +291,26 @@
         return Math.max(foot, knee);
       });
       hips.position.y = Math.max(...heights) + SOLE + now.hop;
+    };
+    // 뎀프시롤처럼 뼈를 하나하나 놓는 동작. free인 동안에는 그 동작이 자세를 모두 정한다.
+    man.rig = { root, hips, spine, head, arms: pick('arm'), fores: pick('fore'), legs: pick('leg'), shins: pick('shin'), feet: [feet.L, feet.R] };
+    man.setFree = (on) => {
+      man.free = on;
+      spine.children[0].visible = !on; // 깊이 숙이면 옷 속의 몸통이 옷 밖으로 비집고 나온다
+      hips.position.x = hips.position.z = 0;
+      ['L', 'R'].forEach((side, i) => {
+        const spread = SPREAD * (i ? -facing : facing);
+        joints['arm' + side].userData.loose = on;
+        joints['arm' + side].rotation.y = 0;
+        joints['fore' + side].rotation.set(0, 0, 0);
+        joints['leg' + side].rotation.set(0, 0, spread);
+        joints['shin' + side].rotation.set(0, 0, 0);
+        feet[side].rotation.set(0, 0, -spread);
+      });
+    };
+    man.update = (time) => {
+      root.rotation.y = facing * (Math.PI / 2 - man.turn * front); // 카메라가 있는 쪽으로 몸을 튼다
+      if (!man.free) man.stand();
       spine.scale.setScalar(1 + (man.breathing ? Math.sin(time * 2.6 + index) * 0.008 : 0));
       outfit.update(time);
       if (man.snack) man.snack.update();
@@ -324,6 +342,7 @@
       root.position.set(homeX, 0, 0);
       root.rotation.set(0, 0, 0);
       man.breathing = true;
+      man.setFree(false);
       man.setPose(POSES.idle);
     };
     man.reset();
@@ -358,17 +377,17 @@
       return (2 * u3 - 3 * u2 + 1) * vs[i] + (u3 - 2 * u2 + u) * h * m[i] + (3 * u2 - 2 * u3) * vs[i + 1] + (u3 - u2) * h * m[i + 1];
     };
   }
-  // keys: [시각(ms), 자세, x 위치], add: 첫 자세 다음부터 더하는 값
-  function flow(man, keys, add = {}) {
-    const ts = keys.map((k) => k[0]), poses = keys.map((k) => ({ ...REST, ...POSES[k[1]] }));
+  // keys: [시각(ms), 자세(이름이나 값), x 위치], add: 첫 자세 다음부터 더하는 값
+  function flow(man, keys, add = {}, lead = LEAD) {
+    const ts = keys.map((k) => k[0]), poses = keys.map((k) => ({ ...REST, ...(POSES[k[1]] ?? k[1]) }));
     poses.slice(1).forEach((pose) => { for (const k in add) pose[k] += add[k]; });
-    const lines = Object.keys(poses[0]).map((k) => [k, LEAD[k] ?? 0, curve(ts, poses.map((p) => p[k] ?? 0))]);
+    const lines = Object.keys(poses[0]).map((k) => [k, lead[k] ?? 0, curve(ts, poses.map((p) => p[k] ?? 0))]);
     const x = curve(ts, keys.map((k) => k[2]));
     const { resets } = man;
     return (t) => {
       if (man.resets !== resets) return; // 도중에 홈으로 나가면 그만둔다
       const pose = {};
-      for (const [k, lead, at] of lines) pose[k] = at(t + lead * Math.min(1, Math.max(0, t) / 200));
+      for (const [k, early, at] of lines) pose[k] = at(t + early * Math.min(1, Math.max(0, t) / 200));
       man.setPose(pose);
       man.root.position.x = x(t);
     };
@@ -459,9 +478,9 @@
     }, true);
   }
   // 맞고 밀려났다가 돌아온다. 쓰러질 때는 맞은 자세로 남는다.
-  function reel(foe, away, alive, hurt, pace) {
-    const at = (d) => foe.homeX + away * d, end = 800;
-    const move = flow(foe, [[0, 'idle', at(0)], [85, hurt, at(0.22)], [260, hurt, at(0.45)], [430, hurt, at(0.47)], [end, alive ? 'idle' : hurt, at(0)]]);
+  function reel(foe, away, alive, hurt, pace, far = 1, from = 'idle') {
+    const at = (d) => foe.homeX + away * d * far, end = 800;
+    const move = flow(foe, [[0, from, at(0)], [85, hurt, at(0.22)], [260, hurt, at(0.45)], [430, hurt, at(0.47)], [end, alive ? 'idle' : hurt, at(0)]]);
     return tween(end * pace, (u) => move(u * end));
   }
 
@@ -503,6 +522,23 @@
   let front = 1; // 전투 카메라가 교실의 어느 쪽에 있는지. 사물함을 보는 쪽 1 ~ 반대쪽 -1
   // 영역 전개의 흰 얼룩보다 나중에 그린다.
   const drawLate = (object) => object.traverse((o) => { if (o.isGroup) o.renderOrder = 2; });
+  // 뎀프시롤의 푸른 잔상으로 쓸 똑같은 모형
+  function buildEcho(slot, who) {
+    const echo = createStickman(slot, who);
+    // 불투명한 것처럼 가까운 것부터 그리되 뒤가 비치게 한다. 몸 안쪽이 겹쳐 보이지 않는다.
+    echo.ink = new THREE.MeshBasicMaterial({
+      color: 0x4178ff, toneMapped: false, blending: THREE.CustomBlending,
+      stencilWrite: true, stencilRef: slot + 1, stencilFunc: THREE.NotEqualStencilFunc, // 본래 몸은 가리지 않는다
+    });
+    echo.root.traverse((o) => {
+      if (o.isGroup) o.renderOrder = 3;
+      if (o.isMesh) { o.material = echo.ink; o.castShadow = o.receiveShadow = false; }
+    });
+    scene.remove(echo.mark);
+    echo.setFree(true);
+    echo.root.visible = false;
+    return echo;
+  }
   // who번 캐릭터를 slot 자리에 세울 모형. 처음 필요할 때 만들어 두고 다시 쓴다.
   const made = new Map();
   function actor(who, slot) {
@@ -516,6 +552,7 @@
       if (!o.isMesh) return;
       for (const material of [o.material].flat()) Object.assign(material, { stencilWrite: true, stencilRef: slot + 1, stencilZPass: THREE.ReplaceStencilOp });
     });
+    if (ROSTER[who].skills?.dempsey) man.echoes = [0, 1].map(() => buildEcho(slot, who));
     made.set(key, man);
     return man;
   }
@@ -572,7 +609,7 @@
   function updateDummy(gap) {
     const man = men.find((m) => m.isDummy);
     if (!man) return;
-    dummy.update(Math.abs(man.root.position.x - man.homeX), gap / 1000);
+    dummy.update(Math.abs(man.root.position.x - man.homeX), gap / 1000, man.sway);
     const v = new THREE.Vector3(man.homeX, dummy.height, 0).project(camera);
     $('damage').style.left = (v.x + 1) * 50 + '%';
     $('damage').style.top = (1 - v.y) * 50 + '%';
@@ -787,9 +824,118 @@
 
   // 매콤 펀치와 대폭발이 맞는 순간 터지는 하얀 빛. 밀려나는 상대를 따라간다.
   const impact = buildImpact(THREE, scene, FRONT + 1);
-  async function whiteHit(me, foe, size) {
+  // ── 유현민의 뎀프시롤 ───────────────────────────────────
+  const roll = buildDempsey(THREE, curve);
+  const streaks = [0, 1, 2, 3].map(() => buildStreak(THREE, scene, FRONT));
+  // 훅에 맞은 자세. d: 고개가 돌아가는 쪽(맞는 사람의 왼손 쪽이 +)
+  const hooked = (d, big = 1) => ({
+    turn: 0.1, spine: -0.16 * big, lean: 0.3 * d * big, twist: 0.5 * d * big, headY: 1.1 * d, tip: 0.34 * d, head: -0.2,
+    armL: -0.65 - 0.25 * d, foreL: -0.8, armR: -0.5 + 0.25 * d, foreR: -0.8, armLz: 0.35, armRz: 0.35, legL: -0.5, shinL: 0.42, legR: 0.35, shinR: 0.35,
+  });
+  const HOOK_END = -roll.side(roll.FIRST + roll.hits.length - 1); // 마지막 훅에 고개가 돌아가는 쪽
+  // 좌우로 흔들며 파고든 뒤 훅을 번갈아 여섯 번 꽂는다. 마지막 훅이 닿는 순간 onHit이 불린다. 돌아온 것이 끝나면 약속이 풀린다.
+  function dempseyRoll(me, foe, wall, onHit) {
+    const { resets } = me, hurtResets = foe.resets, { hits, FIRST, END } = roll, last = hits.length - 1;
+    const gap = Math.abs(foe.homeX - me.homeX), edge = wall ? wall.radius : foe.isDummy ? 0.34 : 0.24; // edge: 상대의 가운데에서 주먹이 닿는 곳까지
+    const root = roll.approach(gap - edge - 0.98), x = (t) => me.homeX + me.facing * root(t);
+    const high = wall ? 1.45 : foe.isDummy ? 1.42 : foe.rig.head.getWorldPosition(new THREE.Vector3()).y - 0.1;
+    const spots = hits.map((_, i) => ({ x: gap - edge, y: high + (i === last ? 0.04 : 0) }));
+    const under = flow(me, [[0, 'idle', 0], [roll.START, 'guard', 0], [hits[last] + 230, 'guard', 0], [hits[last] + 440, 'back', 0], [END, 'idle', 0]]);
+    const place = (man, t) => { // t때의 모습으로 세운다
+      if (man === me) under(t);
+      man.turn *= 1 - roll.strength(t);
+      roll.pose(man, t, root, spots);
+      man.root.position.x = x(t);
+    };
+    me.setFree(true);
+    // 머리와 두 주먹이 지나가는 길을 미리 재어 둔다.
+    const STEP = 12, count = Math.ceil((hits[last] + 200) / STEP) + 1, paths = [0, 1, 2].map(() => new Float32Array(count * 3)), v = new THREE.Vector3();
+    const points = [me.rig.head, ...me.rig.fores.map((fore) => fore.children[1])];
+    for (let i = 0; i < count; i++) {
+      place(me, i * STEP);
+      me.root.rotation.y = me.facing * (Math.PI / 2 - me.turn * front);
+      points.forEach((point, k) => point.getWorldPosition(v).toArray(paths[k], i * 3));
+    }
+    const along = (path, t, out) => {
+      const f = Math.min(count - 1.001, Math.max(0, t / STEP)), i = Math.floor(f) * 3, u = f % 1;
+      return out.set(...[0, 1, 2].map((k) => path[i + k] + (path[i + 3 + k] - path[i + k]) * u));
+    };
+    const echoes = reducedMotion ? [] : me.echoes.slice(0, lowMode || saver >= 2 ? 1 : 2);
+    // 훅이 닿을 때마다 잠깐 느려졌다가 풀린다.
+    const slack = hits.map((_, i) => (i === last ? 120 : 38)), total = slack.reduce((a, b) => a + b);
+    const clock = (w) => {
+      let t = w, sum = 0;
+      hits.forEach((at, i) => {
+        const s = Math.max(0, Math.min(1, (w - at - sum) / (i === last ? 230 : 95)));
+        t -= slack[i] * s * s * (3 - 2 * s);
+        sum += slack[i];
+      });
+      return t;
+    };
+    let struck = -1;
+    const clear = () => { echoes.forEach((echo) => { echo.root.visible = false; }); streaks.forEach((streak) => streak.stop()); };
+    streaks.slice(0, 2).forEach((streak) => streak.avoid(men.indexOf(me) + 1));
+    setShot(me.homeX + me.facing * 1.6, { weight: 0.6, in: 0.38, swing: 0.25, up: -0.6, roll: 0.02 });
+    return tween(END + total, (u) => {
+      if (me.resets !== resets) return clear();
+      const t = clock(u * (END + total));
+      place(me, t);
+      // 푸른 잔상이 조금 늦게 따라온다.
+      const shown = Math.min(1, Math.max(0, (t - 420) / 200)) * Math.min(1, Math.max(0, (hits[last] + 260 - t) / 160));
+      echoes.forEach((echo, i) => {
+        echo.root.visible = shown > 0;
+        if (!shown) return;
+        place(echo, t - 75 * (i + 1));
+        echo.ink.opacity = [0.42, 0.24][i] * shown;
+        echo.update(t / 1000);
+      });
+      // 하얀 궤적: 흔들 때는 머리를, 때릴 때는 주먹을 따라간다.
+      const weave = shown * Math.min(1, Math.max(0, (hits[0] - 40 - t) / 200));
+      [0.3, -0.12].forEach((up, i) => streaks[i].draw((k, out) => { along(paths[0], t - 250 * (1 - k) - i * 40, out).y += up; }, i ? 0.07 : 0.13, weave * 0.9, camera));
+      [1, 2].forEach((k) => {
+        const near = hits.reduce((n, at, i) => ((roll.side(FIRST + i) > 0 ? 2 : 1) === k ? Math.max(n, Math.min((t - at + 90) / 60, (at + 170 - t) / 110)) : n), 0);
+        streaks[k + 1].draw((s, out) => along(paths[k], t - 130 * (1 - s), out), 0.34, Math.min(1, near) * 0.95, camera);
+      });
+      // 훅
+      if (struck < last && t >= hits[struck + 1]) {
+        struck++;
+        const d = roll.side(FIRST + struck);
+        setShot(foe.homeX - me.facing * 0.5, { weight: 0.65, in: 0.44, swing: 0.6, up: -0.8, roll: 0.05 * d });
+        if (struck === last) {
+          impact.stop();
+          foe.root.position.x = foe.homeX;
+          foe.sway = d;
+          onHit();
+        } else {
+          shake = Math.max(shake, 0.14);
+          hitKick(0.55);
+          if (wall) wall.strike(-me.facing, 0.25);
+          else impact.start(me.facing * d, 0.4);
+        }
+      }
+      if (struck < 0 || struck === last || foe.resets !== hurtResets) return;
+      const since = (t - hits[struck]) / 240;
+      if (wall) return;
+      impact.draw(Math.min(1, since), foe.homeX - me.facing * edge, high, camera);
+      const [side, pain] = roll.react.map((at) => at(t));
+      if (!foe.isDummy) foe.setPose(hurtMix(side, pain));
+      foe.sway = side;
+      foe.root.position.x = foe.homeX + me.facing * 0.09 * Math.sin(Math.min(1, since) * Math.PI);
+    }, true).then(() => {
+      clear();
+      if (me.resets === resets) me.setFree(false);
+      foe.sway = 0;
+    });
+  }
+  // 보통 자세와 훅에 맞은 자세를 pain만큼 섞는다.
+  function hurtMix(side, pain) {
+    const idle = { ...REST, ...POSES.idle }, hurt = { ...REST, ...hooked(side) }, mix = {};
+    for (const k in idle) mix[k] = idle[k] + (hurt[k] - idle[k]) * pain;
+    return mix;
+  }
+  async function whiteHit(me, foe, size, y = 1.4) {
     impact.start(me.facing, size);
-    await tween(420, (t) => impact.draw(t, foe.isDummy ? foe.homeX : foe.root.position.x, 1.4, camera), true);
+    await tween(420, (t) => impact.draw(t, foe.isDummy ? foe.homeX : foe.root.position.x, y, camera), true);
     impact.stop();
   }
 
@@ -962,6 +1108,8 @@
     } else if (action.kind === 'frenzy') {
       setShot(foe.homeX, { weight: 0.55, in: 0.28, swing: 0.8, up: -0.7, roll: 0.05 });
       await new Promise((landed) => { returning = goWild(me, foe, wall, landed); });
+    } else if (action.kind === 'dempsey') {
+      await new Promise((landed) => { returning = dempseyRoll(me, foe, wall, landed); });
     } else if (action.kind === 'melee' && !lightning) {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await new Promise((landed) => { returning = straightPunch(me, foe, landed); });
@@ -991,15 +1139,17 @@
     showStatus(e.players);
     if (e.hit) {
       popup(e.target, `${e.crit ? '치명타! ' : ''}-${e.damage}`, e.crit ? '#ffe14d' : '#ffffff', e.damage);
-      shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : 0.15);
-      hitKick(action.kind === 'ultimate' || e.crit ? 1.6 : 1);
+      const rolling = action.kind === 'dempsey';
+      shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : rolling ? 0.36 : 0.15);
+      hitKick(action.kind === 'ultimate' || e.crit || rolling ? 1.6 : 1);
       if (wall) wall.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
       const big = action.kind === 'ultimate';
       const effects = wall ? wait(420) : lightning ? burst(foe.homeX, me.color, big ? 2 : 0.7)
-        : action.kind === 'bite' || (e.crit && action.kind === 'melee') ? null : whiteHit(me, foe, big ? 1 : action.kind === 'jab' ? 0.45 : 0.65); // 포식은 이빨만, 매콤 펀치의 치명타는 검은 번개만 보인다
+        : action.kind === 'bite' || (e.crit && action.kind === 'melee') ? null : whiteHit(me, foe, big ? 1 : rolling ? 0.8 : action.kind === 'jab' ? 0.45 : 0.65, rolling && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 매콤 펀치의 치명타는 검은 번개만 보인다
       if (returning && !foe.isDummy && !wall) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
-        await Promise.all([reel(foe, me.facing, e.players[e.target].hp > 0, bite || action.kind === 'jab' ? 'hurtBody' : 'hurtHead', pace), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
+        const alive = e.players[e.target].hp > 0;
+        await Promise.all([rolling ? reel(foe, me.facing, alive, hooked(HOOK_END, 1.3), 1.15, 1.5, hurtMix(-HOOK_END * 0.3, 0.6)) : reel(foe, me.facing, alive, bite || action.kind === 'jab' ? 'hurtBody' : 'hurtHead', pace), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
       } else {
         const recoil = foe.homeX + me.facing * (wall ? 0.12 : 0.35);
         const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
@@ -1343,6 +1493,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '유현민에게 뎀프시롤 스킬이 생겨서 이제 유현민으로 대전할 수 있어요. 좌우로 흔들며 파고들어 훅을 여섯 번 꽂아요.',
       '유경빈, 천재영, 유현민, 임용현의 키와 체형, 옷이 바뀌었어요. 유현민과 임용현은 머리도 새로 했어요.',
       '어떤 캐릭터를 골라도 처음 양형우가 있던 자리에 서요. 홈 화면과 대전이 모두 같아요.',
       '유경빈에게 지건과 지랄하기 스킬이 생겨서 이제 유경빈으로 대전할 수 있어요. 친구와 할 때도 서로 고른 캐릭터로 싸워요.',
@@ -1564,7 +1715,9 @@
     showDomain(false);
     loadFilm();
     // 처음 쓸 때 멈칫하지 않게 미리 그려 둔다.
-    if (domain.prepare()) renderer.compile(scene, camera);
+    const fresh = men.filter((m) => m.echoes && !m.ready);
+    fresh.forEach((m) => { m.ready = true; });
+    if (domain.prepare() || fresh.length) renderer.compile(scene, camera);
     placeDummy(mode === 'practice' ? 1 - me : -1);
     showStatus(state.players);
     beginTurn();

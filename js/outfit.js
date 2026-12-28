@@ -330,8 +330,8 @@
     return {
       update(time) {
         partial.forEach((list, i) => list.forEach(({ f, g }) => {
-          g.rotation.x = arms[i].rotation.x * f;
-          g.rotation.z = arms[i].rotation.z * f;
+          if (arms[i].userData.loose) return g.quaternion.identity().slerp(arms[i].quaternion, f); // 팔이 제 축으로도 도는 동작(뎀프시롤)
+          g.rotation.set(arms[i].rotation.x * f, 0, arms[i].rotation.z * f);
         }));
         const dt = min(0.05, max(0.001, time - last));
         spine.localToWorld(now.set(0, 0.25, 0));

@@ -139,6 +139,25 @@ const last = (x) => x.events[x.events.length - 1];
   check('자리마다 캐릭터가 기록되고 다른 캐릭터의 기술은 쓸 수 없다', s.players.map((p) => p.fighter).join() === '0,2' && !R.canUse(s, 1, 'devour') && !R.canUse(s, 1, 'spear'));
   check('유경빈으로도 연습할 수 있다', R.createPractice(1, 5, [0, 2]).players[1].fighter === 2);
 }
+{
+  let s, seed = 0;
+  do s = R.createBattle(seed++, [3, 0]); while (s.current !== 0);
+  s.players[0].energy = 100;
+  const x = R.takeTurn(s, 'dempsey');
+  check('유현민의 뎀프시롤은 피해 40, 주력 50', x.events[0].hit && x.events[0].damage === 40 && x.state.players[0].energy === 50);
+  s.players[0].energy = 49;
+  check('주력이 모자라면 뎀프시롤을 쓸 수 없다', !R.canUse(s, 0, 'dempsey'));
+  let ok = true;
+  const wins = [0, 0, 0];
+  for (let i = 0; i < 1500; i++) {
+    let b = R.createBattle(i * 7919, [3, i % 3]), n = 0;
+    while (b.winner === null && n++ < 500) b = R.takeTurn(b, R.chooseAi(b, b.current)).state;
+    ok = ok && b.winner !== null;
+    if (b.winner === 0) wins[i % 3]++;
+  }
+  check('유현민의 자동 대전 1500판이 정상 종료', ok);
+  lines.push(`유현민 승률: 상대 양형우 / 청뢰 / 유경빈 = ${wins.map((n) => (n / 5).toFixed(0) + '%').join(' / ')}`);
+}
 for (const player of [0, 1]) {
   let s = R.createPractice(player, 5), total = 0, ok = true;
   for (let i = 0; i < 200; i++) {

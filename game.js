@@ -182,6 +182,11 @@
       look: { skin: 0xe2a981, height: 1, top: 'shirt', hair: { seed: 51, color: [0.022, 0.024, 0.036], length: 1.1, lift: 1.1, flick: 0,
         fringe: [-0.96, -0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72, 0.96].map((phi, i) => [phi, 1.42 + (i % 2) * 0.06, 0.05, 0.04]) } },
     },
+    { // 부풀려서 옆으로 넘긴 머리
+      name: '유현민', color: 0xff6fae,
+      look: { skin: 0xe6b08a, height: 1, top: 'polo', hair: { seed: 64, color: [0.044, 0.028, 0.022], length: 1.16, lift: 1.8, flick: 1.1,
+        fringe: [[-0.85, 1.45, 0.05, 0.3], [-0.6, 1.36, 0.05, 0.45], [-0.36, 1.24, 0.05, 0.6], [-0.12, 1.2, 0.05, 0.7], [0.12, 1.26, 0.05, 0.65], [0.4, 1.4, 0.05, 0.45], [0.7, 1.52, 0.048, 0.25]] } },
+    },
   ];
   // index: 서는 자리 (0 왼쪽, 1 오른쪽)
   function createStickman(index, look = LOOKS[index], color = FIGHTERS[index].color) {
@@ -1235,7 +1240,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
-      '새 캐릭터 임용현, 천재영, 유경빈이 생겼어요. 스킬은 아직 준비 중이라 캐릭터 선택과 홈 화면에서만 볼 수 있어요.',
+      '새 캐릭터 임용현, 천재영, 유경빈, 유현민이 생겼어요. 스킬은 아직 준비 중이라 캐릭터 선택과 홈 화면에서만 볼 수 있어요.',
       '매콤 펀치에 치명타가 터지면 하얀 이펙트 없이 검은 번개만 나와요.',
       '하얀 타격 이펙트가 작아지고 안에서부터 사라져요. 이제 매콤 펀치와 대폭발에서만 나와요. 노이즈 캔슬링 동작이 더 빨라졌어요.',
       '노이즈 캔슬링이 2턴 동안 이어지고 배리어가 동그래졌어요. 양형우의 공격이 맞으면 하얀 빛이 터져요.',
@@ -1665,6 +1670,10 @@
     // 양형우 사진: 캐릭터 선택과 전투 화면의 프로필
     unlocked.face.then((url) => {
       if (url) for (const img of [$('fighters').children[0].querySelector('img'), statusUi[0].img]) img.src = url;
+    });
+    // 친구들 사진: 캐릭터 선택의 프로필
+    unlocked.friends.then((photos) => {
+      ROSTER.forEach((fighter, i) => { if (photos?.[fighter.name]) $('fighters').children[i].querySelector('img').src = photos[fighter.name]; });
     });
   }
   if (roomFromLink()) goOnline(roomFromLink(), true);

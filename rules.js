@@ -44,27 +44,36 @@
         thunder: { name: '낙뢰', kind: 'ultimate', cost: 80, power: 52, accuracy: 1, desc: '피해 52' },
       },
     },
+    {
+      name: '유경빈', color: 0xa77bff,
+      skills: {
+        punch: { name: '지건', kind: 'jab', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
+        frenzy: { name: '지랄하기', kind: 'frenzy', cost: 30, power: 30, accuracy: 1, noCrit: true, desc: '피해 30' },
+      },
+    },
   ];
 
-  function createBattle(seed) {
+  // lineup: 왼쪽과 오른쪽에 서는 캐릭터의 번호
+  function createBattle(seed, lineup = [0, 1]) {
     const state = {
       turn: 1,
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자, 'draw': 무승부
       rng: seed >>> 0,
-      players: FIGHTERS.map(() => ({ hp: CONFIG.maxHp, energy: CONFIG.startEnergy, guard: 0, domain: 0, heals: CONFIG.healUses })),
+      players: lineup.map((fighter) => ({ fighter, hp: CONFIG.maxHp, energy: CONFIG.startEnergy, guard: 0, domain: 0, heals: CONFIG.healUses })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
     return state;
   }
 
-  function getActions(player) {
-    return Object.assign({}, FIGHTERS[player].skills, COMMON);
+  // fighter: 캐릭터 번호 (state.players[자리].fighter)
+  function getActions(fighter) {
+    return Object.assign({}, FIGHTERS[fighter].skills, COMMON);
   }
 
   function canUse(state, player, actionId) {
-    const actions = getActions(player);
+    const actions = getActions(state.players[player].fighter);
     return state.winner === null
       && state.current === player
       && Object.prototype.hasOwnProperty.call(actions, actionId)
@@ -101,7 +110,7 @@
     const target = 1 - player;
     const me = state.players[player];
     const foe = state.players[target];
-    const action = getActions(player)[actionId];
+    const action = getActions(me.fighter)[actionId];
     me.energy -= action.cost;
     const inDomain = me.domain > 0; // 내 영역 안에서는 공격이 더 세다
     const weaken = (damage) => Math.max(1, Math.round(damage * (foe.guard > 0 ? 1 - CONFIG.guardBlock : 1))); // 상대의 배리어가 피해를 줄인다
@@ -162,8 +171,8 @@
     Object.assign(state.players[1 - player], { hp: CONFIG.maxHp, energy: 0 });
     return state;
   }
-  function createPractice(player, seed = Math.random() * 2 ** 32) {
-    return readyPractice(createBattle(seed), player);
+  function createPractice(player, seed = Math.random() * 2 ** 32, lineup) {
+    return readyPractice(createBattle(seed, lineup), player);
   }
   function practiceTurn(oldState, actionId) {
     // 더미는 때리지 않으니, 배리어는 내가 행동할 때마다 1턴씩 줄어든다.
@@ -178,7 +187,7 @@
 
   // 컴퓨터 상대
   function chooseAi(state, player, rand) {
-    const actions = getActions(player);
+    const actions = getActions(state.players[player].fighter);
     const me = state.players[player];
     const foe = state.players[1 - player];
     const options = Object.keys(actions).filter((id) => canUse(state, player, id)).map((id) => {

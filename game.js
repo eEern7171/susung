@@ -100,6 +100,9 @@
     load: { ...GUARD, spine: 0.1, twist: -0.7, armL: -1.25, foreL: -1.2, armR: -0.55, foreR: -2.3, armRz: 0.2, legL: -0.5, shinL: 0.75, legR: 0.4, shinR: 0.65 },
     straight: { ...GUARD, spine: 0.28, twist: 0.75, armR: -2.3, foreR: -0.02, armRz: 0, armL: -0.7, foreL: -2.1, legL: -0.9, shinL: 0.8, legR: 0.85, shinR: 0.08, head: -0.12 },
     straightEnd: { ...GUARD, spine: 0.33, twist: 0.88, armR: -2.22, foreR: -0.02, armRz: 0, armL: -0.7, foreL: -2.1, legL: -0.9, shinL: 0.8, legR: 0.92, shinR: 0.05, head: -0.12 },
+    // 지건: 스트레이트처럼 들어가서 팔을 가슴 높이로 곧게 찌른다.
+    jab: { ...GUARD, spine: 0.26, twist: 0.75, armR: -1.86, foreR: -0.02, armRz: 0, armL: -0.7, foreL: -2.1, legL: -0.9, shinL: 0.8, legR: 0.85, shinR: 0.08, head: -0.12 },
+    jabEnd: { ...GUARD, spine: 0.3, twist: 0.92, armR: -1.84, foreR: 0, armRz: 0, armL: -0.7, foreL: -2.1, legL: -0.95, shinL: 0.82, legR: 0.95, shinR: 0.04, head: -0.12 },
     back: { turn: 0.3, spine: 0.1, armL: -0.75, foreL: -1.3, armR: -0.35, foreR: -1.4, legL: -0.15, shinL: 0.6, legR: 0.05, shinR: 0.55, twist: -0.05, hop: 0.05 },
     // 포식: 몸을 낮춰 웅크렸다가 → 상체째 덮쳐서 물고 → 고개를 채며 뜯어낸다.
     crouch: { turn: 0.12, spine: -0.12, armL: -1.35, foreL: -1.15, armR: -1.1, foreR: -1.35, armLz: 0.55, armRz: 0.55, legL: -0.85, shinL: 1.15, legR: 0.35, shinR: 0.95, head: -0.22, twist: -0.18 },
@@ -159,37 +162,40 @@
   }
 
   // 기본 캐릭터를 175cm, 65kg으로 볼 때 양형우는 166cm, 80kg이다.
-  // hair: 머리카락 모양(없으면 민머리), top: 교복 윗옷, own: 양형우만 쓰는 쫀드기와 헤드셋
+  // hair: 머리카락 모양(없으면 민머리), top: 교복 윗옷, own: 양형우만 쓰는 쫀드기와 헤드셋, finger: 지건을 쓸 때 펴는 손가락, face: 프로필 그림 번호
+  // 순서는 rules.js의 FIGHTERS와 같다.
   const LOOKS = [
-    { skin: 0xa56b45, height: 166 / 175, build: { belly: 1.36, chest: 1.22, limb: 1.22, arm: 1.6 }, hair: {}, top: 'shirt', own: true },
-    { skin: 0xe0a076, height: 1, top: 'polo' },
+    { skin: 0xa56b45, height: 166 / 175, build: { belly: 1.36, chest: 1.22, limb: 1.22, arm: 1.6 }, hair: {}, top: 'shirt', own: true, face: 0 },
+    { skin: 0xe0a076, height: 1, top: 'polo', face: 1 },
+    { // 이마를 덮는 차분한 머리
+      skin: 0xe2a981, height: 1, top: 'shirt', finger: true, face: 4, hair: { seed: 51, color: [0.022, 0.024, 0.036], length: 1.1, lift: 1.1, flick: 0,
+        fringe: [-0.96, -0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72, 0.96].map((phi, i) => [phi, 1.42 + (i % 2) * 0.06, 0.05, 0.04]) },
+    },
   ];
   // 아직 스킬이 없는 캐릭터. 캐릭터 선택과 홈 화면에만 나온다. 스킬이 생기면 rules.js의 FIGHTERS로 옮긴다.
   const NEWCOMERS = [
     { // 짧고 삐죽한 머리
       name: '임용현', color: 0x3ecf8e,
-      look: { skin: 0xd99c70, height: 1, top: 'shirt', hair: { seed: 23, length: 0.8, lift: 0.8, flick: 3.2,
+      look: { face: 2, skin: 0xd99c70, height: 1, top: 'shirt', hair: { seed: 23, length: 0.8, lift: 0.8, flick: 3.2,
         fringe: [[-0.6, 1.0, 0.036, 0.05], [-0.3, 0.92, 0.036, -0.08], [0, 0.95, 0.036, 0.06], [0.3, 0.9, 0.036, 0.1], [0.6, 1.0, 0.036, -0.05]] } },
     },
     { // 가운데에서 갈라진 갈색 머리
       name: '천재영', color: 0xf2b632,
-      look: { skin: 0xe8b48e, height: 1, top: 'polo', hair: { seed: 37, color: [0.075, 0.036, 0.018], length: 1.08, lift: 1.5, flick: 0.6,
+      look: { face: 3, skin: 0xe8b48e, height: 1, top: 'polo', hair: { seed: 37, color: [0.075, 0.036, 0.018], length: 1.08, lift: 1.5, flick: 0.6,
         fringe: [[-0.95, 1.6, 0.05, -0.25], [-0.62, 1.52, 0.05, -0.5], [-0.32, 1.36, 0.048, -0.68], [-0.1, 1.12, 0.044, -0.72],
           [0.1, 1.12, 0.044, 0.72], [0.32, 1.36, 0.048, 0.68], [0.62, 1.52, 0.05, 0.5], [0.95, 1.6, 0.05, 0.25]] } },
     },
-    { // 이마를 덮는 차분한 머리
-      name: '유경빈', color: 0xa77bff,
-      look: { skin: 0xe2a981, height: 1, top: 'shirt', hair: { seed: 51, color: [0.022, 0.024, 0.036], length: 1.1, lift: 1.1, flick: 0,
-        fringe: [-0.96, -0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72, 0.96].map((phi, i) => [phi, 1.42 + (i % 2) * 0.06, 0.05, 0.04]) } },
-    },
     { // 부풀려서 옆으로 넘긴 머리
       name: '유현민', color: 0xff6fae,
-      look: { skin: 0xe6b08a, height: 1, top: 'polo', hair: { seed: 64, color: [0.044, 0.028, 0.022], length: 1.16, lift: 1.8, flick: 1.1,
+      look: { face: 5, skin: 0xe6b08a, height: 1, top: 'polo', hair: { seed: 64, color: [0.044, 0.028, 0.022], length: 1.16, lift: 1.8, flick: 1.1,
         fringe: [[-0.85, 1.45, 0.05, 0.3], [-0.6, 1.36, 0.05, 0.45], [-0.36, 1.24, 0.05, 0.6], [-0.12, 1.2, 0.05, 0.7], [0.12, 1.26, 0.05, 0.65], [0.4, 1.4, 0.05, 0.45], [0.7, 1.52, 0.048, 0.25]] } },
     },
   ];
-  // index: 서는 자리 (0 왼쪽, 1 오른쪽)
-  function createStickman(index, look = LOOKS[index], color = FIGHTERS[index].color) {
+  // 캐릭터 선택에 나오는 모두. 앞쪽은 FIGHTERS와 번호가 같다.
+  const ROSTER = [...FIGHTERS.map((fighter, i) => ({ ...fighter, look: LOOKS[i] })), ...NEWCOMERS];
+  // index: 서는 자리 (0 왼쪽, 1 오른쪽), who: ROSTER의 번호
+  function createStickman(index, who) {
+    const { look, color } = ROSTER[who];
     const skin = new THREE.MeshStandardMaterial({ color: look.skin, roughness: 0.55 });
     const root = new THREE.Group();
     root.scale.setScalar(look.height);
@@ -254,7 +260,7 @@
     mark.rotation.x = -Math.PI / 2;
     mark.renderOrder = FRONT;
 
-    const man = { root, hips, isDummy: false, joints, mark, homeX, facing, color, breathing: true, turn: 0, resets: 0 };
+    const man = { who, root, hips, isDummy: false, joints, mark, homeX, facing, color, breathing: true, turn: 0, resets: 0 };
     const now = {}; // 지금 자세의 값
     const apply = (values) => {
       Object.assign(now, values);
@@ -299,10 +305,15 @@
       man.headset = buildHeadset(THREE, head, ...hands);
       man.barrier = buildBarrier(THREE, scene, FRONT);
     }
+    if (look.finger) {
+      man.finger = mesh(new THREE.CapsuleGeometry(0.033, 0.2, 6, 14), skin, joints.foreR, 0, -0.57, 0);
+      man.finger.castShadow = true;
+    }
     man.guarded = false; // 배리어가 펼쳐져 있는지
     man.reset = () => {
       man.resets++;
       if (man.snack) man.snack.show(false);
+      if (man.finger) man.finger.visible = false;
       if (man.headset) {
         man.guarded = false;
         man.headset.show(0);
@@ -361,19 +372,66 @@
     };
   }
 
-  // 양형우의 스트레이트. onHit은 주먹이 닿는 순간 불린다. 돌아온 것이 끝나면 약속이 풀린다.
-  function straightPunch(me, foe, onHit) {
-    const at = (d) => foe.homeX - me.facing * d, hit = 670, end = 1480;
-    const move = flow(me, [[0, 'idle', me.homeX], [200, 'stride', at(2.9)], [410, 'guard', at(1.75)], [570, 'load', at(1.62)], [hit, 'straight', at(1.24)],
-      [750, 'straightEnd', at(1.12)], [980, 'guard', at(1.4)], [1220, 'back', at(3)], [end, 'idle', me.homeX]]);
+  // 양형우의 스트레이트와 유경빈의 지건. far: 그만큼 떨어져서 친다. onHit은 주먹이 닿는 순간 불린다. 돌아온 것이 끝나면 약속이 풀린다.
+  function straightPunch(me, foe, onHit, far = 0) {
+    const { resets } = me;
+    const at = (d) => foe.homeX - me.facing * (d + far), hit = 670, end = 1480;
+    const move = flow(me, [[0, 'idle', me.homeX], [200, 'stride', at(2.9)], [410, 'guard', at(1.75)], [570, 'load', at(1.62)], [hit, me.finger ? 'jab' : 'straight', at(1.24)],
+      [750, me.finger ? 'jabEnd' : 'straightEnd', at(1.12)], [980, 'guard', at(1.4)], [1220, 'back', at(3)], [end, 'idle', me.homeX]]);
     const slack = 70, span = 170; // 맞는 순간 잠깐 느려졌다가 풀린다
     let landed = false;
     return tween(end + slack, (u) => {
       const w = u * (end + slack), s = Math.max(0, Math.min(1, (w - hit) / span));
       const t = w - slack * s * s * (3 - 2 * s);
       move(t);
+      if (me.finger && me.resets === resets) { // 지건: 주먹을 당길 때 손가락을 펴고, 물러나면서 접는다
+        const out = Math.min(1, Math.max(0, Math.min((t - 330) / 150, (1230 - t) / 180)));
+        me.finger.visible = out > 0;
+        me.finger.scale.y = Math.max(0.01, out);
+        me.finger.position.y = -0.47 - 0.13 * out;
+      }
       if (!landed && t >= hit) { landed = true; onHit(); }
     });
+  }
+  // 유경빈의 지랄하기. 제자리에서 발광하다가 달려들어 팔다리를 마구 휘두르고, 마지막 한 방에 onHit이 불린다.
+  function goWild(me, foe, wall, onHit) {
+    const near = foe.homeX - me.facing * (wall ? wall.radius + 0.72 : 1.12), rush = 520, reach = 860, hit = 1700, end = 2350;
+    const x = curve([0, rush, reach, hit, end - 120], [me.homeX, me.homeX, near, near + me.facing * 0.08, me.homeX]);
+    const rage = curve([0, 200, hit + 60, end - 60], [0, 1, 1, 0]);
+    const idle = { ...REST, ...POSES.idle }, { resets } = me;
+    let landed = false, blows = 0;
+    return tween(end, (u) => {
+      if (me.resets !== resets) return;
+      const t = u * end, k = rage(t), s = t / 1000 * Math.PI * 2 * 4.2, a = Math.sin(s), b = Math.cos(s);
+      const wild = {
+        turn: 0.12, spine: 0.12 + 0.2 * Math.sin(s * 0.5), twist: 0.6 * a, head: 0.38 * Math.sin(s * 1.5), hop: 0.09 * Math.abs(b),
+        armL: -1.75 - 1.15 * a, foreL: -0.75 - 0.6 * b, armLz: 0.4 + 0.35 * b, armR: -1.75 + 1.15 * a, foreR: -0.75 + 0.6 * b, armRz: 0.4 - 0.35 * b,
+        legL: -0.35 + 0.75 * a, shinL: 0.75 + 0.5 * b, legR: -0.05 - 0.75 * a, shinR: 0.75 - 0.5 * b,
+      };
+      for (const j in idle) wild[j] = idle[j] + ((wild[j] ?? 0) - idle[j]) * k;
+      me.setPose(wild);
+      me.root.position.x = x(t);
+      // 닿아 있는 동안 상대를 연달아 두드린다.
+      const beat = (t - reach) / 210;
+      if (!landed && beat >= 0) {
+        if (beat >= blows) {
+          blows++;
+          shake = Math.max(shake, 0.12);
+          if (wall) wall.strike(-me.facing, 0.25);
+          else impact.start(me.facing, 0.34);
+        }
+        if (!wall) {
+          impact.draw(beat % 1, foe.homeX, 1.25 + 0.3 * (blows % 3), camera);
+          foe.root.position.x = foe.homeX + me.facing * 0.1 * Math.sin((beat % 1) * Math.PI);
+        }
+      }
+      if (!landed && t >= hit) {
+        landed = true;
+        foe.root.position.x = foe.homeX;
+        impact.stop();
+        onHit();
+      }
+    }, true);
   }
   // 양형우의 포식. 달려들고, 이빨이 벌어졌다 닫히고, 물러나는 것이 한 흐름이다. 시각은 모두 BITE_PACE배로 짧아진다.
   const BITE_PACE = 0.68;
@@ -440,26 +498,51 @@
   }
 
   let shake = 0;
-  const men = [createStickman(0), createStickman(1)];
   // 영역 전개의 흰 얼룩보다 나중에 그린다.
   const drawLate = (object) => object.traverse((o) => { if (o.isGroup) o.renderOrder = 2; });
-  men.forEach((m) => drawLate(m.root));
-  // 캐릭터가 그려진 자리에 번호(1, 2)를 남긴다. 포식의 이빨이 쓰는 사람을 가리지 않게 할 때 쓴다.
-  men.forEach((m, i) => m.root.traverse((o) => {
-    if (!o.isMesh) return;
-    for (const material of [o.material].flat()) Object.assign(material, { stencilWrite: true, stencilRef: i + 1, stencilZPass: THREE.ReplaceStencilOp });
-  }));
+  // who번 캐릭터를 slot 자리에 세울 모형. 처음 필요할 때 만들어 두고 다시 쓴다.
+  const made = new Map();
+  function actor(who, slot) {
+    const key = `${who}:${slot}`;
+    if (made.has(key)) return made.get(key);
+    const man = createStickman(slot, who);
+    man.mark.visible = false;
+    drawLate(man.root);
+    // 캐릭터가 그려진 자리에 번호(1, 2)를 남긴다. 포식의 이빨이 쓰는 사람을 가리지 않게 할 때 쓴다.
+    man.root.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const material of [o.material].flat()) Object.assign(material, { stencilWrite: true, stencilRef: slot + 1, stencilZPass: THREE.ReplaceStencilOp });
+    });
+    made.set(key, man);
+    return man;
+  }
+  const men = [actor(0, 0), actor(1, 1)]; // 지금 두 자리에 선 캐릭터
+  const fighterOf = (player) => FIGHTERS[men[player].who];
+  function setLineup(lineup) {
+    lineup.forEach((who, slot) => {
+      const old = men[slot], man = men[slot] = actor(who, slot);
+      if (old !== man) {
+        old.reset();
+        old.isDummy = false;
+        old.hips.visible = true;
+        old.root.visible = old.mark.visible = false;
+      }
+      man.reset();
+      man.root.visible = true;
+    });
+    dressStatus();
+  }
 
-  // ── 스킬이 없는 캐릭터 ─────────────────────────────────
-  // 고르면 홈 화면의 왼쪽 자리에 양형우 대신 선다. 처음 고를 때 만든다.
-  let guest = null; // 지금 고른 NEWCOMERS 항목
+  // ── 홈 화면의 캐릭터 ───────────────────────────────────
+  // 양형우와 청뢰 말고 다른 캐릭터를 고르면 왼쪽 자리에 양형우 대신 선다.
+  let chosen = 0, guest = null; // chosen: 고른 캐릭터(ROSTER의 번호)
   function showGuest() {
-    if (guest && !guest.man) {
-      guest.man = createStickman(0, guest.look, guest.color);
-      guest.man.mark.visible = false;
-    }
-    for (const { man } of NEWCOMERS) if (man) man.root.visible = homeOpen && man === guest?.man;
-    men[0].root.visible = !(homeOpen && guest);
+    if (guest) guest.root.visible = false;
+    guest = chosen > 1 ? actor(chosen, 0) : null;
+    men[0].root.visible = true;
+    if (!homeOpen || !guest) return;
+    men[0].root.visible = false;
+    guest.root.visible = true;
   }
 
   // ── 연습 더미 ──────────────────────────────────────────
@@ -500,7 +583,7 @@
   }
 
 
-  // 전투 카메라: 3인칭. viewer(0 양형우, 1 청뢰)의 등 뒤 옆에서 상대를 바라본다. 청뢰 쪽은 좌우가 반대다.
+  // 전투 카메라: 3인칭. viewer(0 왼쪽, 1 오른쪽)의 등 뒤 옆에서 상대를 바라본다. 오른쪽은 좌우가 반대다.
   const VIEW = { back: 5.4, side: 2.9, height: 2.6, aimX: 0.6, aimY: 1.25, fov: 52, halfWidth: 0.42 };
   let viewer = 0, view = null; // view: 지금 카메라가 있는 쪽. 양형우 뒤 -1 ~ 청뢰 뒤 1
 
@@ -644,7 +727,7 @@
       m.mark.visible = !homeOpen && !waiting && i === viewer; // 한 기기에서 둘이 할 때는 지금 차례인 쪽
       m.mark.position.x = m.root.position.x;
     });
-    if (homeOpen && guest) guest.man.update(now / 1000);
+    if (homeOpen && guest) guest.update(now / 1000);
     if (!lowMode && saver < 3) classroom.update(now / 1000); // 저사양에서는 선풍기를 멈춘다
     shake *= 0.88;
     if (homeOpen) {
@@ -788,7 +871,7 @@
     }
   }
 
-  const nameOf = (player) => (men[player].isDummy ? '연습 더미' : FIGHTERS[player].name);
+  const nameOf = (player) => (men[player].isDummy ? '연습 더미' : fighterOf(player).name);
 
   function popup(player, text, color, damage = 0) {
     if (men[player].isDummy) return showDamage(text, damage);
@@ -810,14 +893,14 @@
     if (text !== undefined) el.textContent = text;
     return el;
   };
-  const statusUi = FIGHTERS.map((fighter, i) => {
+  const cssColor = (color) => '#' + color.toString(16).padStart(6, '0');
+  const portraits = ROSTER.map(({ look }) => `face-${look.face}.jpg`); // 비밀번호를 열면 사진으로 바뀐다
+  const statusUi = men.map((_, i) => {
     const box = $('status' + i);
-    box.style.setProperty('--color', '#' + fighter.color.toString(16).padStart(6, '0'));
     const face = make('div', 'face'), img = make('img');
-    img.src = `face-${i}.jpg`;
     img.alt = '';
     face.append(img);
-    const name = make('div', 'name', fighter.name);
+    const name = make('div', 'name');
     const bar = make('div', 'bar'), fill = make('i');
     bar.append(fill);
     const energyBar = make('div', 'bar energy'), energy = make('i');
@@ -830,8 +913,18 @@
     const lines = make('div', 'lines');
     lines.append(name, hpLine, energyLine, effects);
     box.append(face, lines);
-    return { img, name, effects, fill, energy, hpText, energyText };
+    return { box, img, name, effects, fill, energy, hpText, energyText };
   });
+  // 두 자리에 선 캐릭터의 이름, 사진, 색을 보여 준다.
+  function dressStatus() {
+    statusUi.forEach((ui, i) => {
+      const { who } = men[i];
+      ui.box.style.setProperty('--color', cssColor(ROSTER[who].color));
+      ui.img.src = portraits[who];
+      ui.name.textContent = ROSTER[who].name;
+    });
+  }
+  dressStatus();
   function showStatus(players) {
     players.forEach((p, i) => {
       const ui = statusUi[i];
@@ -852,17 +945,23 @@
   // ── 규칙이 돌려준 사건을 차례대로 재생 ─────────────────────
   async function playAttack(e) {
     const me = men[e.player], foe = men[e.target];
-    const action = Rules.getActions(e.player)[e.actionId];
-    const lightning = e.player === 1;
+    const action = Rules.getActions(me.who)[e.actionId];
+    const lightning = me.who === 1; // 청뢰
     const moveTo = (x, ms) => {
       const from = me.root.position.x;
       return tween(ms, (t) => { me.root.position.x = from + (x - from) * t; });
     };
-    say(`${FIGHTERS[e.player].name}의 ${action.name}!`);
+    say(`${fighterOf(e.player).name}의 ${action.name}!`);
     const wall = foe.guarded ? foe.barrier : null; // 배리어가 있으면 그 겉면에서 막힌다
     const hitX = foe.homeX - (wall ? me.facing * wall.radius : 0);
     let returning = null; // 때리고 돌아오는 것까지 한 동작인 공격
-    if (action.kind === 'melee' && !lightning) {
+    if (action.kind === 'jab') {
+      setShot(foe.homeX, { weight: 0.6, in: 0.36, swing: 0.85, up: -0.8, roll: 0.03 });
+      await new Promise((landed) => { returning = straightPunch(me, foe, landed, 0.3 + (wall ? wall.radius - 0.55 : 0)); });
+    } else if (action.kind === 'frenzy') {
+      setShot(foe.homeX, { weight: 0.55, in: 0.28, swing: 0.8, up: -0.7, roll: 0.05 });
+      await new Promise((landed) => { returning = goWild(me, foe, wall, landed); });
+    } else if (action.kind === 'melee' && !lightning) {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await new Promise((landed) => { returning = straightPunch(me, foe, landed); });
       if (e.crit) await blackFlash(me, foe);
@@ -896,10 +995,10 @@
       if (wall) wall.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
       const big = action.kind === 'ultimate';
       const effects = wall ? wait(420) : lightning ? burst(foe.homeX, me.color, big ? 2 : 0.7)
-        : action.kind === 'bite' || e.crit ? null : whiteHit(me, foe, big ? 1 : 0.65); // 포식은 이빨만, 치명타는 검은 번개만 보인다
-      if (returning && !foe.isDummy) {
+        : action.kind === 'bite' || (e.crit && action.kind === 'melee') ? null : whiteHit(me, foe, big ? 1 : action.kind === 'jab' ? 0.45 : 0.65); // 포식은 이빨만, 매콤 펀치의 치명타는 검은 번개만 보인다
+      if (returning && !foe.isDummy && !wall) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
-        await Promise.all([reel(foe, me.facing, e.players[e.target].hp > 0, bite ? 'hurtBody' : 'hurtHead', pace), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
+        await Promise.all([reel(foe, me.facing, e.players[e.target].hp > 0, bite || action.kind === 'jab' ? 'hurtBody' : 'hurtHead', pace), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
       } else {
         const recoil = foe.homeX + me.facing * (wall ? 0.12 : 0.35);
         const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
@@ -919,7 +1018,7 @@
     await Promise.all(back);
     if (e.absorbed) {
       popup(e.player, `+${e.absorbed}`, '#7dffa0');
-      say(`${josa(FIGHTERS[e.player].name, '이', '가')} 체력을 ${e.absorbed} 흡수했다!`);
+      say(`${josa(fighterOf(e.player).name, '이', '가')} 체력을 ${e.absorbed} 흡수했다!`);
       await wait(350);
     }
     await wait(350);
@@ -1063,7 +1162,7 @@
 
   async function playDomain(e) {
     const man = men[e.player], from = game;
-    say(`${FIGHTERS[e.player].name}의 영역 전개!`);
+    say(`${fighterOf(e.player).name}의 영역 전개!`);
     await runCine(man);
     if (from !== game) return;
     showStatus(e.players);
@@ -1071,7 +1170,7 @@
     popup(e.target, `-${e.damage}`, '#ffffff', e.damage);
     shake = 0.5;
     hitKick(1.6);
-    say(`${josa(FIGHTERS[e.player].name, '이', '가')} 영역을 펼쳤다! 이제 공격이 1.5배로 세진다!`);
+    say(`${josa(fighterOf(e.player).name, '이', '가')} 영역을 펼쳤다! 이제 공격이 1.5배로 세진다!`);
     await men[e.target].pose('hit', 100);
     await wait(320);
     if (e.players[e.target].hp > 0) await men[e.target].pose('idle', 260);
@@ -1142,13 +1241,20 @@
 
   // ── 진행 ───────────────────────────────────────────────
   // mode: 'ai' AI, 'practice' 연습 더미, 'local' 한 기기에서 둘이, 'online' 친구와 온라인
-  // 온라인에서는 방 만든 사람(양형우)의 기기가 규칙을 계산해서 결과를 보내 준다.
+  // 온라인에서는 방 만든 사람의 기기가 규칙을 계산해서 결과를 보내 준다.
   let state = null, mode = 'ai', me = 0;
   let game = 0;            // 판이 바뀌거나 연결이 끊기면 증가한다.
   let playing = false, menuText = '';
   let inbox = [];           // 애니메이션 중에 도착한 온라인 메시지
   let net = null, isHost = false, ready = [false, false]; // ready: [방장, 참가자]
-  let picked = 0;           // 홈에서 고른 캐릭터 (0 양형우, 1 청뢰)
+  let picked = 0;           // 대전에 나갈 캐릭터 (FIGHTERS의 번호). 스킬이 없는 캐릭터를 고르면 그 전 것이 남는다
+  let pair = [0, 1];        // 이번 대전의 왼쪽, 오른쪽 캐릭터
+  const others = () => FIGHTERS.map((_, i) => i).filter((i) => i !== picked);
+  // 양형우는 늘 왼쪽, 청뢰는 늘 오른쪽에 서고 다른 캐릭터는 남은 자리에 선다.
+  function pairUp(mine, theirs) {
+    pair = theirs === 0 || mine === 1 ? [theirs, mine] : [mine, theirs];
+    me = pair.indexOf(mine);
+  }
   // 이 PC 안에서만 열리는 주소면 초대 링크를 보내도 친구가 열 수 없다.
   const canShareLink = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
@@ -1164,7 +1270,7 @@
   }
 
   function markMe(player) {
-    statusUi.forEach((ui, i) => { ui.name.textContent = FIGHTERS[i].name + (i === player ? ' (나)' : ''); });
+    statusUi.forEach((ui, i) => { ui.name.textContent = fighterOf(i).name + (i === player ? ' (나)' : ''); });
   }
 
   // ── 홈 화면 ────────────────────────────────────────────
@@ -1181,9 +1287,9 @@
     setShot();
     homeSince = gameNow();
     document.body.classList.add('at-home');
-    men.forEach((m) => m.reset());
-    showDomain(false);
     placeDummy(-1);
+    setLineup([0, 1]);
+    showDomain(false);
     resize();
     $('home').hidden = false;
     $('room').hidden = true;
@@ -1240,6 +1346,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '유경빈에게 지건과 지랄하기 스킬이 생겨서 이제 유경빈으로 대전할 수 있어요. 친구와 할 때도 서로 고른 캐릭터로 싸워요.',
       '천재영과 유현민의 프로필 사진을 옷이 더 보이는 사진으로 바꿨어요.',
       '캐릭터 선택에서 유현민, 천재영, 유경빈의 프로필 사진이 나와요.',
       '새 캐릭터 임용현, 천재영, 유경빈, 유현민이 생겼어요. 스킬은 아직 준비 중이라 캐릭터 선택과 홈 화면에서만 볼 수 있어요.',
@@ -1317,14 +1424,13 @@
   }
 
   // ── 캐릭터 선택 ────────────────────────────────────────
-  const ROSTER = [...FIGHTERS, ...NEWCOMERS];
   function pickFighter(index) {
-    guest = NEWCOMERS[index - FIGHTERS.length] ?? null;
-    if (!guest) picked = index;
+    chosen = index;
+    if (ROSTER[index].skills) picked = index;
     showGuest();
     $('pickedName').textContent = ROSTER[index].name;
     [...$('fighters').children].forEach((card, i) => card.setAttribute('aria-pressed', i === index));
-    try { localStorage.setItem('fighter', index); } catch { /* 저장이 막힌 브라우저 */ }
+    try { localStorage.setItem('fighter', ROSTER[index].name); } catch { /* 저장이 막힌 브라우저 */ }
   }
   function openPicker() {
     if (!$('picker').hidden) return closePicker(); // 다시 누르면 닫는다
@@ -1340,9 +1446,9 @@
     $('fighters').replaceChildren(...ROSTER.map((fighter, i) => {
       const card = make('button', fighter.skills ? 'fighter' : 'fighter newcomer');
       card.type = 'button';
-      card.style.setProperty('--color', '#' + fighter.color.toString(16).padStart(6, '0'));
+      card.style.setProperty('--color', cssColor(fighter.color));
       const face = make('img'), skills = make('span', 'skills');
-      face.src = `face-${i}.jpg`;
+      face.src = portraits[i];
       face.alt = '';
       if (!fighter.skills) skills.append(make('span', '', '스킬 준비 중'));
       for (const skill of Object.values(fighter.skills ?? {})) {
@@ -1356,7 +1462,8 @@
     }));
     let saved = null;
     try { saved = localStorage.getItem('fighter'); } catch { /* 저장이 막힌 브라우저 */ }
-    pickFighter(ROSTER[saved] ? Number(saved) : 0);
+    saved = ['양형우', '청뢰', '임용현', '천재영', '유경빈', '유현민'][saved] ?? saved; // 예전에는 번호로 저장했다
+    pickFighter(Math.max(0, ROSTER.findIndex((fighter) => fighter.name === saved)));
     $('openPicker').onclick = openPicker;
     $('closePicker').onclick = closePicker;
   }
@@ -1378,8 +1485,8 @@
   function setUpHome() {
     setUpPicker();
     $('play').onclick = () => {
-      if (!guest) return openModes();
-      $('homeNotice').textContent = `${josa(guest.name, '은', '는')} 아직 스킬이 없어요. 다른 캐릭터를 골라 주세요.`;
+      if (ROSTER[chosen].skills) return openModes();
+      $('homeNotice').textContent = `${josa(ROSTER[chosen].name, '은', '는')} 아직 스킬이 없어요. 다른 캐릭터를 골라 주세요.`;
     };
     $('closeModes').onclick = closeModes;
     $('modeDuel').onclick = () => goOnline();
@@ -1439,12 +1546,13 @@
     leaveRoom();
     closeHome();
     mode = newMode;
-    me = mode === 'local' ? 0 : picked;
-    markMe(mode === 'local' ? -1 : me);
-    startMatch(mode === 'practice' ? Rules.createPractice(me) : newBattle());
+    const rivals = others();
+    pairUp(picked, mode === 'ai' ? rivals[Math.floor(Math.random() * rivals.length)] : rivals[0]); // AI는 아무나 고른다
+    if (mode === 'local') me = 0;
+    startMatch(mode === 'practice' ? Rules.createPractice(me, undefined, pair) : newBattle());
   }
 
-  const newBattle = () => Rules.createBattle(crypto.getRandomValues(new Uint32Array(1))[0]);
+  const newBattle = () => Rules.createBattle(crypto.getRandomValues(new Uint32Array(1))[0], pair);
 
   function startMatch(battle) {
     game += 1;
@@ -1453,7 +1561,8 @@
     state = battle;
     inbox = [];
     ready = [false, false];
-    men.forEach((m) => m.reset());
+    setLineup(state.players.map((p) => p.fighter));
+    markMe(mode === 'local' ? -1 : me);
     showDomain(false);
     loadFilm();
     // 처음 쓸 때 멈칫하지 않게 미리 그려 둔다.
@@ -1491,9 +1600,9 @@
   function askPlayer(player) {
     const practice = mode === 'practice';
     say(practice ? '연습 모드! 주력은 매번 가득 차요. 기술을 마음껏 써보세요.'
-      : mode === 'local' ? `${FIGHTERS[player].name} 차례! 무엇을 할까?` : '내 차례! 무엇을 할까?');
+      : mode === 'local' ? `${fighterOf(player).name} 차례! 무엇을 할까?` : '내 차례! 무엇을 할까?');
     // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 회복과 주력 모으기를 빼고 보여 준다.
-    showButtons(Object.entries(practice ? FIGHTERS[player].skills : Rules.getActions(player)).map(([id, a]) => ({
+    showButtons(Object.entries(practice ? fighterOf(player).skills : Rules.getActions(men[player].who)).map(([id, a]) => ({
       title: a.name,
       detail: `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}`,
       className: id === 'heal' ? 'heal' : '',
@@ -1530,7 +1639,7 @@
       return;
     }
     showCurrent(null);
-    const text = state.winner === 'draw' ? '무승부!' : `${FIGHTERS[state.winner].name} 승리!`;
+    const text = state.winner === 'draw' ? '무승부!' : `${fighterOf(state.winner).name} 승리!`;
     if (mode === 'online') askRematch(text);
     else showResult(`${text} 다시 해볼까?`);
     if (inbox.length) onMessage(inbox.shift());
@@ -1562,10 +1671,8 @@
     mode = 'online';
     $('room').hidden = true;
     $('turn').textContent = '';
-    // 방장은 고른 캐릭터로, 참가자는 남은 캐릭터로 싸운다. 참가자의 자리는 시작 신호로 정해진다.
+    // 참가자가 고른 캐릭터를 알려 주면 방장이 자리를 정해서 시작 신호를 보낸다.
     isHost = !code;
-    me = isHost ? picked : 1 - picked;
-    viewer = me;
     const cancel = { title: '취소', detail: '메뉴로 돌아가기', onClick: () => goHome() };
     if (!code) {
       say('방을 만드는 중…');
@@ -1588,8 +1695,8 @@
       onConnected() {
         if (code) { closeHome(); showButtons([]); }
         $('room').hidden = true;
-        if (isHost) { markMe(me); startOnlineMatch(); }
-        else say('연결됐어요! 곧 시작해요.');
+        if (!isHost) net.send({ type: 'hello', fighter: picked });
+        say('연결됐어요! 곧 시작해요.');
       },
       onMessage,
       onEnd: goHome,
@@ -1622,7 +1729,12 @@
     if (playing) { inbox.push(message); return; }
     if (isHost) {
       // 참가자가 보낸 값은 항상 규칙으로 검사한다.
-      if (message.type === 'pick' && state && message.turn === state.turn
+      if (message.type === 'hello' && !state) {
+        // 같은 캐릭터를 골랐으면 방장이 쓰고, 참가자는 남은 캐릭터를 쓴다.
+        const rivals = others();
+        pairUp(picked, rivals.includes(message.fighter) ? message.fighter : rivals[0]);
+        startOnlineMatch();
+      } else if (message.type === 'pick' && state && message.turn === state.turn
         && typeof message.id === 'string' && Rules.canUse(state, 1 - me, message.id)) {
         act(message.id);
       } else if (message.type === 'ready' && state && state.winner !== null) {
@@ -1631,7 +1743,6 @@
       }
     } else if (message.type === 'start') {
       me = message.host === 1 ? 0 : 1;
-      markMe(me);
       startMatch(message.state);
     } else if (message.type === 'result') {
       state = message.state;
@@ -1670,12 +1781,14 @@
     film.src = unlocked.film;
     banner = PHOTO_BANNER;
     // 양형우 사진: 캐릭터 선택과 전투 화면의 프로필
-    unlocked.face.then((url) => {
-      if (url) for (const img of [$('fighters').children[0].querySelector('img'), statusUi[0].img]) img.src = url;
-    });
-    // 친구들 사진: 캐릭터 선택의 프로필
+    const usePhoto = (i, url) => {
+      portraits[i] = $('fighters').children[i].querySelector('img').src = url;
+      statusUi.forEach((ui, slot) => { if (men[slot].who === i) ui.img.src = url; });
+    };
+    unlocked.face.then((url) => { if (url) usePhoto(0, url); });
+    // 친구들 사진
     unlocked.friends.then((photos) => {
-      ROSTER.forEach((fighter, i) => { if (photos?.[fighter.name]) $('fighters').children[i].querySelector('img').src = photos[fighter.name]; });
+      ROSTER.forEach((fighter, i) => { if (photos?.[fighter.name]) usePhoto(i, photos[fighter.name]); });
     });
   }
   if (roomFromLink()) goOnline(roomFromLink(), true);

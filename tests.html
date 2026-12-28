@@ -130,6 +130,15 @@ const last = (x) => x.events[x.events.length - 1];
   lines.push('', `승률: 양형우 ${pct(wins[0])} / 청뢰 ${pct(wins[1])} / 무승부 ${pct(draws)}`,
     `먼저 시작한 쪽 승률: ${pct(first)}`, `평균 ${(turns / N).toFixed(1)}턴`);
 }
+{
+  let s, seed = 0;
+  do s = R.createBattle(seed++, [0, 2]); while (s.current !== 1);
+  const jab = R.takeTurn(s, 'punch'), wild = R.takeTurn(s, 'frenzy'), hit = jab.events[0];
+  check('유경빈의 지건은 피해 12, 주력 0', hit.damage === (hit.crit ? 18 : 12) && jab.state.players[1].energy === s.players[1].energy);
+  check('유경빈의 지랄하기는 피해 30, 주력 30', wild.state.players[0].hp === R.CONFIG.maxHp - 30 && wild.state.players[1].energy === s.players[1].energy - 30);
+  check('자리마다 캐릭터가 기록되고 다른 캐릭터의 기술은 쓸 수 없다', s.players.map((p) => p.fighter).join() === '0,2' && !R.canUse(s, 1, 'devour') && !R.canUse(s, 1, 'spear'));
+  check('유경빈으로도 연습할 수 있다', R.createPractice(1, 5, [0, 2]).players[1].fighter === 2);
+}
 for (const player of [0, 1]) {
   let s = R.createPractice(player, 5), total = 0, ok = true;
   for (let i = 0; i < 200; i++) {

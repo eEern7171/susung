@@ -82,23 +82,23 @@ body { position: relative; }
 #picker #closePicker { position: absolute; top: 1.6cqh; right: 16px; padding: min(9px, 1.4cqh) 18px; }
 .fighters { display: grid; grid-template-columns: repeat(12, 1fr); gap: min(14px, 1.8cqh) 14px; }
 #home .sheet .fighter {
-  grid-column: span 6;
-  display: grid; grid-template-columns: 46% 1fr; grid-template-rows: auto 1fr; gap: 1cqh 16px; align-items: start; padding: min(16px, 2cqh); text-align: left; font-weight: 400;
+  grid-column: span 4;
+  display: grid; grid-template-columns: 40% 1fr; grid-template-rows: auto 1fr; gap: 1cqh 16px; align-items: start; padding: min(16px, 2cqh); text-align: left; font-weight: 400;
   background: #232a45; color: #fff; border: 3px solid #3a4470; border-top: 6px solid var(--color);
 }
 #home .sheet .fighter:hover { background: #2f3859; }
 #home .sheet .fighter[aria-pressed="true"] { border-color: var(--color); box-shadow: 0 0 18px -4px var(--color); }
-.fighter img { grid-row: 1 / 3; display: block; width: 100%; max-height: 42cqh; aspect-ratio: 1; object-fit: cover; border: 2px solid var(--color); }
-.fighter b { font: 400 min(34px, 7cqh)/1.2 "Song Myung", serif; }
-.fighter[aria-pressed="true"] b::after { content: '✓ 선택됨'; margin-left: 10px; font: 700 13px "Malgun Gothic", sans-serif; color: #a9f0b4; }
-.fighter .skills { display: grid; margin: 0; }
+.fighter img { grid-area: 1 / 1 / 3 / 2; display: block; width: 100%; max-height: 42cqh; aspect-ratio: 1; object-fit: cover; border: 2px solid var(--color); }
+.fighter b { grid-area: 1 / 2; font: 400 min(34px, 7cqh)/1.2 "Song Myung", serif; }
+.fighter[aria-pressed="true"]::after { content: '✓ 선택됨'; grid-area: 2 / 1; align-self: end; font: 700 13px "Malgun Gothic", sans-serif; color: #a9f0b4; }
+.fighter .skills { grid-area: 2 / 2; display: grid; margin: 0; }
 .fighter .skills span { padding: min(8px, .9cqh) 0; margin: 0; border-top: 1px solid #ffffff1f; font-size: max(13px, min(16px, 3cqh)); color: #fff; }
 .fighter small { display: block; font-size: max(11px, min(14px, 2.4cqh)); line-height: 1.3; color: #c3c6d4; }
 
 /* 스킬이 없는 캐릭터는 아래 줄에 작게 */
-#home .sheet .newcomer { grid-column: span 3; grid-template-columns: min(42%, 20cqh) 1fr; column-gap: 10px; padding: min(10px, 1.4cqh); }
+#home .sheet .newcomer { grid-column: span 4; grid-template-columns: min(36%, 14cqh) 1fr; padding: min(10px, 1.4cqh); }
 .newcomer b { font-size: min(26px, 5.4cqh); }
-.newcomer[aria-pressed="true"] b::after { display: block; margin: 0; }
+.newcomer[aria-pressed="true"]::after { grid-area: 2 / 2; justify-self: end; }
 
 .sheet p { font-size: 13px; color: #c3c6d4; }
 

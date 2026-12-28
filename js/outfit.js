@@ -52,7 +52,7 @@
     return wrinkles;
   }
 
-  // body: { spine, arms, legs, shins, feet, torso(몸통 길이 비율), leg(다리 마디 길이), footShape(발 모양) }
+  // body: { spine, arms, legs, shins, feet, torso(몸통 길이 비율), leg(다리 마디 길이), footShape(발 모양), skin(살색) }
   // 돌려주는 update(time)를 매 프레임 불러야 소매가 이어지고 옷자락이 흔들린다.
   window.wearUniform = function (THREE, style, body) {
     const { spine, arms, legs, shins, torso, leg: L } = body;
@@ -214,7 +214,7 @@
     if (polo) {
       // 목 앞트임: 검은 단추 부분과 그 안쪽
       top(patch((u, v) => { const w = lerp(0.1, 0.24, v); return [lerp(-w, w, u), lerp(0.5, 0.79, v)]; }, 0.006, 8, 14), trim);
-      top(patch((u, v) => { const w = lerp(0.005, 0.17, v); return [lerp(-w, w, u), lerp(0.6, 0.79, v)]; }, 0.011, 8, 10), plain(0xe0a076, { roughness: 0.55 }));
+      top(patch((u, v) => { const w = lerp(0.005, 0.17, v); return [lerp(-w, w, u), lerp(0.6, 0.79, v)]; }, 0.011, 8, 10), plain(body.skin, { roughness: 0.55 }));
     } else {
       // 안에 받쳐 입은 티셔츠, 앞단, 단추
       top(patch((u, v) => [PI + u * PI * 2, lerp(-0.17, 0.755, v)], -0.022, 60, 30, true), fabric(0xc9ccd4, 0.2));
@@ -299,7 +299,7 @@
       cloth(0, 1, 84, pants);
     });
 
-    // ── 양말: 양형우은 하양, 청뢰는 검정 ─────────────────────────
+    // ── 양말: 단추 셔츠는 하양, 폴로 셔츠는 검정 ─────────────────────────
     const add = (geometry, material, parent, x = 0, y = 0, z = 0) => {
       const m = new THREE.Mesh(geometry, material);
       m.position.set(x, y, z);

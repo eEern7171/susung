@@ -168,27 +168,29 @@
     { skin: 0xa56b45, height: 166 / 175, build: { belly: 1.36, chest: 1.22, limb: 1.22, arm: 1.6 }, hair: {}, top: 'shirt', own: true, face: 0 },
     { skin: 0xe0a076, height: 1, top: 'polo', face: 1 },
     { // 이마를 덮는 차분한 머리
-      skin: 0xe2a981, height: 1, top: 'shirt', finger: true, face: 4, hair: { seed: 51, color: [0.022, 0.024, 0.036], length: 1.1, lift: 1.1, flick: 0,
+      skin: 0xe2a981, height: 182 / 175, top: 'polo', finger: true, face: 4, hair: { seed: 51, color: [0.022, 0.024, 0.036], length: 1.1, lift: 1.1, flick: 0,
         fringe: [-0.96, -0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72, 0.96].map((phi, i) => [phi, 1.42 + (i % 2) * 0.06, 0.05, 0.04]) },
     },
   ];
   // 아직 스킬이 없는 캐릭터. 캐릭터 선택과 홈 화면에만 나온다. 스킬이 생기면 rules.js의 FIGHTERS로 옮긴다.
+  // 살짝 옆에서 갈라져 양쪽으로 크게 흘러내리는 풍성한 검은 머리
+  const sweptHair = (seed, size) => ({ seed, color: [0.026, 0.025, 0.030], length: 1.14, lift: 1.45 * size, flick: 0.7, rise: 0.15 * size, wave: 0.05,
+    fringe: [[-0.75, 1.78, 0.056, -0.5], [-0.55, 1.74, 0.058, -0.6], [-0.42, 1.64, 0.058, -0.6], [-0.34, 1.5, 0.058, -0.48], [-0.28, 1.3, 0.055, -0.3],
+      [-0.14, 1.3, 0.058, 0.4], [-0.11, 1.48, 0.06, 0.62], [-0.06, 1.6, 0.062, 0.84], [0, 1.66, 0.062, 1.02], [0.1, 1.72, 0.058, 1.12], [0.28, 1.78, 0.056, 1.08], [0.5, 1.8, 0.055, 0.8]] });
   const NEWCOMERS = [
     { // 짧고 삐죽한 머리
       name: '임용현', color: 0x3ecf8e,
-      look: { face: 2, skin: 0xd99c70, height: 1, top: 'shirt', hair: { seed: 23, length: 0.8, lift: 0.8, flick: 3.2,
-        fringe: [[-0.6, 1.0, 0.036, 0.05], [-0.3, 0.92, 0.036, -0.08], [0, 0.95, 0.036, 0.06], [0.3, 0.9, 0.036, 0.1], [0.6, 1.0, 0.036, -0.05]] } },
+      look: { face: 2, skin: 0xd99c70, height: 1, build: { belly: 1.52, chest: 1.29, limb: 1.27, arm: 1.6, head: 1.08 }, top: 'polo', hair: sweptHair(29, 0.95) },
     },
     { // 가운데에서 갈라진 갈색 머리
       name: '천재영', color: 0xf2b632,
-      look: { face: 3, skin: 0xe8b48e, height: 1, top: 'polo', hair: { seed: 37, color: [0.075, 0.036, 0.018], length: 1.08, lift: 1.5, flick: 0.6,
+      look: { face: 3, skin: 0xe8b48e, height: 180 / 175, top: 'shirt', hair: { seed: 37, color: [0.075, 0.036, 0.018], length: 1.08, lift: 1.5, flick: 0.6,
         fringe: [[-0.95, 1.6, 0.05, -0.25], [-0.62, 1.52, 0.05, -0.5], [-0.32, 1.36, 0.048, -0.68], [-0.1, 1.12, 0.044, -0.72],
           [0.1, 1.12, 0.044, 0.72], [0.32, 1.36, 0.048, 0.68], [0.62, 1.52, 0.05, 0.5], [0.95, 1.6, 0.05, 0.25]] } },
     },
     { // 부풀려서 옆으로 넘긴 머리
       name: '유현민', color: 0xff6fae,
-      look: { face: 5, skin: 0xe6b08a, height: 1, top: 'polo', hair: { seed: 64, color: [0.044, 0.028, 0.022], length: 1.16, lift: 1.8, flick: 1.1,
-        fringe: [[-0.85, 1.45, 0.05, 0.3], [-0.6, 1.36, 0.05, 0.45], [-0.36, 1.24, 0.05, 0.6], [-0.12, 1.2, 0.05, 0.7], [0.12, 1.26, 0.05, 0.65], [0.4, 1.4, 0.05, 0.45], [0.7, 1.52, 0.048, 0.25]] } },
+      look: { face: 5, skin: 0xe6b08a, height: 169 / 175, build: { waist: 1.05, chest: 1.36, limb: 1.12, sleeve: 1.3, arm: 1.75, pecs: 0.035, neck: 1.4, head: 1, hand: 1.15 }, top: 'shirt', hair: sweptHair(64, 1) },
     },
   ];
   // 캐릭터 선택에 나오는 모두. 앞쪽은 FIGHTERS와 번호가 같다.
@@ -249,7 +251,7 @@
       arm.children[0].position.y = -0.21;
     }
     const outfit = wearUniform(THREE, look.top, {
-      spine, arms: pick('arm'), legs: pick('leg'), shins: pick('shin'), feet: [feet.L, feet.R], torso: TORSO, leg: LEG, footShape: SHAPES.foot,
+      spine, arms: pick('arm'), legs: pick('leg'), shins: pick('shin'), feet: [feet.L, feet.R], torso: TORSO, leg: LEG, footShape: SHAPES.foot, skin: look.skin,
     });
 
     if (look.build) makeHeavier(joints, { torso: TORSO, ...look.build });
@@ -1341,6 +1343,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '유경빈, 천재영, 유현민, 임용현의 키와 체형, 옷이 바뀌었어요. 유현민과 임용현은 머리도 새로 했어요.',
       '어떤 캐릭터를 골라도 처음 양형우가 있던 자리에 서요. 홈 화면과 대전이 모두 같아요.',
       '유경빈에게 지건과 지랄하기 스킬이 생겨서 이제 유경빈으로 대전할 수 있어요. 친구와 할 때도 서로 고른 캐릭터로 싸워요.',
       '천재영과 유현민의 프로필 사진을 옷이 더 보이는 사진으로 바꿨어요.',

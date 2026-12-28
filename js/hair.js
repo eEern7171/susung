@@ -5,7 +5,7 @@ const DEFAULT_FRINGE = [[-0.72, 1.5, 0.036, 0.1], [-0.46, 1.42, 0.034, 0.14], [-
 // 머리카락: 정수리에서 흘러내리는 머리 가닥을 하나의 모양으로 합쳐서 만든다. 앞은 +z 방향이다.
 // style: seed 가닥의 배치, color 색, length 내려오는 길이, lift 부푼 정도, flick 끝이 뻗친 정도, fringe 앞머리
 function buildHair(THREE, headRadius, style) {
-  const { seed: start = 11, color = [0.030, 0.026, 0.030], length = 1, lift: puff = 1, flick: wild = 1, fringe = DEFAULT_FRINGE } = style;
+  const { seed: start = 11, color = [0.030, 0.026, 0.030], length = 1, lift: puff = 1, flick: wild = 1, fringe = DEFAULT_FRINGE, rise = 0.085, wave = 0 } = style;
   const positions = [], colors = [], index = [];
   let seed = start;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -38,7 +38,7 @@ function buildHair(THREE, headRadius, style) {
   const STEPS = 9, SIDES = 6;
   function lock(phi, from, to, width, lift, swirl, flick) {
     const shade = between(0.75, 1.5);
-    const path = (t) => at(from + (to - from) * t, phi + swirl * t * t,
+    const path = (t) => at(from + (to - from) * t, phi + swirl * t * t + wave * Math.sin(t * Math.PI * 1.7),
       headRadius * (1.03 + lift * Math.sin(Math.min(1, t * 1.15) * Math.PI) + flick * t * t * t));
     const first = positions.length / 3;
     for (let s = 0; s <= STEPS; s++) {
@@ -70,7 +70,7 @@ function buildHair(THREE, headRadius, style) {
   ring(15, 0.03, 0.66, 0.045, 0.13, 0.13);
   // 이마로 내려온 앞머리
   for (const [phi, to, width, swirl] of fringe) {
-    lock(phi, 0.3, to + 0.14, width, 0.085, swirl, 0.035);
+    lock(phi, 0.3, to + 0.14, width, rise * between(0.9, 1.1), swirl, 0.035);
   }
 
   const geometry = new THREE.BufferGeometry();

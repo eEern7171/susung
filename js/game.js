@@ -890,7 +890,7 @@
     return el;
   };
   const cssColor = (color) => '#' + color.toString(16).padStart(6, '0');
-  const portraits = ROSTER.map(({ look }) => `face-${look.face}.jpg`); // 비밀번호를 열면 사진으로 바뀐다
+  const portraits = ROSTER.map(({ look }) => `images/face-${look.face}.jpg`); // 비밀번호를 열면 사진으로 바뀐다
   const statusUi = men.map((_, i) => {
     const box = $('status' + i);
     const face = make('div', 'face'), img = make('img');

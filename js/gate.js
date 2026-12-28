@@ -1,5 +1,5 @@
 'use strict';
-// 비밀번호 창. banner.bin(배너 영상), face.bin(양형우 사진), friends.bin(다른 친구들 사진)은 같은 비밀번호로 암호화해서, 비밀번호가 없으면 파일을 받아도 열 수 없다.
+// 비밀번호 창. locked 폴더의 banner.bin(배너 영상), face.bin(양형우 사진), friends.bin(다른 친구들 사진)은 같은 비밀번호로 암호화해서, 비밀번호가 없으면 파일을 받아도 열 수 없다.
 // 파일 모양: 'SSB1' + 소금 16바이트 + iv 12바이트 + 암호문(AES-GCM). 열쇠는 PBKDF2로 만든다.
 const Gate = (() => {
   const $ = (id) => document.getElementById(id);
@@ -32,13 +32,13 @@ const Gate = (() => {
   const address = (content, type) => URL.createObjectURL(new Blob([content], { type }));
   // 사진은 영상과 같은 소금을 써서 같은 열쇠로 열린다. 사진 파일이 없으면 null
   async function openFace(raw) {
-    const file = await load('face.bin');
+    const file = await load('locked/face.bin');
     const face = file && await unlock(file, raw);
     return face && address(face, 'image/jpeg');
   }
   // 친구들 사진 묶음: { 이름: jpeg(base64) }. 이름마다 주소로 바꿔서 돌려준다.
   async function openFriends(raw) {
-    const file = await load('friends.bin');
+    const file = await load('locked/friends.bin');
     const pack = file && await unlock(file, raw);
     if (!pack) return null;
     const photos = JSON.parse(new TextDecoder().decode(pack));
@@ -47,7 +47,7 @@ const Gate = (() => {
   const opened = (film, raw) => ({ film: address(film, 'video/mp4'), face: openFace(raw), friends: openFriends(raw) });
 
   async function open() {
-    const file = await load('banner.bin');
+    const file = await load('locked/banner.bin');
     if (!file) return null; // 잠긴 영상이 없으면 캐릭터 배너로 그냥 시작한다
     const salt = file.subarray(4, 20), id = toText(salt);
     try {

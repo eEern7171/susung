@@ -1,7 +1,7 @@
 #!/bin/bash
-# 사이트에 올리기: bash deploy.sh "바뀐 내용"
+# 사이트에 올리기: bash tools/deploy.sh "바뀐 내용"
 set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 v=$(date +%Y%m%d%H%M%S)
 sed -i "s/const VERSION = \"[0-9]*\"/const VERSION = \"$v\"/; s/?v=[0-9]*\"/?v=$v\"/g" index.html
 echo "$v" > version.txt

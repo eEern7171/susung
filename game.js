@@ -281,7 +281,7 @@
       });
     };
     man.update = (time) => {
-      root.rotation.y = facing * (Math.PI / 2 - man.turn);
+      root.rotation.y = facing * (Math.PI / 2 - man.turn * front); // 카메라가 있는 쪽으로 몸을 튼다
       // 다리를 굽힌 만큼 골반을 내려서 발이 항상 바닥에 닿게 한다.
       const heights = ['L', 'R'].map((side) => {
         const a = joints['leg' + side].rotation.x, b = joints['shin' + side].rotation.x;
@@ -498,6 +498,7 @@
   }
 
   let shake = 0;
+  let front = 1; // 전투 카메라가 교실의 어느 쪽에 있는지. 사물함을 보는 쪽 1 ~ 반대쪽 -1
   // 영역 전개의 흰 얼룩보다 나중에 그린다.
   const drawLate = (object) => object.traverse((o) => { if (o.isGroup) o.renderOrder = 2; });
   // who번 캐릭터를 slot 자리에 세울 모형. 처음 필요할 때 만들어 두고 다시 쓴다.
@@ -516,8 +517,9 @@
     made.set(key, man);
     return man;
   }
-  const men = [actor(0, 0), actor(1, 1)]; // 지금 두 자리에 선 캐릭터
-  const fighterOf = (player) => FIGHTERS[men[player].who];
+  // 지금 두 자리에 선 캐릭터. 1번 자리(오른쪽)가 늘 이 기기에서 하는 사람이다.
+  const men = [actor(1, 0), actor(0, 1)];
+  const fighterOf = (player) => ROSTER[men[player].who];
   function setLineup(lineup) {
     lineup.forEach((who, slot) => {
       const old = men[slot], man = men[slot] = actor(who, slot);
@@ -533,17 +535,9 @@
     dressStatus();
   }
 
-  // ── 홈 화면의 캐릭터 ───────────────────────────────────
-  // 양형우와 청뢰 말고 다른 캐릭터를 고르면 왼쪽 자리에 양형우 대신 선다.
-  let chosen = 0, guest = null; // chosen: 고른 캐릭터(ROSTER의 번호)
-  function showGuest() {
-    if (guest) guest.root.visible = false;
-    guest = chosen > 1 ? actor(chosen, 0) : null;
-    men[0].root.visible = true;
-    if (!homeOpen || !guest) return;
-    men[0].root.visible = false;
-    guest.root.visible = true;
-  }
+  // 홈 화면: 고른 캐릭터가 오른쪽에 서고, 왼쪽에는 양형우(양형우를 골랐으면 청뢰)가 선다.
+  let chosen = 0; // 고른 캐릭터(ROSTER의 번호)
+  const showChosen = () => setLineup([chosen === 0 ? 1 : 0, chosen]);
 
   // ── 연습 더미 ──────────────────────────────────────────
   const dummy = buildDummy(THREE);
@@ -583,9 +577,9 @@
   }
 
 
-  // 전투 카메라: 3인칭. viewer(0 왼쪽, 1 오른쪽)의 등 뒤 옆에서 상대를 바라본다. 오른쪽은 좌우가 반대다.
+  // 전투 카메라: 3인칭. viewer의 등 뒤 옆에서 상대를 바라본다. viewer는 늘 화면 오른쪽에 보인다.
   const VIEW = { back: 5.4, side: 2.9, height: 2.6, aimX: 0.6, aimY: 1.25, fov: 52, halfWidth: 0.42 };
-  let viewer = 0, view = null; // view: 지금 카메라가 있는 쪽. 양형우 뒤 -1 ~ 청뢰 뒤 1
+  let viewer = 1, view = null; // view: 지금 카메라가 있는 쪽. 0번 자리 뒤 -1 ~ 1번 자리 뒤 1
 
   // 장면마다 카메라가 다가가거나 돌아간다.
   // focus(가로 위치)를 weight만큼 바라보고, in만큼 다가가고, swing만큼 옆으로 돌고, up만큼 높이, tilt만큼 위를 본다.
@@ -600,24 +594,26 @@
   function hitKick(power) { if (!reducedMotion) kick = Math.max(kick, power); }
   const eye = new THREE.Vector3(), aim = new THREE.Vector3();
   function placeBattleCamera(now, gap) {
-    const goal = viewer === 0 ? -1 : 1;
+    const goal = viewer === 1 ? 1 : -1;
     if (view === null || reducedMotion) view = goal;
     view += (goal - view) * (1 - Math.exp(-gap / 260));
     const calm = shot.weight === 0;
     for (const k in shot) cam[k] += (shot[k] - cam[k]) * (1 - Math.exp(-gap / (calm ? 280 : 130)));
     kick *= Math.exp(-gap / 130);
     const wave = (period) => (reducedMotion ? 0 : Math.sin(now / period));
-    // 한 기기에서 둘이 할 때는 차례가 바뀌면 앞쪽으로 둥글게 돌아 반대편 뒤로 간다.
-    aim.set(view * VIEW.aimX, VIEW.aimY + cam.tilt, 0);
+    // 한 기기에서 둘이 할 때는 차례가 바뀌면 가운데를 중심으로 반 바퀴 돌아서, 차례인 쪽이 다시 화면 오른쪽에 온다.
+    const half = (1 - view) * Math.PI / 2, side = Math.sin(half);
+    front = Math.cos(half);
+    aim.set(front * VIEW.aimX, VIEW.aimY + cam.tilt, 0);
     aim.x += (cam.focus - aim.x) * cam.weight;
-    eye.set(view * VIEW.back, VIEW.height, VIEW.side + (1 - view * view) * 3.2).sub(aim);
-    const turn = -view * (cam.swing + wave(2600) * 0.07), c = Math.cos(turn), s = Math.sin(turn);
+    eye.set(VIEW.back * front - VIEW.side * side, VIEW.height, VIEW.back * side + VIEW.side * front).sub(aim);
+    const turn = -(cam.swing + wave(2600) * 0.07), c = Math.cos(turn), s = Math.sin(turn);
     const near = 1 - cam.in - kick * 0.13 + wave(3700) * 0.03;
     const x = (eye.x * c + eye.z * s) * near, z = (eye.z * c - eye.x * s) * near;
     const jitter = () => (reducedMotion ? 0 : (Math.random() - 0.5) * shake);
     camera.position.set(aim.x + x + jitter(), Math.max(0.7, aim.y + eye.y * near + cam.up + wave(1900) * 0.07 + jitter()), z);
     camera.lookAt(aim);
-    camera.rotateZ(-view * (cam.roll + kick * 0.035));
+    camera.rotateZ(-(cam.roll + kick * 0.035));
   }
 
   // 방을 만들고 친구를 기다리는 동안: 캐릭터 없이 칠판 쪽에서 책상들을 바라본다.
@@ -727,12 +723,12 @@
       m.mark.visible = !homeOpen && !waiting && i === viewer; // 한 기기에서 둘이 할 때는 지금 차례인 쪽
       m.mark.position.x = m.root.position.x;
     });
-    if (homeOpen && guest) guest.update(now / 1000);
     if (!lowMode && saver < 3) classroom.update(now / 1000); // 저사양에서는 선풍기를 멈춘다
     shake *= 0.88;
+    if (homeOpen || waiting) front = 1;
     if (homeOpen) {
-      // 홈 화면: 교실 가운데의 두 캐릭터 둘레를 천천히 돈다.
-      const angle = reducedMotion ? 0.3 : (now - homeSince) / 7000 - 0.3;
+      // 홈 화면: 고른 캐릭터가 늘 오른쪽에 보이게, 앞쪽에서 좌우로 천천히 오간다.
+      const angle = reducedMotion ? 0 : Math.sin((now - homeSince) / 5000) * 0.5;
       camera.position.set(Math.sin(angle) * 6.3, 2.6, Math.cos(angle) * 6.3);
       camera.lookAt(0, 1.55, 0);
     } else if (waiting) {
@@ -915,19 +911,22 @@
     box.append(face, lines);
     return { box, img, name, effects, fill, energy, hpText, energyText };
   });
+  // 화면을 보는 사람(viewer)의 상태는 늘 오른쪽에 나온다.
+  const uiOf = (player) => statusUi[player === viewer ? 1 : 0];
+  let marked = -1; // '(나)'를 붙일 자리
   // 두 자리에 선 캐릭터의 이름, 사진, 색을 보여 준다.
   function dressStatus() {
-    statusUi.forEach((ui, i) => {
-      const { who } = men[i];
+    men.forEach(({ who }, i) => {
+      const ui = uiOf(i);
       ui.box.style.setProperty('--color', cssColor(ROSTER[who].color));
       ui.img.src = portraits[who];
-      ui.name.textContent = ROSTER[who].name;
+      ui.name.textContent = ROSTER[who].name + (i === marked ? ' (나)' : '');
     });
   }
   dressStatus();
   function showStatus(players) {
     players.forEach((p, i) => {
-      const ui = statusUi[i];
+      const ui = uiOf(i);
       const ratio = p.hp / CONFIG.maxHp;
       ui.fill.style.width = ratio * 100 + '%';
       ui.fill.classList.toggle('low', ratio <= 0.3);
@@ -1099,7 +1098,7 @@
   function showCineCamera() {
     const { man } = cine;
     zoomTo(1);
-    camera.position.set(man.homeX + man.facing * 3.5, 1.75, 2.5);
+    camera.position.set(man.homeX + man.facing * 3.5, 1.75, front < 0 ? -2.5 : 2.5);
     camera.lookAt(man.homeX, 1.5, 0);
     head.set(man.homeX, 1.75, 0);
   }
@@ -1242,19 +1241,15 @@
   // ── 진행 ───────────────────────────────────────────────
   // mode: 'ai' AI, 'practice' 연습 더미, 'local' 한 기기에서 둘이, 'online' 친구와 온라인
   // 온라인에서는 방 만든 사람의 기기가 규칙을 계산해서 결과를 보내 준다.
-  let state = null, mode = 'ai', me = 0;
+  let state = null, mode = 'ai';
+  const me = 1; // 이 기기에서 하는 사람의 자리. 온라인 참가자는 받은 결과의 두 자리를 바꿔서 본다
   let game = 0;            // 판이 바뀌거나 연결이 끊기면 증가한다.
   let playing = false, menuText = '';
   let inbox = [];           // 애니메이션 중에 도착한 온라인 메시지
   let net = null, isHost = false, ready = [false, false]; // ready: [방장, 참가자]
   let picked = 0;           // 대전에 나갈 캐릭터 (FIGHTERS의 번호). 스킬이 없는 캐릭터를 고르면 그 전 것이 남는다
-  let pair = [0, 1];        // 이번 대전의 왼쪽, 오른쪽 캐릭터
+  let pair = [1, 0];        // 이번 대전의 [상대, 나] 캐릭터
   const others = () => FIGHTERS.map((_, i) => i).filter((i) => i !== picked);
-  // 양형우는 늘 왼쪽, 청뢰는 늘 오른쪽에 서고 다른 캐릭터는 남은 자리에 선다.
-  function pairUp(mine, theirs) {
-    pair = theirs === 0 || mine === 1 ? [theirs, mine] : [mine, theirs];
-    me = pair.indexOf(mine);
-  }
   // 이 PC 안에서만 열리는 주소면 초대 링크를 보내도 친구가 열 수 없다.
   const canShareLink = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
@@ -1270,7 +1265,8 @@
   }
 
   function markMe(player) {
-    statusUi.forEach((ui, i) => { ui.name.textContent = fighterOf(i).name + (i === player ? ' (나)' : ''); });
+    marked = player;
+    dressStatus();
   }
 
   // ── 홈 화면 ────────────────────────────────────────────
@@ -1282,13 +1278,14 @@
 
   function openHome(notice) {
     homeOpen = true;
+    viewer = 1;
     stopFlash();
     setWaiting(false);
     setShot();
     homeSince = gameNow();
     document.body.classList.add('at-home');
     placeDummy(-1);
-    setLineup([0, 1]);
+    showChosen();
     showDomain(false);
     resize();
     $('home').hidden = false;
@@ -1297,11 +1294,9 @@
     $('homeNotice').textContent = notice || (softwareOnly && !hintClosed ? SLOW_HINT : '');
     showCurrent(null);
     showButtons([]);
-    showGuest();
   }
   function closeHome() {
     homeOpen = false;
-    showGuest();
     view = null;
     document.body.classList.remove('at-home');
     resize();
@@ -1346,6 +1341,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '홈 화면과 대전에서 내가 하는 캐릭터가 늘 오른쪽에 서요.',
       '유경빈에게 지건과 지랄하기 스킬이 생겨서 이제 유경빈으로 대전할 수 있어요. 친구와 할 때도 서로 고른 캐릭터로 싸워요.',
       '천재영과 유현민의 프로필 사진을 옷이 더 보이는 사진으로 바꿨어요.',
       '캐릭터 선택에서 유현민, 천재영, 유경빈의 프로필 사진이 나와요.',
@@ -1427,7 +1423,7 @@
   function pickFighter(index) {
     chosen = index;
     if (ROSTER[index].skills) picked = index;
-    showGuest();
+    showChosen();
     $('pickedName').textContent = ROSTER[index].name;
     [...$('fighters').children].forEach((card, i) => card.setAttribute('aria-pressed', i === index));
     try { localStorage.setItem('fighter', ROSTER[index].name); } catch { /* 저장이 막힌 브라우저 */ }
@@ -1547,8 +1543,7 @@
     closeHome();
     mode = newMode;
     const rivals = others();
-    pairUp(picked, mode === 'ai' ? rivals[Math.floor(Math.random() * rivals.length)] : rivals[0]); // AI는 아무나 고른다
-    if (mode === 'local') me = 0;
+    pair = [mode === 'ai' ? rivals[Math.floor(Math.random() * rivals.length)] : rivals[0], picked]; // AI는 아무나 고른다
     startMatch(mode === 'practice' ? Rules.createPractice(me, undefined, pair) : newBattle());
   }
 
@@ -1574,9 +1569,14 @@
 
   // 지금 누구 차례인지 화면에 표시한다. player가 null이면 표시를 지운다.
   function showCurrent(player) {
+    const before = viewer;
     if (player !== null) viewer = mode === 'local' ? player : me;
+    if (viewer !== before) { // 상태 표시도 카메라처럼 자리를 바꾼다
+      dressStatus();
+      showStatus(state.players);
+    }
     men.forEach((m, i) => {
-      $('status' + i).classList.toggle('active', i === player);
+      uiOf(i).box.classList.toggle('active', i === player);
     });
   }
 
@@ -1671,7 +1671,7 @@
     mode = 'online';
     $('room').hidden = true;
     $('turn').textContent = '';
-    // 참가자가 고른 캐릭터를 알려 주면 방장이 자리를 정해서 시작 신호를 보낸다.
+    // 참가자가 고른 캐릭터를 알려 주면 방장이 상대를 정해서 시작 신호를 보낸다.
     isHost = !code;
     const cancel = { title: '취소', detail: '메뉴로 돌아가기', onClick: () => goHome() };
     if (!code) {
@@ -1722,7 +1722,14 @@
 
   function startOnlineMatch() {
     startMatch(newBattle());
-    net.send({ type: 'start', state: publicState(), host: me });
+    net.send({ type: 'start', state: publicState() });
+  }
+
+  // 방장의 1번 자리는 참가자에게는 상대다. 상태나 사건의 두 자리를 서로 바꾼다.
+  function swapSides(data) {
+    const swapped = { ...data, players: [...data.players].reverse() };
+    for (const key of ['current', 'player', 'target', 'winner']) if (typeof data[key] === 'number') swapped[key] = 1 - data[key];
+    return swapped;
   }
 
   function onMessage(message) {
@@ -1732,7 +1739,7 @@
       if (message.type === 'hello' && !state) {
         // 같은 캐릭터를 골랐으면 방장이 쓰고, 참가자는 남은 캐릭터를 쓴다.
         const rivals = others();
-        pairUp(picked, rivals.includes(message.fighter) ? message.fighter : rivals[0]);
+        pair = [rivals.includes(message.fighter) ? message.fighter : rivals[0], picked];
         startOnlineMatch();
       } else if (message.type === 'pick' && state && message.turn === state.turn
         && typeof message.id === 'string' && Rules.canUse(state, 1 - me, message.id)) {
@@ -1742,11 +1749,10 @@
         rematchIfReady();
       }
     } else if (message.type === 'start') {
-      me = message.host === 1 ? 0 : 1;
-      startMatch(message.state);
+      startMatch(swapSides(message.state));
     } else if (message.type === 'result') {
-      state = message.state;
-      playTurn(message.events);
+      state = swapSides(message.state);
+      playTurn(message.events.map(swapSides));
     }
   }
 
@@ -1783,7 +1789,7 @@
     // 양형우 사진: 캐릭터 선택과 전투 화면의 프로필
     const usePhoto = (i, url) => {
       portraits[i] = $('fighters').children[i].querySelector('img').src = url;
-      statusUi.forEach((ui, slot) => { if (men[slot].who === i) ui.img.src = url; });
+      dressStatus();
     };
     unlocked.face.then((url) => { if (url) usePhoto(0, url); });
     // 친구들 사진

@@ -517,8 +517,8 @@
     made.set(key, man);
     return man;
   }
-  // 지금 두 자리에 선 캐릭터. 1번 자리(오른쪽)가 늘 이 기기에서 하는 사람이다.
-  const men = [actor(1, 0), actor(0, 1)];
+  // 지금 두 자리에 선 캐릭터. 0번 자리(왼쪽)가 늘 이 기기에서 하는 사람이다.
+  const men = [actor(0, 0), actor(1, 1)];
   const fighterOf = (player) => ROSTER[men[player].who];
   function setLineup(lineup) {
     lineup.forEach((who, slot) => {
@@ -535,9 +535,9 @@
     dressStatus();
   }
 
-  // 홈 화면: 고른 캐릭터가 오른쪽에 서고, 왼쪽에는 양형우(양형우를 골랐으면 청뢰)가 선다.
+  // 홈 화면: 고른 캐릭터가 왼쪽에 서고, 오른쪽에는 청뢰(청뢰를 골랐으면 양형우)가 선다.
   let chosen = 0; // 고른 캐릭터(ROSTER의 번호)
-  const showChosen = () => setLineup([chosen === 0 ? 1 : 0, chosen]);
+  const showChosen = () => setLineup([chosen, chosen === 1 ? 0 : 1]);
 
   // ── 연습 더미 ──────────────────────────────────────────
   const dummy = buildDummy(THREE);
@@ -577,9 +577,9 @@
   }
 
 
-  // 전투 카메라: 3인칭. viewer의 등 뒤 옆에서 상대를 바라본다. viewer는 늘 화면 오른쪽에 보인다.
+  // 전투 카메라: 3인칭. viewer의 등 뒤 옆에서 상대를 바라본다. viewer는 늘 화면 왼쪽에 보인다.
   const VIEW = { back: 5.4, side: 2.9, height: 2.6, aimX: 0.6, aimY: 1.25, fov: 52, halfWidth: 0.42 };
-  let viewer = 1, view = null; // view: 지금 카메라가 있는 쪽. 0번 자리 뒤 -1 ~ 1번 자리 뒤 1
+  let viewer = 0, view = null; // view: 지금 카메라가 있는 쪽. 0번 자리 뒤 -1 ~ 1번 자리 뒤 1
 
   // 장면마다 카메라가 다가가거나 돌아간다.
   // focus(가로 위치)를 weight만큼 바라보고, in만큼 다가가고, swing만큼 옆으로 돌고, up만큼 높이, tilt만큼 위를 본다.
@@ -601,19 +601,19 @@
     for (const k in shot) cam[k] += (shot[k] - cam[k]) * (1 - Math.exp(-gap / (calm ? 280 : 130)));
     kick *= Math.exp(-gap / 130);
     const wave = (period) => (reducedMotion ? 0 : Math.sin(now / period));
-    // 한 기기에서 둘이 할 때는 차례가 바뀌면 가운데를 중심으로 반 바퀴 돌아서, 차례인 쪽이 다시 화면 오른쪽에 온다.
-    const half = (1 - view) * Math.PI / 2, side = Math.sin(half);
+    // 한 기기에서 둘이 할 때는 차례가 바뀌면 가운데를 중심으로 반 바퀴 돌아서, 차례인 쪽이 다시 화면 왼쪽에 온다.
+    const half = (1 + view) * Math.PI / 2, side = Math.sin(half);
     front = Math.cos(half);
-    aim.set(front * VIEW.aimX, VIEW.aimY + cam.tilt, 0);
+    aim.set(-front * VIEW.aimX, VIEW.aimY + cam.tilt, 0);
     aim.x += (cam.focus - aim.x) * cam.weight;
-    eye.set(VIEW.back * front - VIEW.side * side, VIEW.height, VIEW.back * side + VIEW.side * front).sub(aim);
-    const turn = -(cam.swing + wave(2600) * 0.07), c = Math.cos(turn), s = Math.sin(turn);
+    eye.set(VIEW.side * side - VIEW.back * front, VIEW.height, VIEW.back * side + VIEW.side * front).sub(aim);
+    const turn = (cam.swing + wave(2600) * 0.07), c = Math.cos(turn), s = Math.sin(turn);
     const near = 1 - cam.in - kick * 0.13 + wave(3700) * 0.03;
     const x = (eye.x * c + eye.z * s) * near, z = (eye.z * c - eye.x * s) * near;
     const jitter = () => (reducedMotion ? 0 : (Math.random() - 0.5) * shake);
     camera.position.set(aim.x + x + jitter(), Math.max(0.7, aim.y + eye.y * near + cam.up + wave(1900) * 0.07 + jitter()), z);
     camera.lookAt(aim);
-    camera.rotateZ(-(cam.roll + kick * 0.035));
+    camera.rotateZ(cam.roll + kick * 0.035);
   }
 
   // 방을 만들고 친구를 기다리는 동안: 캐릭터 없이 칠판 쪽에서 책상들을 바라본다.
@@ -727,8 +727,8 @@
     shake *= 0.88;
     if (homeOpen || waiting) front = 1;
     if (homeOpen) {
-      // 홈 화면: 고른 캐릭터가 늘 오른쪽에 보이게, 앞쪽에서 좌우로 천천히 오간다.
-      const angle = reducedMotion ? 0 : Math.sin((now - homeSince) / 5000) * 0.5;
+      // 홈 화면: 교실 가운데의 두 캐릭터 둘레를 천천히 돈다.
+      const angle = reducedMotion ? 0.3 : (now - homeSince) / 7000 - 0.3;
       camera.position.set(Math.sin(angle) * 6.3, 2.6, Math.cos(angle) * 6.3);
       camera.lookAt(0, 1.55, 0);
     } else if (waiting) {
@@ -911,8 +911,8 @@
     box.append(face, lines);
     return { box, img, name, effects, fill, energy, hpText, energyText };
   });
-  // 화면을 보는 사람(viewer)의 상태는 늘 오른쪽에 나온다.
-  const uiOf = (player) => statusUi[player === viewer ? 1 : 0];
+  // 화면을 보는 사람(viewer)의 상태는 늘 왼쪽에 나온다.
+  const uiOf = (player) => statusUi[player === viewer ? 0 : 1];
   let marked = -1; // '(나)'를 붙일 자리
   // 두 자리에 선 캐릭터의 이름, 사진, 색을 보여 준다.
   function dressStatus() {
@@ -1242,13 +1242,13 @@
   // mode: 'ai' AI, 'practice' 연습 더미, 'local' 한 기기에서 둘이, 'online' 친구와 온라인
   // 온라인에서는 방 만든 사람의 기기가 규칙을 계산해서 결과를 보내 준다.
   let state = null, mode = 'ai';
-  const me = 1; // 이 기기에서 하는 사람의 자리. 온라인 참가자는 받은 결과의 두 자리를 바꿔서 본다
+  const me = 0; // 이 기기에서 하는 사람의 자리. 온라인 참가자는 받은 결과의 두 자리를 바꿔서 본다
   let game = 0;            // 판이 바뀌거나 연결이 끊기면 증가한다.
   let playing = false, menuText = '';
   let inbox = [];           // 애니메이션 중에 도착한 온라인 메시지
   let net = null, isHost = false, ready = [false, false]; // ready: [방장, 참가자]
   let picked = 0;           // 대전에 나갈 캐릭터 (FIGHTERS의 번호). 스킬이 없는 캐릭터를 고르면 그 전 것이 남는다
-  let pair = [1, 0];        // 이번 대전의 [상대, 나] 캐릭터
+  let pair = [0, 1];        // 이번 대전의 [나, 상대] 캐릭터
   const others = () => FIGHTERS.map((_, i) => i).filter((i) => i !== picked);
   // 이 PC 안에서만 열리는 주소면 초대 링크를 보내도 친구가 열 수 없다.
   const canShareLink = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -1278,7 +1278,7 @@
 
   function openHome(notice) {
     homeOpen = true;
-    viewer = 1;
+    viewer = 0;
     stopFlash();
     setWaiting(false);
     setShot();
@@ -1341,7 +1341,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
-      '홈 화면과 대전에서 내가 하는 캐릭터가 늘 오른쪽에 서요.',
+      '어떤 캐릭터를 골라도 처음 양형우가 있던 자리에 서요. 홈 화면과 대전이 모두 같아요.',
       '유경빈에게 지건과 지랄하기 스킬이 생겨서 이제 유경빈으로 대전할 수 있어요. 친구와 할 때도 서로 고른 캐릭터로 싸워요.',
       '천재영과 유현민의 프로필 사진을 옷이 더 보이는 사진으로 바꿨어요.',
       '캐릭터 선택에서 유현민, 천재영, 유경빈의 프로필 사진이 나와요.',
@@ -1543,7 +1543,7 @@
     closeHome();
     mode = newMode;
     const rivals = others();
-    pair = [mode === 'ai' ? rivals[Math.floor(Math.random() * rivals.length)] : rivals[0], picked]; // AI는 아무나 고른다
+    pair = [picked, mode === 'ai' ? rivals[Math.floor(Math.random() * rivals.length)] : rivals[0]]; // AI는 아무나 고른다
     startMatch(mode === 'practice' ? Rules.createPractice(me, undefined, pair) : newBattle());
   }
 
@@ -1725,7 +1725,7 @@
     net.send({ type: 'start', state: publicState() });
   }
 
-  // 방장의 1번 자리는 참가자에게는 상대다. 상태나 사건의 두 자리를 서로 바꾼다.
+  // 방장의 0번 자리는 참가자에게는 상대다. 상태나 사건의 두 자리를 서로 바꾼다.
   function swapSides(data) {
     const swapped = { ...data, players: [...data.players].reverse() };
     for (const key of ['current', 'player', 'target', 'winner']) if (typeof data[key] === 'number') swapped[key] = 1 - data[key];
@@ -1739,7 +1739,7 @@
       if (message.type === 'hello' && !state) {
         // 같은 캐릭터를 골랐으면 방장이 쓰고, 참가자는 남은 캐릭터를 쓴다.
         const rivals = others();
-        pair = [rivals.includes(message.fighter) ? message.fighter : rivals[0], picked];
+        pair = [picked, rivals.includes(message.fighter) ? message.fighter : rivals[0]];
         startOnlineMatch();
       } else if (message.type === 'pick' && state && message.turn === state.turn
         && typeof message.id === 'string' && Rules.canUse(state, 1 - me, message.id)) {

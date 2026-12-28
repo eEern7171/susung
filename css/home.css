@@ -159,7 +159,7 @@ body { position: relative; }
 #home .tile:nth-child(5) { grid-column: 2 / span 2; } /* 아랫줄 세 칸을 가운데로 */
 .tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .tile .back { inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(10px) brightness(.5); }
-.tile b { position: absolute; inset: auto 0 0; padding: 1.6cqh 1.2cqh .5cqh; text-align: left; font: 700 min(3.2cqh, 2.4cqw)/1.2 "Song Myung", serif; background: linear-gradient(#0d101700, #0d1017cc); text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+.tile b { position: absolute; inset: auto 0 0; padding: 1.6cqh 1.2cqh .5cqh; text-align: left; font: 400 min(3.4cqh, 2.4cqw)/1.2 "Song Myung", serif; background: linear-gradient(#0d101700, #0d1017cc); text-shadow: 0 1px 3px #000, 0 0 6px #000; }
 #home .tile:last-child b { font: 700 min(2.6cqh, 2.2cqw)/1.4 "Noto Sans KR", "Malgun Gothic", sans-serif; }
 .tile .any { position: absolute; inset: 0 0 1.6cqh; display: grid; place-items: center; font-size: 8.4cqh; font-weight: 700; line-height: 1; }
 #versus .any { color: #e9c46a; }
@@ -191,7 +191,7 @@ body { position: relative; }
 .seat .text { flex: 1; display: grid; gap: .5cqh; min-width: 0; margin: 0; }
 .seat .text span { margin: 0; white-space: nowrap; }
 .seat .tag { font-size: min(4.5cqh, 3.3cqw); font-weight: 700; line-height: 1.2; letter-spacing: .1em; color: var(--side); }
-.seat .who { font: 700 min(5cqh, 3.6cqw)/1.2 "Song Myung", serif; color: #fff; }
+.seat .who { font: 400 min(5cqh, 3.6cqw)/1.2 "Song Myung", serif; color: #fff; }
 .seat .role { font-size: max(11px, min(2cqh, 1.6cqw)); font-weight: 500; line-height: 1.4; color: #c9b9be; }
 #seat1 .role { color: #a9b6d0; }
 #vs {

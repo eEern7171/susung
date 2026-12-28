@@ -181,11 +181,11 @@
   // 아직 스킬이 없는 캐릭터. 캐릭터 선택과 홈 화면에만 나온다. 스킬이 생기면 rules.js의 FIGHTERS로 옮긴다.
   const NEWCOMERS = [
     { // 짧고 삐죽한 머리
-      name: '임용현', color: 0x3ecf8e,
+      name: '임용현',
       look: { face: 2, skin: 0xd99c70, height: 1, build: { belly: 1.52, chest: 1.29, limb: 1.27, arm: 1.6, head: 1.08 }, top: 'polo', hair: sweptHair(29, 0.95) },
     },
     { // 가운데에서 갈라진 갈색 머리
-      name: '천재영', color: 0xf2b632,
+      name: '천재영',
       look: { face: 3, skin: 0xe8b48e, height: 180 / 175, top: 'shirt', hair: { seed: 37, color: [0.075, 0.036, 0.018], length: 1.08, lift: 1.5, flick: 0.6,
         fringe: [[-0.95, 1.6, 0.05, -0.25], [-0.62, 1.52, 0.05, -0.5], [-0.32, 1.36, 0.048, -0.68], [-0.1, 1.12, 0.044, -0.72],
           [0.1, 1.12, 0.044, 0.72], [0.32, 1.36, 0.048, 0.68], [0.62, 1.52, 0.05, 0.5], [0.95, 1.6, 0.05, 0.25]] } },
@@ -195,7 +195,7 @@
   const ROSTER = [...FIGHTERS.map((fighter, i) => ({ ...fighter, look: LOOKS[i] })), ...NEWCOMERS];
   // index: 서는 자리 (0 왼쪽, 1 오른쪽), who: ROSTER의 번호
   function createStickman(index, who) {
-    const { look, color } = ROSTER[who];
+    const { look } = ROSTER[who];
     const skin = new THREE.MeshStandardMaterial({ color: look.skin, roughness: 0.55 });
     const root = new THREE.Group();
     root.scale.setScalar(look.height);
@@ -261,7 +261,7 @@
     mark.rotation.x = -Math.PI / 2;
     mark.renderOrder = FRONT;
 
-    const man = { who, root, hips, isDummy: false, joints, mark, homeX, facing, color, breathing: true, turn: 0, resets: 0 };
+    const man = { who, root, hips, isDummy: false, joints, mark, homeX, facing, breathing: true, turn: 0, resets: 0 };
     const now = {}; // 지금 자세의 값
     const apply = (values) => {
       Object.assign(now, values);
@@ -714,7 +714,7 @@
   let flash = null; // { start, me, foe, release }
   // 화면을 가리는 그림이 끝나면 약속이 풀린다. 그동안 게임 시간은 멈춘다.
   // quick: 연타 도중이라 짧게 멈추고 바로 이어진다
-  function blackFlash(me, foe, quick = false) {
+  function blackFlash(me, foe, quick = false, brief = false) {
     stopFlash();
     const { width, height } = renderer.domElement;
     const size = Math.min(1, (lowMode || saver >= 2 ? 800 : 1600) / Math.max(width, height));
@@ -722,7 +722,8 @@
     flashCanvas.height = Math.round(height * size);
     flashCanvas.hidden = false;
     return new Promise((release) => {
-      flash = { start: performance.now() - (reducedMotion ? BlackFlash.HOLD : 0), me, foe, release, quick };
+      const skip = reducedMotion ? BlackFlash.HOLD : brief ? 210 : 0; // brief: 화면을 가리는 장면의 앞쪽 절반을 건너뛴다
+      flash = { start: performance.now() - skip / (quick ? 1.5 : 1), me, foe, release, quick };
       setPace(BlackFlash.paceAt(reducedMotion ? BlackFlash.HOLD : 0));
     });
   }
@@ -803,6 +804,7 @@
     object.geometry.dispose();
     object.material.dispose();
   }
+  const BOLT = 0x38a8ff; // 번개 기술의 빛
   function effect(geometry, color, opacity = 0.85) {
     const object = mesh(geometry, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }), scene);
     object.renderOrder = FRONT;
@@ -918,7 +920,7 @@
             showStatus(e.players.map((p, i) => (i === e.target ? { ...p, hp: blow.hp } : p)));
             popupBlow(e.target, blow, d * 46);
           }
-          if (blow?.crit) blackFlash(me, foe, true);
+          if (blow?.crit) blackFlash(me, foe, true, true);
           else if (!wall) impact.start(me.facing * d, 0.4);
         }
       }
@@ -996,7 +998,7 @@
   const teeth = buildTeeth(THREE, scene, camera);
 
   async function projectile(from, x, isLightning) {
-    const shot = effect(isLightning ? new THREE.ConeGeometry(0.12, 1.3, 8) : new THREE.SphereGeometry(0.24, 20, 14), from.color, 1);
+    const shot = effect(isLightning ? new THREE.ConeGeometry(0.12, 1.3, 8) : new THREE.SphereGeometry(0.24, 20, 14), BOLT, 1);
     if (isLightning) shot.rotation.z = -from.facing * Math.PI / 2;
     const start = from.homeX + from.facing * 0.8;
     await tween(isLightning ? 200 : 330, (t) => shot.position.set(start + (x - start) * t, 1.5, 0));
@@ -1015,7 +1017,7 @@
       tween(380, (t) => { bolt.material.opacity = 1 - t; }).then(() => removeEffect(bolt));
       await wait(80);
     } else {
-      const ball = effect(new THREE.SphereGeometry(0.75, 28, 20), from.color, 1);
+      const ball = effect(new THREE.SphereGeometry(0.75, 28, 20), BOLT, 1);
       await tween(450, (t) => { ball.scale.setScalar(0.05 + t); ball.position.set(from.homeX, 2.9, 0); });
       setShot(to.homeX, { weight: 0.65, in: 0.22, swing: 0.2, up: 0.3 });
       await tween(330, (t) => ball.position.set(from.homeX + (to.homeX - from.homeX) * t, 2.9 - 1.4 * t, 0));
@@ -1049,7 +1051,6 @@
     if (text !== undefined) el.textContent = text;
     return el;
   };
-  const cssColor = (color) => '#' + color.toString(16).padStart(6, '0');
   const portraits = ROSTER.map(({ look }) => `images/face-${look.face}.jpg`); // 비밀번호를 열면 사진으로 바뀐다
   const statusUi = men.map((_, i) => {
     const box = $('status' + i);
@@ -1075,11 +1076,10 @@
   const uiOf = (player) => statusUi[player === viewer ? 0 : 1];
   const BOTH = 2;
   let marked = -1; // '(나)'를 붙일 자리. BOTH면 두 자리에 '(P1)', '(P2)'를 붙인다
-  // 두 자리에 선 캐릭터의 이름, 사진, 색을 보여 준다.
+  // 두 자리에 선 캐릭터의 이름과 사진을 보여 준다.
   function dressStatus() {
     men.forEach(({ who }, i) => {
       const ui = uiOf(i);
-      ui.box.style.setProperty('--color', cssColor(ROSTER[who].color));
       ui.img.src = portraits[who];
       ui.name.textContent = ROSTER[who].name + (marked === BOTH ? ` (P${i + 1})` : i === marked ? ' (나)' : '');
     });
@@ -1123,7 +1123,7 @@
       await new Promise((landed) => { returning = goWild(me, foe, wall, landed); });
     } else if (action.kind === 'dempsey') {
       await new Promise((landed) => { returning = dempseyRoll(me, foe, wall, e, landed); });
-      if (e.crit) await blackFlash(me, foe);
+      if (e.crit) await blackFlash(me, foe, false, true);
     } else if (action.kind === 'melee' && !lightning) {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await new Promise((landed) => { returning = straightPunch(me, foe, landed); });
@@ -1158,7 +1158,7 @@
       hitKick(action.kind === 'ultimate' || e.crit || rolling ? 1.6 : 1);
       if (wall) wall.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
       const big = action.kind === 'ultimate';
-      const effects = wall ? wait(420) : lightning ? burst(foe.homeX, me.color, big ? 2 : 0.7)
+      const effects = wall ? wait(420) : lightning ? burst(foe.homeX, BOLT, big ? 2 : 0.7)
         : action.kind === 'bite' || (e.crit && (action.kind === 'melee' || rolling)) ? null : whiteHit(me, foe, big ? 1 : rolling ? 0.8 : action.kind === 'jab' ? 0.45 : 0.65, rolling && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 매콤 펀치의 치명타는 검은 번개만 보인다
       if (returning && !foe.isDummy && !wall) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
@@ -1508,6 +1508,8 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '뎀프시롤에서 흑섬이 터질 때 화면을 가리는 시간을 절반쯤으로 줄였어요.',
+      '캐릭터마다 달랐던 색깔을 없앴어요.',
       'AI와 대전, 한 기기에서 하기를 누르면 P1과 P2(AI)의 캐릭터를 골라서 시작해요. 랜덤도 있어요.',
       '뎀프시롤을 쓰는 주력이 40으로 줄고, 흑섬이 터질 확률이 15%로 올랐어요.',
       '뎀프시롤이 갈수록 빨라지고, 주먹 한 대마다 피해가 들어가요. 한 대마다 10% 확률로 흑섬이 터져요.',
@@ -1615,7 +1617,6 @@
     $('fighters').replaceChildren(...ROSTER.map((fighter, i) => {
       const card = make('button', fighter.skills ? 'fighter' : 'fighter newcomer');
       card.type = 'button';
-      card.style.setProperty('--color', cssColor(fighter.color));
       const face = make('img'), skills = make('span', 'skills');
       face.src = portraits[i];
       face.alt = '';
@@ -1663,11 +1664,10 @@
     $('modes').hidden = true;
     $('versus').hidden = false;
     $('versusTitle').textContent = newMode === 'ai' ? 'AI와 대전' : '한 기기에서 하기';
-    const tile = (who, name, color, content) => {
+    const tile = (who, name, content) => {
       const button = make('button', 'tile');
       button.type = 'button';
       button.dataset.who = who;
-      button.style.setProperty('--color', color);
       button.disabled = who !== ANY && !ROSTER[who].skills;
       button.append(content, make('b', '', button.disabled ? `${name} (준비 중)` : name));
       button.onclick = () => {
@@ -1677,7 +1677,7 @@
       };
       return button;
     };
-    $('roster').replaceChildren(...ROSTER.map((fighter, i) => tile(i, fighter.name, cssColor(fighter.color), portrait(i))), tile(ANY, '랜덤', '#6a5a80', make('span', 'any', '?')));
+    $('roster').replaceChildren(...ROSTER.map((fighter, i) => tile(i, fighter.name, portrait(i))), tile(ANY, '랜덤', make('span', 'any', '?')));
     drawVersus();
     $('roster').firstChild.focus({ preventScroll: true });
   }

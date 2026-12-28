@@ -26,7 +26,7 @@
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률
   const FIGHTERS = [
     {
-      name: '양형우', color: 0xff5a36,
+      name: '양형우',
       skills: {
         punch: { name: '매콤 펀치', kind: 'melee', cost: 0, power: 12, accuracy: 1, domainCrit: true, desc: '피해 12' },
         devour: { name: '포식', kind: 'bite', cost: 30, power: 25, accuracy: 1, absorb: 0.2, noCrit: true, desc: '피해 25, 피해의 20% 회복' },
@@ -36,7 +36,7 @@
       },
     },
     {
-      name: '청뢰', color: 0x38a8ff,
+      name: '청뢰',
       skills: {
         punch: { name: '주력 주먹', kind: 'melee', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
         spear: { name: '번개창', kind: 'projectile', cost: 30, power: 26, accuracy: 1, desc: '피해 26' },
@@ -45,14 +45,14 @@
       },
     },
     {
-      name: '유경빈', color: 0xa77bff,
+      name: '유경빈',
       skills: {
         punch: { name: '지건', kind: 'jab', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
         frenzy: { name: '지랄하기', kind: 'frenzy', cost: 30, power: 30, accuracy: 1, noCrit: true, desc: '피해 30' },
       },
     },
     {
-      name: '유현민', color: 0xff6fae,
+      name: '유현민',
       skills: {
         dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 40, power: 7, blows: 6, critChance: 0.15, accuracy: 1, desc: '피해 7씩 6번' },
       },

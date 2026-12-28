@@ -1508,6 +1508,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '캐릭터 선택 화면을 새로 꾸몄어요.',
       '제목과 버튼의 글씨체가 달라지던 문제를 고쳤어요.',
       'P1, P2 캐릭터 선택 화면을 새로 꾸미고, 사진이 잘리지 않게 했어요.',
       '전투 화면의 프로필 테두리를 검은색으로 바꿨어요.',
@@ -1626,7 +1627,9 @@
       if (!fighter.skills) skills.append(make('span', '', '스킬 준비 중'));
       for (const skill of Object.values(fighter.skills ?? {})) {
         const line = make('span', '', skill.name);
-        line.append(make('small', '', skill.desc));
+        const [, hit, number, rest] = skill.desc.match(/^(피해 )(\d+)(.*)/) ?? ['', '', '', skill.desc], note = make('small');
+        note.append(hit, make('em', '', number), rest); // 피해 숫자만 진하게
+        line.append(note);
         skills.append(line);
       }
       card.append(face, make('b', '', fighter.name), skills);

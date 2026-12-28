@@ -137,49 +137,73 @@ body { position: relative; }
 @keyframes vanish { to { opacity: 0; } }
 @keyframes clear { to { background-color: transparent; } }
 
-/* AI와 대전, 한 기기에서 하기: 위에서 캐릭터를 고르면 아래 P1, P2 자리에 들어간다 */
-#versus { position: absolute; inset: 0; z-index: 1; display: grid; grid-template-rows: 13cqh 46cqh 1fr; background: repeating-linear-gradient(115deg, #17131c 0 3cqh, #1d1824 3cqh 6cqh); }
+/* AI와 대전, 한 기기에서 하기: 위에서 캐릭터를 고르면 아래 두 자리에 들어간다 */
+#versus {
+  position: absolute; inset: 0; z-index: 1; display: grid; grid-template-rows: 12.4cqh minmax(0, 1fr) 27cqh 13cqh;
+  padding: 0 max(3.1cqw, env(safe-area-inset-right)) 0 max(3.1cqw, env(safe-area-inset-left)); background: #0d1017; color: #f5f3ec;
+  font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+}
 #home:has(#versus:not([hidden])) :is(.logo, .home-menu, .join, .home-side, .corner) { visibility: hidden; }
-#versus h2 {
-  place-self: center; min-width: min(44cqw, 90cqh); margin: 0; padding: 1cqh 5cqh; text-align: center; font: 400 min(6.4cqh, 4cqw)/1.2 "Song Myung", serif;
-  background: #ffd42a; color: #17131c; clip-path: polygon(2.4cqh 0, calc(100% - 2.4cqh) 0, 100% 50%, calc(100% - 2.4cqh) 100%, 2.4cqh 100%, 0 50%);
+#versus h2 { position: relative; place-self: center; margin: 0; padding-bottom: 1.4cqh; font: 700 min(4cqh, 4cqw)/1.3 "Noto Sans KR", "Malgun Gothic", sans-serif; }
+#versus h2::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 16cqh; height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, #8a7a55 39%, transparent 39% 61%, #8a7a55 61%); }
+#versus h2::after { content: ''; position: absolute; left: 50%; bottom: 0; width: .9cqh; height: .9cqh; transform: translate(-50%, 50%) rotate(45deg); background: #e9c46a; }
+#home #closeVersus {
+  position: absolute; left: max(3.1cqw, env(safe-area-inset-left)); top: 3.2cqh; display: flex; align-items: center; gap: 1.4cqh; min-height: 34px; padding: 1.3cqh 2.4cqh; border-radius: 99px;
+  font: 500 max(13px, 1.9cqh)/1.2 "Noto Sans KR", "Malgun Gothic", sans-serif; background: #161a24; border: 1px solid #2f3442;
 }
-#home #closeVersus { position: absolute; left: max(2%, env(safe-area-inset-left)); top: 3cqh; padding: 8px 14px; font-size: 15px; font-weight: 700; background: #a3182a; border: 1px solid #ff9a94; }
-#home #closeVersus:hover { background: #c9273b; }
-#roster { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 5px; padding: 0 max(4cqw, env(safe-area-inset-right)) 2cqh max(4cqw, env(safe-area-inset-left)); min-height: 0; }
-#home .tile {
-  position: relative; min-width: 0; min-height: 0; overflow: hidden; padding: 0; color: #fff; border: 3px solid #0b080e;
-  background: radial-gradient(circle at 50% 60%, #5b6178, #14161f 95%);
-}
-.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; }
-.tile b { position: absolute; inset: auto 0 0; padding: .4cqh 1cqh; text-align: left; font: 400 min(4.2cqh, 2.4cqw)/1.2 "Song Myung", serif; background: linear-gradient(90deg, #0b080ee6, #0b080e00); }
-.tile .any { position: absolute; inset: 0; display: grid; place-items: center; font: 700 14cqh/1 "Malgun Gothic", sans-serif; color: #ffd42a; }
-#home .tile:not(:disabled):hover { border-color: #ffd42a; filter: brightness(1.15); }
+#closeVersus::before { content: ''; width: .5em; height: .5em; border: solid; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+#home #closeVersus:hover { background: #232938; }
+
+#roster { display: grid; grid-template-columns: repeat(8, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 1.4cqh; min-height: 0; padding: 0 .5cqw 3cqh; }
+#home .tile { position: relative; grid-column: span 2; min-width: 0; min-height: 0; overflow: hidden; padding: 0; color: #fff; background: #1a1d28; border: 1px solid #2f3442; border-radius: 6px; box-shadow: 0 6px 16px #0006; }
+#home .tile:nth-child(5) { grid-column: 2 / span 2; } /* 아랫줄 세 칸을 가운데로 */
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.tile .back { inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(10px) brightness(.5); }
+.tile b { position: absolute; inset: auto 0 0; padding: 1.6cqh 1.2cqh .5cqh; text-align: left; font: 700 min(3.2cqh, 2.4cqw)/1.2 "Song Myung", serif; background: linear-gradient(#0d101700, #0d1017cc); text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+#home .tile:last-child b { font: 700 min(2.6cqh, 2.2cqw)/1.4 "Noto Sans KR", "Malgun Gothic", sans-serif; }
+.tile .any { position: absolute; inset: 0 0 1.6cqh; display: grid; place-items: center; font-size: 8.4cqh; font-weight: 700; line-height: 1; }
+#versus .any { color: #e9c46a; }
+#home .tile:not(:disabled):hover { border-color: #e9c46a; }
 #home .tile:disabled { opacity: 1; }
-#home .tile:disabled img { filter: grayscale(1) brightness(.45); }
-.tile i { position: absolute; top: 0; padding: .4cqh 1.6cqh; font: 700 min(3.6cqh, 2.4cqw)/1.2 "Malgun Gothic", sans-serif; }
-.tile .p1 { left: 0; background: #ff3434; }
-.tile .p2 { right: 0; background: #2f74ff; }
-#seats { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 1cqw; min-height: 0; padding: 1.4cqh max(1.4cqw, env(safe-area-inset-right)) 0 max(1.4cqw, env(safe-area-inset-left)); background: linear-gradient(90deg, #1d4fae, #7fe0ee); }
+#home .tile:disabled img { filter: grayscale(1) brightness(.4); }
+#home .tile:disabled .back { filter: blur(10px) grayscale(1) brightness(.25); }
+#home .tile:disabled b { color: #9a9ca5; }
+.tile i { position: absolute; top: .8cqh; padding: .3cqh 1.2cqh; border-radius: 99px; font: 700 max(11px, 2.1cqh)/1.3 "Noto Sans KR", "Malgun Gothic", sans-serif; color: #0d1017; }
+.tile .p1 { left: .8cqh; background: #ff7a85; }
+.tile .p2 { right: .8cqh; background: #7aa5ff; }
+
+#seats { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2cqw; min-height: 0; }
 #home .seat {
-  --side: #ff3434; --deep: #8d2f5e; position: relative; overflow: hidden; padding: 0; color: #fff; border: 4px solid #17131c; border-bottom: 0;
-  background: linear-gradient(105deg, transparent 50%, #fff 50% 50.6%, var(--side) 50.6%), linear-gradient(28deg, #8fa9d8 22%, var(--deep) 22% 60%, #8fa9d8 60%);
-  clip-path: polygon(5cqh 0, 100% 0, 100% 100%, 0 100%, 0 5cqh);
+  --side: #ff8a93; --line: #ff616e; --rest: #5a2a35; display: flex; align-items: center; gap: 2.8cqw; min-width: 0; min-height: 0; overflow: hidden; padding: 2.6cqh 3.1cqw;
+  text-align: left; font-family: inherit; color: #fff; background: #29161f; border: 1px solid var(--rest); border-radius: 2.6cqh;
 }
-#home #seat1 { --side: #2f74ff; --deep: #2f8be6; }
-#home .seat[aria-pressed="true"] { border-color: #ffd42a; }
-.seat img, .seat .any { position: absolute; left: 0; top: 0; width: 52%; height: 100%; object-fit: cover; object-position: 50% 25%; clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%); }
-.seat .any { display: grid; place-items: center; font: 700 22cqh/1 "Malgun Gothic", sans-serif; color: #ffd42a; }
-#home .seat :is(.who, .tag) { color: #fff; }
-.seat .who { position: absolute; right: 4%; top: 12%; width: 44%; text-align: right; font: 400 min(7cqh, 3.6cqw)/1.15 "Song Myung", serif; text-shadow: 0 2px 4px #0008; }
-.seat .role { position: absolute; right: 4%; bottom: 21cqh; width: 38%; padding: .5cqh 0; text-align: center; font: 700 min(3.6cqh, 2cqw)/1.3 "Malgun Gothic", sans-serif; background: #ffffff90; color: #17131c; border: 2px solid #17131c; }
-.seat .tag { position: absolute; right: 4%; bottom: 13cqh; width: 38%; padding: .4cqh 0; text-align: center; font: 900 min(5cqh, 3cqw)/1.2 "Malgun Gothic", sans-serif; background: #17131c; }
+#home #seat1 { --side: #7aa5ff; --line: #5b8cff; --rest: #263a63; flex-direction: row-reverse; text-align: right; background: #121b2d; }
+#home .seat[aria-pressed="true"] { border-color: var(--line); box-shadow: inset 0 0 0 1px var(--line); }
+#home .seat:hover { filter: brightness(1.15); }
+.seat .photo { position: relative; flex: none; height: 100%; max-height: 19.6cqh; aspect-ratio: 1; margin: 0; display: grid; place-items: center; overflow: hidden; border: 1px dashed var(--side); border-radius: 1.6cqh; }
+.seat .photo:has(img, .any) { border-style: solid; }
+.seat .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.seat .any { margin: 0; font-size: 10cqh; font-weight: 700; line-height: 1; }
+.seat .person { position: relative; width: 6.2cqh; height: 7cqh; margin: 0; color: var(--side); }
+.seat .person::before, .seat .person::after { content: ''; position: absolute; border: 2px solid; }
+.seat .person::before { left: 50%; top: 0; width: 3.5cqh; height: 3.5cqh; box-sizing: border-box; transform: translateX(-50%); border-radius: 50%; }
+.seat .person::after { inset: auto 0 0; height: 2.9cqh; border-bottom: 0; border-radius: 3.1cqh 3.1cqh 0 0; }
+.seat .text { flex: 1; display: grid; gap: .5cqh; min-width: 0; margin: 0; }
+.seat .text span { margin: 0; white-space: nowrap; }
+.seat .tag { font-size: min(4.5cqh, 3.3cqw); font-weight: 700; line-height: 1.2; letter-spacing: .1em; color: var(--side); }
+.seat .who { font: 700 min(5cqh, 3.6cqw)/1.2 "Song Myung", serif; color: #fff; }
+.seat .role { font-size: max(11px, min(2cqh, 1.6cqw)); font-weight: 500; line-height: 1.4; color: #c9b9be; }
+#seat1 .role { color: #a9b6d0; }
+#vs {
+  position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 7.6cqh; height: 7.6cqh; margin: 0; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: #0d1017; border: 1px solid #3a3f4d; color: #e9c46a; font-size: 2.2cqh; font-weight: 700;
+}
 #home #fight {
-  position: absolute; left: 50%; bottom: 2cqh; transform: translateX(-50%); padding: 1cqh 6cqh; font: 400 min(6cqh, 4cqw)/1.2 "Song Myung", serif;
-  background: #ffd42a; color: #17131c; border: 3px solid #17131c; z-index: 1;
+  place-self: center; min-width: min(42cqh, 44cqw); padding: 1.5cqh 4cqh; border-radius: 99px; text-align: center;
+  font: 700 max(15px, 2.6cqh)/1.4 "Noto Sans KR", "Malgun Gothic", sans-serif; background: #e9c46a; color: #17131c; border: 1px solid #e9c46a;
 }
-#home #fight:not(:disabled):hover { background: #ffe680; }
-#home #fight:disabled { opacity: 1; background: #6d6a72; color: #c9c6cf; }
+#home #fight:not(:disabled):hover { background: #f5d98f; }
+#home #fight:disabled { opacity: 1; background: #1a1d28; border-color: #2f3442; color: #8b8e99; }
 
 /* 전투 중 가운데 위의 턴 표시와 홈 버튼 */
 #center { display: grid; justify-items: center; align-content: start; gap: 4px; }

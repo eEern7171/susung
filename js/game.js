@@ -1508,6 +1508,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      'P1, P2 캐릭터 선택 화면을 새로 꾸미고, 사진이 잘리지 않게 했어요.',
       '전투 화면의 프로필 테두리를 검은색으로 바꿨어요.',
       '뎀프시롤에서 흑섬이 터질 때 화면을 가리는 시간을 절반쯤으로 줄였어요.',
       '캐릭터마다 달랐던 색깔을 없앴어요.',
@@ -1670,7 +1671,7 @@
       button.type = 'button';
       button.dataset.who = who;
       button.disabled = who !== ANY && !ROSTER[who].skills;
-      button.append(content, make('b', '', button.disabled ? `${name} (준비 중)` : name));
+      button.append(...content, make('b', '', button.disabled ? `${name} (준비 중)` : name));
       button.onclick = () => {
         seats[choosing] = who;
         if (seats[1 - choosing] === null) choosing = 1 - choosing; // 아직 안 고른 자리로 넘어간다
@@ -1678,12 +1679,13 @@
       };
       return button;
     };
-    $('roster').replaceChildren(...ROSTER.map((fighter, i) => tile(i, fighter.name, portrait(i))), tile(ANY, '랜덤', make('span', 'any', '?')));
+    $('roster').replaceChildren(...ROSTER.map((fighter, i) => tile(i, fighter.name, [portrait(i, 'back'), portrait(i)])), tile(ANY, '랜덤', [make('span', 'any', '?')]));
     drawVersus();
     $('roster').firstChild.focus({ preventScroll: true });
   }
-  function portrait(who) {
-    const img = make('img');
+  // 사진은 자르지 않고 전부 보여 준다. 칸에 남는 옆자리는 같은 사진을 흐리게 깔아(back) 채운다.
+  function portrait(who, kind = '') {
+    const img = make('img', kind);
     img.src = portraits[who];
     img.alt = '';
     return img;
@@ -1693,17 +1695,19 @@
     openModes();
   }
   function drawVersus() {
-    const tags = ['P1', versusMode === 'ai' ? 'AI' : 'P2'], roles = versusMode === 'ai' ? ['나', '컴퓨터'] : ['플레이어 1', '플레이어 2'];
+    const ai = versusMode === 'ai', marks = ['P1', ai ? 'AI' : 'P2'], roles = ai ? ['나', '컴퓨터'] : ['플레이어 1', '플레이어 2'];
     seats.forEach((who, i) => {
-      const seat = $(`seat${i}`), parts = [make('span', 'role', roles[i]), make('span', 'tag', tags[i])];
-      const name = who === null ? (i === choosing ? '골라 주세요' : '') : who === ANY ? '랜덤' : ROSTER[who].name;
-      if (who !== null) parts.unshift(who === ANY ? make('span', 'any', '?') : portrait(who));
-      seat.replaceChildren(...parts, make('span', 'who', name));
+      const seat = $(`seat${i}`), photo = make('span', 'photo'), text = make('span', 'text');
+      photo.append(who === null ? make('span', 'person') : who === ANY ? make('span', 'any', '?') : portrait(who));
+      text.append(make('span', 'tag', i === 1 && ai ? 'AI' : `PLAYER ${i + 1}`));
+      if (who !== null) text.append(make('span', 'who', who === ANY ? '랜덤' : ROSTER[who].name));
+      text.append(make('span', 'role', `${roles[i]} · ${who !== null ? '선택 완료' : i === choosing ? '선택 중' : '대기 중'}`));
+      seat.replaceChildren(photo, text);
       seat.setAttribute('aria-pressed', i === choosing);
     });
     for (const tile of $('roster').children) {
       tile.querySelectorAll('i').forEach((mark) => mark.remove());
-      seats.forEach((who, i) => { if (who === Number(tile.dataset.who)) tile.append(make('i', `p${i + 1}`, tags[i])); });
+      seats.forEach((who, i) => { if (who === Number(tile.dataset.who)) tile.append(make('i', `p${i + 1}`, marks[i])); });
     }
     $('fight').disabled = seats.includes(null);
   }

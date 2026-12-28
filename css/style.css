@@ -16,10 +16,9 @@ body {
 /* 마름모 프로필 옆에 비스듬한 체력바(빨강)와 주력바(파랑). 오른쪽 사람은 좌우를 뒤집는다. */
 .status { --face: 84px; display: flex; align-items: center; gap: 4px; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
 #status1 { flex-direction: row-reverse; text-align: right; }
-.face { position: relative; flex: none; width: var(--face); height: var(--face); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: #d9dbe4; }
+.face { position: relative; flex: none; width: var(--face); height: var(--face); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: #000; }
 .face::before { content: ''; position: absolute; inset: 3px; clip-path: inherit; background: #14161f; }
 .face img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: cover; clip-path: inherit; }
-.status.active .face { background: #ffd42a; }
 .status.active .name::after { content: '◆'; margin: 0 6px; color: #ffd42a; }
 .lines { flex: 1; min-width: 0; }
 .name { font-size: 16px; font-weight: 700; line-height: 1.3; }

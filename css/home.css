@@ -137,6 +137,50 @@ body { position: relative; }
 @keyframes vanish { to { opacity: 0; } }
 @keyframes clear { to { background-color: transparent; } }
 
+/* AI와 대전, 한 기기에서 하기: 위에서 캐릭터를 고르면 아래 P1, P2 자리에 들어간다 */
+#versus { position: absolute; inset: 0; z-index: 1; display: grid; grid-template-rows: 13cqh 46cqh 1fr; background: repeating-linear-gradient(115deg, #17131c 0 3cqh, #1d1824 3cqh 6cqh); }
+#home:has(#versus:not([hidden])) :is(.logo, .home-menu, .join, .home-side, .corner) { visibility: hidden; }
+#versus h2 {
+  place-self: center; min-width: min(44cqw, 90cqh); margin: 0; padding: 1cqh 5cqh; text-align: center; font: 400 min(6.4cqh, 4cqw)/1.2 "Song Myung", serif;
+  background: #ffd42a; color: #17131c; clip-path: polygon(2.4cqh 0, calc(100% - 2.4cqh) 0, 100% 50%, calc(100% - 2.4cqh) 100%, 2.4cqh 100%, 0 50%);
+}
+#home #closeVersus { position: absolute; left: max(2%, env(safe-area-inset-left)); top: 3cqh; padding: 8px 14px; font-size: 15px; font-weight: 700; background: #a3182a; border: 1px solid #ff9a94; }
+#home #closeVersus:hover { background: #c9273b; }
+#roster { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 1fr; gap: 5px; padding: 0 max(4cqw, env(safe-area-inset-right)) 2cqh max(4cqw, env(safe-area-inset-left)); min-height: 0; }
+#home .tile {
+  position: relative; min-width: 0; min-height: 0; overflow: hidden; padding: 0; color: #fff; border: 3px solid #0b080e;
+  background: radial-gradient(circle at 50% 60%, var(--color), #1b0b19 95%);
+}
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; }
+.tile b { position: absolute; inset: auto 0 0; padding: .4cqh 1cqh; text-align: left; font: 400 min(4.2cqh, 2.4cqw)/1.2 "Song Myung", serif; background: linear-gradient(90deg, #0b080ee6, #0b080e00); }
+.tile .any { position: absolute; inset: 0; display: grid; place-items: center; font: 700 14cqh/1 "Malgun Gothic", sans-serif; color: #ffd42a; }
+#home .tile:not(:disabled):hover { border-color: #ffd42a; filter: brightness(1.15); }
+#home .tile:disabled { opacity: 1; }
+#home .tile:disabled img { filter: grayscale(1) brightness(.45); }
+.tile i { position: absolute; top: 0; padding: .4cqh 1.6cqh; font: 700 min(3.6cqh, 2.4cqw)/1.2 "Malgun Gothic", sans-serif; }
+.tile .p1 { left: 0; background: #ff3434; }
+.tile .p2 { right: 0; background: #2f74ff; }
+#seats { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 1cqw; min-height: 0; padding: 1.4cqh max(1.4cqw, env(safe-area-inset-right)) 0 max(1.4cqw, env(safe-area-inset-left)); background: linear-gradient(90deg, #1d4fae, #7fe0ee); }
+#home .seat {
+  --side: #ff3434; --deep: #8d2f5e; position: relative; overflow: hidden; padding: 0; color: #fff; border: 4px solid #17131c; border-bottom: 0;
+  background: linear-gradient(105deg, transparent 50%, #fff 50% 50.6%, var(--side) 50.6%), linear-gradient(28deg, #8fa9d8 22%, var(--deep) 22% 60%, #8fa9d8 60%);
+  clip-path: polygon(5cqh 0, 100% 0, 100% 100%, 0 100%, 0 5cqh);
+}
+#home #seat1 { --side: #2f74ff; --deep: #2f8be6; }
+#home .seat[aria-pressed="true"] { border-color: #ffd42a; }
+.seat img, .seat .any { position: absolute; left: 0; top: 0; width: 52%; height: 100%; object-fit: cover; object-position: 50% 25%; clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%); }
+.seat .any { display: grid; place-items: center; font: 700 22cqh/1 "Malgun Gothic", sans-serif; color: #ffd42a; }
+#home .seat :is(.who, .tag) { color: #fff; }
+.seat .who { position: absolute; right: 4%; top: 12%; width: 44%; text-align: right; font: 400 min(7cqh, 3.6cqw)/1.15 "Song Myung", serif; text-shadow: 0 2px 4px #0008; }
+.seat .role { position: absolute; right: 4%; bottom: 21cqh; width: 38%; padding: .5cqh 0; text-align: center; font: 700 min(3.6cqh, 2cqw)/1.3 "Malgun Gothic", sans-serif; background: #ffffff90; color: #17131c; border: 2px solid #17131c; }
+.seat .tag { position: absolute; right: 4%; bottom: 13cqh; width: 38%; padding: .4cqh 0; text-align: center; font: 900 min(5cqh, 3cqw)/1.2 "Malgun Gothic", sans-serif; background: #17131c; }
+#home #fight {
+  position: absolute; left: 50%; bottom: 2cqh; transform: translateX(-50%); padding: 1cqh 6cqh; font: 400 min(6cqh, 4cqw)/1.2 "Song Myung", serif;
+  background: #ffd42a; color: #17131c; border: 3px solid #17131c; z-index: 1;
+}
+#home #fight:not(:disabled):hover { background: #ffe680; }
+#home #fight:disabled { opacity: 1; background: #6d6a72; color: #c9c6cf; }
+
 /* 전투 중 가운데 위의 턴 표시와 홈 버튼 */
 #center { display: grid; justify-items: center; align-content: start; gap: 4px; }
 #goHome { min-height: 0; padding: 5px 14px; font-size: 13px; pointer-events: auto; }

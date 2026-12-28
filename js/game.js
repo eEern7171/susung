@@ -1024,9 +1024,9 @@
     }
   }
 
-  // 둘이 같은 캐릭터면 상대 쪽 이름 앞에 '상대'를 붙여 구별한다.
+  // 둘이 같은 캐릭터면 이름 앞에 '상대'나 'P1', 'P2'를 붙여 구별한다.
   const nameOf = (player) => (men[player].isDummy ? '연습 더미'
-    : (player !== me && men[0].who === men[1].who ? '상대 ' : '') + fighterOf(player).name);
+    : (men[0].who !== men[1].who ? '' : mode === 'local' ? `P${player + 1} ` : player !== me ? '상대 ' : '') + fighterOf(player).name);
 
   const popupBlow = (player, { crit, damage }, shift) => popup(player, `${crit ? '치명타! ' : ''}-${damage}`, crit ? '#ffe14d' : '#ffffff', damage, shift);
   function popup(player, text, color, damage = 0, shift = 0) {
@@ -1073,14 +1073,15 @@
   });
   // 화면을 보는 사람(viewer)의 상태는 늘 왼쪽에 나온다.
   const uiOf = (player) => statusUi[player === viewer ? 0 : 1];
-  let marked = -1; // '(나)'를 붙일 자리
+  const BOTH = 2;
+  let marked = -1; // '(나)'를 붙일 자리. BOTH면 두 자리에 '(P1)', '(P2)'를 붙인다
   // 두 자리에 선 캐릭터의 이름, 사진, 색을 보여 준다.
   function dressStatus() {
     men.forEach(({ who }, i) => {
       const ui = uiOf(i);
       ui.box.style.setProperty('--color', cssColor(ROSTER[who].color));
       ui.img.src = portraits[who];
-      ui.name.textContent = ROSTER[who].name + (i === marked ? ' (나)' : '');
+      ui.name.textContent = ROSTER[who].name + (marked === BOTH ? ` (P${i + 1})` : i === marked ? ' (나)' : '');
     });
   }
   dressStatus();
@@ -1467,14 +1468,14 @@
     document.body.classList.remove('at-home');
     resize();
     $('home').hidden = true;
-    $('sheet').hidden = $('picker').hidden = $('modes').hidden = true;
+    $('sheet').hidden = $('picker').hidden = $('modes').hidden = $('versus').hidden = true;
     $('stage').inert = $('panel').inert = false;
   }
 
   function showResult(text) {
     say(text);
     showButtons([
-      { title: '다시 하기', detail: '같은 방식으로 한 판 더', onClick: () => startOffline(mode) },
+      { title: '다시 하기', detail: '같은 방식으로 한 판 더', onClick: () => startOffline(mode, seats) },
       { title: '홈으로', detail: '처음 화면으로', onClick: () => goHome() },
     ]);
   }
@@ -1507,6 +1508,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      'AI와 대전, 한 기기에서 하기를 누르면 P1과 P2(AI)의 캐릭터를 골라서 시작해요. 랜덤도 있어요.',
       '뎀프시롤을 쓰는 주력이 40으로 줄고, 흑섬이 터질 확률이 15%로 올랐어요.',
       '뎀프시롤이 갈수록 빨라지고, 주먹 한 대마다 피해가 들어가요. 한 대마다 10% 확률로 흑섬이 터져요.',
       '친구와 같은 캐릭터를 골라도 그대로 대전할 수 있어요.',
@@ -1649,6 +1651,62 @@
     $('play').focus();
   }
 
+  // ── P1, P2 캐릭터 고르기 (AI와 대전, 한 기기에서 하기) ──────────
+  const ANY = -1; // 랜덤
+  let versusMode = 'ai', seats = [null, null], choosing = 0; // seats: [P1, P2]가 고른 캐릭터, choosing: 지금 고르는 자리
+  function openVersus(newMode) {
+    versusMode = newMode;
+    // AI와 할 때는 홈에서 고른 캐릭터가 이미 내 자리에 있고, AI의 캐릭터부터 고른다.
+    seats = newMode === 'ai' ? [picked, null] : [null, null];
+    choosing = newMode === 'ai' ? 1 : 0;
+    clearTimeout(modesTimer);
+    $('modes').hidden = true;
+    $('versus').hidden = false;
+    $('versusTitle').textContent = newMode === 'ai' ? 'AI와 대전' : '한 기기에서 하기';
+    const tile = (who, name, color, content) => {
+      const button = make('button', 'tile');
+      button.type = 'button';
+      button.dataset.who = who;
+      button.style.setProperty('--color', color);
+      button.disabled = who !== ANY && !ROSTER[who].skills;
+      button.append(content, make('b', '', button.disabled ? `${name} (준비 중)` : name));
+      button.onclick = () => {
+        seats[choosing] = who;
+        if (seats[1 - choosing] === null) choosing = 1 - choosing; // 아직 안 고른 자리로 넘어간다
+        drawVersus();
+      };
+      return button;
+    };
+    $('roster').replaceChildren(...ROSTER.map((fighter, i) => tile(i, fighter.name, cssColor(fighter.color), portrait(i))), tile(ANY, '랜덤', '#6a5a80', make('span', 'any', '?')));
+    drawVersus();
+    $('roster').firstChild.focus({ preventScroll: true });
+  }
+  function portrait(who) {
+    const img = make('img');
+    img.src = portraits[who];
+    img.alt = '';
+    return img;
+  }
+  function closeVersus() {
+    $('versus').hidden = true;
+    openModes();
+  }
+  function drawVersus() {
+    const tags = ['P1', versusMode === 'ai' ? 'AI' : 'P2'], roles = versusMode === 'ai' ? ['나', '컴퓨터'] : ['플레이어 1', '플레이어 2'];
+    seats.forEach((who, i) => {
+      const seat = $(`seat${i}`), parts = [make('span', 'role', roles[i]), make('span', 'tag', tags[i])];
+      const name = who === null ? (i === choosing ? '골라 주세요' : '') : who === ANY ? '랜덤' : ROSTER[who].name;
+      if (who !== null) parts.unshift(who === ANY ? make('span', 'any', '?') : portrait(who));
+      seat.replaceChildren(...parts, make('span', 'who', name));
+      seat.setAttribute('aria-pressed', i === choosing);
+    });
+    for (const tile of $('roster').children) {
+      tile.querySelectorAll('i').forEach((mark) => mark.remove());
+      seats.forEach((who, i) => { if (who === Number(tile.dataset.who)) tile.append(make('i', `p${i + 1}`, tags[i])); });
+    }
+    $('fight').disabled = seats.includes(null);
+  }
+
   function setUpHome() {
     setUpPicker();
     $('play').onclick = () => {
@@ -1656,9 +1714,12 @@
       $('homeNotice').textContent = `${josa(ROSTER[chosen].name, '은', '는')} 아직 스킬이 없어요. 다른 캐릭터를 골라 주세요.`;
     };
     $('closeModes').onclick = closeModes;
+    $('closeVersus').onclick = closeVersus;
+    $('fight').onclick = () => startOffline(versusMode, seats);
+    [0, 1].forEach((seat) => { $(`seat${seat}`).onclick = () => { choosing = seat; drawVersus(); }; });
     $('modeDuel').onclick = () => goOnline();
-    $('modeLocal').onclick = () => startOffline('local');
-    $('modeAi').onclick = () => startOffline('ai');
+    $('modeLocal').onclick = () => openVersus('local');
+    $('modeAi').onclick = () => openVersus('ai');
     $('modePractice').onclick = () => startOffline('practice');
 
     $('joinForm').onsubmit = async (event) => {
@@ -1680,6 +1741,7 @@
       if (event.key !== 'Escape') return;
       if (!$('picker').hidden) closePicker();
       else if (!$('sheet').hidden) closeSheet();
+      else if (!$('versus').hidden) closeVersus();
       else if (!$('modes').hidden) closeModes();
       else if (homeOpen) closeNotice();
     });
@@ -1692,7 +1754,7 @@
     };
     // 켜둔 채로 둔 창도 홈에서 쉬고 있을 때 스스로 새 버전으로 바뀐다.
     const updateIfIdle = () => {
-      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden && $('picker').hidden && $('modes').hidden) checkUpdate();
+      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden && $('picker').hidden && $('modes').hidden && $('versus').hidden) checkUpdate();
     };
     setInterval(updateIfIdle, 10000);
     window.addEventListener('focus', updateIfIdle);
@@ -1709,12 +1771,12 @@
     net = null;
   }
 
-  function startOffline(newMode) {
+  // lineup: [P1, P2]가 고른 캐릭터. ANY는 시작할 때 아무나 뽑는다. 연습에서는 쓰지 않는다
+  function startOffline(newMode, lineup) {
     leaveRoom();
     closeHome();
     mode = newMode;
-    const rivals = others();
-    pair = [picked, mode === 'ai' ? rivals[Math.floor(Math.random() * rivals.length)] : rivals[0]]; // AI는 아무나 고른다
+    pair = mode === 'practice' ? [picked, others()[0]] : lineup.map((who) => (who === ANY ? Math.floor(Math.random() * FIGHTERS.length) : who));
     startMatch(mode === 'practice' ? Rules.createPractice(me, undefined, pair) : newBattle());
   }
 
@@ -1728,7 +1790,7 @@
     inbox = [];
     ready = [false, false];
     setLineup(state.players.map((p) => p.fighter));
-    markMe(mode === 'local' ? -1 : me);
+    markMe(mode === 'local' ? BOTH : me);
     showDomain(false);
     loadFilm();
     // 처음 쓸 때 멈칫하지 않게 미리 그려 둔다.
@@ -1773,7 +1835,7 @@
   function askPlayer(player) {
     const practice = mode === 'practice';
     say(practice ? '연습 모드! 주력은 매번 가득 차요. 기술을 마음껏 써보세요.'
-      : mode === 'local' ? `${fighterOf(player).name} 차례! 무엇을 할까?` : '내 차례! 무엇을 할까?');
+      : mode === 'local' ? `${nameOf(player)} 차례! 무엇을 할까?` : '내 차례! 무엇을 할까?');
     // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 회복과 주력 모으기를 빼고 보여 준다.
     showButtons(Object.entries(practice ? fighterOf(player).skills : Rules.getActions(men[player].who)).map(([id, a]) => ({
       title: a.name,

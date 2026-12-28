@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 // 새 버전이 올라와 있으면 저장된 옛 화면 대신 새 화면을 받아 다시 연다. (버전 숫자는 deploy.sh가 바꾼다)
-const VERSION = "20261229002758";
+const VERSION = "20261229004944";
 // code를 주면 새 화면이 열린 뒤 그 방으로 이어서 들어간다. 다시 여는 중이면 true를 돌려준다.
 async function checkUpdate(code) {
   if (!location.protocol.startsWith("http")) return false;
@@ -30,8 +30,8 @@ checkUpdate();
 <link rel="apple-touch-icon" href="images/icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dokdo&family=Song+Myung&display=swap">
-<link rel="stylesheet" href="css/style.css?v=20261229002758">
-<link rel="stylesheet" href="css/home.css?v=20261229002758">
+<link rel="stylesheet" href="css/style.css?v=20261229004944">
+<link rel="stylesheet" href="css/home.css?v=20261229004944">
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
 </script>
@@ -70,6 +70,16 @@ checkUpdate();
     <button type="button" class="mode local" id="modeLocal"><span><b>한 기기에서 하기</b></span></button>
     <button type="button" class="mode practice" id="modePractice"><span><b>연습 모드</b></span></button>
     <button type="button" class="mode duel" id="modeDuel"><span>1대1<b>전투</b></span></button>
+  </section>
+  <section id="versus" aria-labelledby="versusTitle" hidden>
+    <button type="button" id="closeVersus">← 뒤로</button>
+    <h2 id="versusTitle"></h2>
+    <div id="roster"></div>
+    <div id="seats">
+      <button type="button" class="seat" id="seat0"></button>
+      <button type="button" class="seat" id="seat1"></button>
+      <button type="button" id="fight">대전 시작</button>
+    </div>
   </section>
   <section class="sheet" id="picker" role="dialog" aria-labelledby="pickerTitle" hidden>
     <h2 id="pickerTitle">캐릭터 선택</h2>
@@ -116,22 +126,22 @@ checkUpdate();
   <p id="message" aria-live="polite">불러오는 중…</p>
   <div id="buttons"></div>
 </footer>
-<script src="js/gate.js?v=20261229002758"></script>
-<script src="js/rules.js?v=20261229002758"></script>
-<script src="js/online.js?v=20261229002758"></script>
-<script src="js/classroom.js?v=20261229002758"></script>
-<script src="js/outfit.js?v=20261229002758"></script>
-<script src="js/hair.js?v=20261229002758"></script>
-<script src="js/domain-sky.js?v=20261229002758"></script>
-<script src="js/domain.js?v=20261229002758"></script>
-<script src="js/body.js?v=20261229002758"></script>
-<script src="js/snack.js?v=20261229002758"></script>
-<script src="js/headset.js?v=20261229002758"></script>
-<script src="js/impact.js?v=20261229002758"></script>
-<script src="js/teeth.js?v=20261229002758"></script>
-<script src="js/dummy.js?v=20261229002758"></script>
-<script src="js/blackflash.js?v=20261229002758"></script>
-<script src="js/dempsey.js?v=20261229002758"></script>
-<script src="js/game.js?v=20261229002758"></script>
+<script src="js/gate.js?v=20261229004944"></script>
+<script src="js/rules.js?v=20261229004944"></script>
+<script src="js/online.js?v=20261229004944"></script>
+<script src="js/classroom.js?v=20261229004944"></script>
+<script src="js/outfit.js?v=20261229004944"></script>
+<script src="js/hair.js?v=20261229004944"></script>
+<script src="js/domain-sky.js?v=20261229004944"></script>
+<script src="js/domain.js?v=20261229004944"></script>
+<script src="js/body.js?v=20261229004944"></script>
+<script src="js/snack.js?v=20261229004944"></script>
+<script src="js/headset.js?v=20261229004944"></script>
+<script src="js/impact.js?v=20261229004944"></script>
+<script src="js/teeth.js?v=20261229004944"></script>
+<script src="js/dummy.js?v=20261229004944"></script>
+<script src="js/blackflash.js?v=20261229004944"></script>
+<script src="js/dempsey.js?v=20261229004944"></script>
+<script src="js/game.js?v=20261229004944"></script>
 </body>
 </html>

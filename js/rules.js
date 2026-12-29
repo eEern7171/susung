@@ -15,7 +15,7 @@
     critMultiplier: 1.5,
     guardBlock: 0.7,    // 배리어가 막아 주는 피해의 비율
     domainPower: 1.5,   // 영역 전개 중에 내 공격이 세지는 비율
-    confuseChance: 0.15, // 혼돈에 걸린 채 공격하면 헷갈려서 자신을 때릴 확률
+    confuseChance: 0.2, // 혼돈에 걸린 채 공격하면 헷갈려서 자신을 때릴 확률
     confuseDamage: 10,  // 그때 스스로 입는 피해
     maxTurns: 60,       // 넘으면 체력이 많은 쪽 승리
   };

@@ -150,7 +150,7 @@ const last = (x) => x.events[x.events.length - 1];
       slips++;
       right = right && state.players[0].hp === b.players[0].hp - 10 && state.players[0].energy === 100 && state.players[1].hp === b.players[1].hp && state.current === 1;
     }
-    check('혼돈일 때 공격하면 15%로 자기를 때리고 주력은 그대로다', right && slips > 510 && slips < 690);
+    check('혼돈일 때 공격하면 20%로 자기를 때리고 주력은 그대로다', right && slips > 700 && slips < 900);
     check('주력 모으기, 회복, 노이즈 캔슬링은 혼돈의 영향을 받지 않는다', ['charge', 'heal', 'cancel'].every((id) => [...Array(200)].every((_, i) => { b.rng = i * 7919; return R.takeTurn(b, id).events[0].type !== 'slip'; })));
     let c = R.takeTurn(b, 'charge').state; c = R.takeTurn(c, 'punch').state; c = R.takeTurn(c, 'charge').state;
     check('혼돈은 2턴이 지나면 풀린다', c.players[0].confused === 0);

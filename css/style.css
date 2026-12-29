@@ -31,10 +31,15 @@ body {
 .bar i.low { background: linear-gradient(#ff5a4a, #d01c1c); }
 .bar.energy { flex: 0 0 62%; height: 12px; margin-top: 3px; }
 .bar.energy i { background: linear-gradient(#6cc4ff, #2478e0); }
+.bar.luck { flex: 0 0 46%; height: 11px; margin-top: 3px; }
+.bar.luck i { background: linear-gradient(#8be89b, #2a9a4b); }
+.bar.luck i.ready { background: linear-gradient(#ffe96b, #e8a512); }
+.bar.luck::after { content: ''; position: absolute; top: 2px; bottom: 2px; left: 50%; width: 2px; background: #ffffffb0; }
 .gauge { display: flex; align-items: center; gap: 4px; }
 #status1 .gauge { flex-direction: row-reverse; }
 .gauge b { min-width: 34px; font-size: 18px; line-height: 1; -webkit-text-stroke: 3px #14161f; paint-order: stroke fill; }
 .gauge .energy + b { font-size: 16px; }
+.gauge .luck + b { font-size: 14px; white-space: nowrap; }
 .effects { min-height: 16px; margin-top: 2px; font-size: 12px; font-weight: 700; line-height: 16px; color: #a9c4ff; }
 /* 하얀 영역에서는 글자를 진하게 */
 .bright .effects { color: #1d4fb0; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
@@ -86,8 +91,10 @@ button:disabled { opacity: .4; cursor: not-allowed; }
   .name { font-size: 13px; }
   .bar { height: 13px; }
   .bar.energy { height: 9px; margin-top: 2px; }
+  .bar.luck { height: 8px; margin-top: 2px; }
   .gauge b { min-width: 27px; font-size: 14px; }
   .gauge .energy + b { font-size: 13px; }
+  .gauge .luck + b { font-size: 11px; }
   .effects { min-height: 14px; margin-top: 1px; font-size: 11px; line-height: 14px; }
   #panel { padding: 6px 10px 8px; }
   #message { margin-bottom: 4px; font-size: 14px; }
@@ -176,6 +183,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 button.rolls { border-color: #ffc83d; }
 @media (max-height: 480px), (orientation: portrait) and (max-width: 600px) {
   #dice { top: 66px; justify-items: end; padding-right: 13%; } /* 화면이 낮으면 캐릭터를 가리지 않게 옆으로 */
+  .guiding #dice { padding-right: 22%; } /* 설명 화면에서는 전투 화면이 오른쪽으로 밀려 있다 */
   .die small { display: none; }
   #dice .row { padding: 4px 10px; }
 }

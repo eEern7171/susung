@@ -34,17 +34,19 @@ const Guide = (() => {
     },
   };
   TEXTS.임용현 = {
-    pingpong: (a) => `탁구공을 힘껏 던져서 ${hurt(a.power)} 줘요. 영역 안에서 쓰면 주사위도 굴려요.`,
-    smash: (a) => `공을 띄우고 뛰어올라 탁구채로 내리쳐요. ${hurt(a.power)} 줘요. 영역 안에서 쓰면 주사위도 굴려요.`,
-    domain: (a) => `*${a.turns}턴* 동안 주사위 영역을 펼쳐요. 1번이나 2번 스킬을 쓸 때마다 내가 고른 주사위를 굴려요. 3개가 모두 같은 숫자면 영역이 깨지고 *잭팟*! `
+    pingpong: (a) => `탁구공을 힘껏 던져서 ${hurt(a.power)} 줘요. 공 색깔에 따라 행운이 차고, 영역 안에서 쓰면 주사위도 굴려요.`,
+    smash: (a) => `공을 띄우고 뛰어올라 탁구채로 내리쳐요. ${hurt(a.power)} 주고 행운이 *${a.luck}%* 차요. 영역 안에서 쓰면 주사위도 굴려요.`,
+    domain: (a) => `행운이 *${a.needLuck}%* 이상일 때 행운을 모두 쓰고 *${a.turns}턴* 동안 주사위 영역을 펼쳐요. 1번이나 2번 스킬을 쓸 때마다 내가 고른 주사위를 굴려요. 3개가 모두 같은 숫자면 영역이 깨지고 *잭팟*! `
       + `*${CONFIG.feverTurns}턴* 동안 주력이 늘 가득 차고, 공격이 *${CONFIG.feverPower}배*가 되고, 내 차례마다 체력을 *${CONFIG.feverHeal}* 회복해요.`,
   };
   const COMMON = {
     charge: (a, { regen = CONFIG.energyPerTurn }) => `공격하지 않고 주력을 *${a.gain}* 모아요. 이것과 따로, 내 차례가 올 때마다 주력이 *${regen}*씩 저절로 차요.`,
-    heal: (a, { name }) => `${name === '양형우' ? '쫀드기를 먹고' : '한쪽 무릎을 꿇고 숨을 골라서'} 체력을 *${a.heal}* 회복해요. 한 판에 *${CONFIG.healUses}번*까지 쓸 수 있어요.`,
+    heal: (a, { name }) => `${{ 양형우: '쫀드기를 먹고', 임용현: '치즈 감자칩을 먹고' }[name] ?? '한쪽 무릎을 꿇고 숨을 골라서'} 체력을 *${a.heal}* 회복해요. 한 판에 *${CONFIG.healUses}번*까지 쓸 수 있어요.`,
   };
   const PASSIVES = {
     양형우: ({ maxHp }) => `두꺼운 피부 덕분에 최대 체력이 *${maxHp}*이에요.`,
+    임용현: () => `탁구공을 던지면 공 색깔이 무작위로 정해지고 행운이 차요. ${Rules.BALLS.map((b) => `${b.name} 공 *${b.luck}%*`).join(', ')} 순서로 많이 차지만 그만큼 드물게 나와요. `
+      + '행운이 *50%*가 되면 영역 전개를 쓸 수 있고, *100%*에 가까울 때 펼칠수록 주사위에서 같은 숫자가 잘 나와요.',
   };
   const passive = (who) => PASSIVES[FIGHTERS[who].name]?.(FIGHTERS[who]) ?? '패시브가 생기면 여기에서 설명을 볼 수 있어요.';
 
@@ -127,7 +129,10 @@ const Guide = (() => {
     return `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size / 20})"><rect x="-10" y="-10" width="20" height="20" rx="4" fill="#fff" stroke="#2a2e3a" stroke-width="1.6"/>`
       + spots.map((k) => `<circle cx="${(k % 3 - 1) * 5.4}" cy="${(Math.floor(k / 3) - 1) * 5.4}" r="${n === 1 ? 3 : 2}" fill="${n === 1 ? '#e0303c' : '#1c2030'}"/>`).join('') + '</g>';
   };
+  const leaf = (turn) => `<path transform="rotate(${turn} 32 30)" d="M32 29C21 27 15 19 19 12c3-5 10-5 13 1 3-6 10-6 13-1 4 7-2 15-13 17z"/>`;
+  const clover = [45, 135, 225, 315].map(leaf).join('');
   ART.임용현 = {
+    passive: draw('#04180a', '#1c6a34', `<g fill="#5dff86" ${GLOW}>${clover}</g><path d="M32 31c1 11 4 20 11 27" fill="none" stroke="#0a3a1a" stroke-width="7" stroke-linecap="round"/><path d="M32 31c1 11 4 20 11 27" fill="none" stroke="#58d873" stroke-width="3.500" stroke-linecap="round"/><g fill="#4fdc72" stroke="#0a3a1a" stroke-width="2" stroke-linejoin="round">${clover}</g>`),
     pingpong: draw('#1f0d02', '#9a4a0c', `<path d="M4 58L38 26M2 44l24-20M18 62l24-22" stroke="#ffd9a8" stroke-width="3" stroke-linecap="round" opacity=".6"/><circle cx="43" cy="22" r="15" fill="#ff8a1c" ${GLOW}/><circle cx="43" cy="22" r="13.500" fill="#ff8a1c" stroke="#5a2600" stroke-width="2"/><path d="M34 17c2-4 6-6 10-6" fill="none" stroke="#ffe3c2" stroke-width="3.500" stroke-linecap="round"/>`),
     smash: draw('#1c0407', '#94202b', `<polygon points="${star(46, 45, 9, 18, 7)}" fill="#ffd34d" ${GLOW}/><polygon points="${star(46, 45, 9, 15, 6)}" fill="#fff0c2"/><circle cx="46" cy="45" r="6" fill="#ff8a1c" stroke="#5a2600" stroke-width="1.500"/>`
       + '<g transform="rotate(-42 26 26)" stroke="#2a0a0c" stroke-width="2"><rect x="22" y="-4" width="8" height="18" rx="2" fill="#c99758"/><circle cx="26" cy="27" r="15" fill="#e0303c"/><path d="M14 18h24" stroke="#c99758" stroke-width="4"/></g>'),

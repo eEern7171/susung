@@ -29,10 +29,12 @@ function buildRacket(THREE, fore, hand) {
   };
 }
 
-// 주황색 탁구공과 뒤따르는 잔상
+// 탁구공의 색. orange는 스매시에 쓰는 공
+const BALL_COLORS = { orange: 0xff8a1c, white: 0xffffff, yellow: 0xffd21f, red: 0xf0303a, green: 0x2fd65a };
+// 탁구공과 뒤따르는 잔상
 function buildBall(THREE, scene, order) {
   const RADIUS = 0.095, geometry = new THREE.SphereGeometry(RADIUS, 20, 14);
-  const ball = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xff8a1c, roughness: 0.45, emissive: 0x5a2400, transparent: true }));
+  const ball = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ roughness: 0.45, transparent: true }));
   ball.castShadow = true;
   const tail = [0.5, 0.38, 0.27, 0.17, 0.09].map((opacity) => {
     const ghost = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0xffa347, transparent: true, opacity, depthWrite: false }));
@@ -45,6 +47,13 @@ function buildBall(THREE, scene, order) {
     scene.add(mesh);
   }
   return {
+    // name: BALL_COLORS의 이름
+    paint(name) {
+      const color = BALL_COLORS[name];
+      ball.material.color.setHex(color);
+      ball.material.emissive.setHex(color).multiplyScalar(0.3);
+      for (const ghost of tail) ghost.material.color.setHex(color);
+    },
     position: ball.position,
     // 지금 자리(ball.position)에 그린다
     show(opacity = 1) {

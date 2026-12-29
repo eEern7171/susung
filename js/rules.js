@@ -17,6 +17,8 @@
     domainPower: 1.5,   // 영역 전개 중에 내 공격이 세지는 비율
     confuseChance: 0.2, // 혼돈에 걸린 채 공격하면 헷갈려서 자신을 때릴 확률
     confuseDamage: 10,  // 그때 스스로 입는 피해
+    maxLuck: 100,       // 행운 최대치
+    luckyDice: 0.5,     // 행운이 가득할 때 영역을 펼치면, 굴린 주사위가 이 확률로 남겨 둔 주사위와 같은 숫자로 나온다
     feverTurns: 4,      // 잭팟이 이어지는 내 차례의 수
     feverPower: 1.5,    // 잭팟 동안 공격이 세지는 배수
     feverHeal: 30,      // 잭팟 동안 내 차례가 올 때마다 회복하는 체력
@@ -28,11 +30,21 @@
     heal: { name: '회복', kind: 'heal', cost: 0, heal: 25, desc: '체력 +25' },
   };
 
+  // 행운이 있는 캐릭터가 던지는 탁구공. 색마다 나올 확률과 차는 행운. 뒤로 갈수록 드물고 많이 찬다
+  const BALLS = [
+    { id: 'white', name: '하얀', chance: 0.5, luck: 5 },
+    { id: 'yellow', name: '노란', chance: 0.3, luck: 10 },
+    { id: 'red', name: '빨간', chance: 0.15, luck: 20 },
+    { id: 'green', name: '초록', chance: 0.05, luck: 40 },
+  ];
+
   // regen: 내 차례가 올 때마다 회복하는 주력, gain: 주력 모으기로 얻는 주력 (없으면 모두와 같다)
   // passive: 늘 켜져 있는 능력. 효과는 옆의 숫자(maxHp 등)로 낸다. 없으면 설명 화면에 '준비 중'으로 나온다
   // blocks: 배리어가 피해를 줄여 주는 공격 횟수. 연타는 한 대를 한 번으로 친다
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴
   // dice: 주사위 영역. 안에서 rolls 기술을 쓰면 고른 주사위도 굴린다. 3개가 같으면 영역이 깨지고 잭팟(fever)이 터진다
+  // balls: 던질 때마다 BALLS에서 하나를 뽑아 행운이 찬다, luck: 쓰면 차는 행운, needLuck: 이만큼 행운이 있어야 쓸 수 있다. 영역을 펼치면 행운을 다 쓴다
+  // luck: true: 행운 게이지가 있는 캐릭터
   const FIGHTERS = [
     {
       name: '양형우', maxHp: 250, passive: { name: '두꺼운 피부' },
@@ -69,11 +81,11 @@
       },
     },
     {
-      name: '임용현',
+      name: '임용현', maxHp: 300, luck: true, passive: { name: '행운' },
       skills: {
-        pingpong: { name: '탁구공', kind: 'ball', cost: 0, power: 14, accuracy: 1, rolls: true, desc: '피해 14' },
-        smash: { name: '스매시', kind: 'smash', cost: 30, power: 28, accuracy: 1, rolls: true, desc: '피해 28' },
-        domain: { name: '영역 전개', kind: 'domain', cost: 60, dice: true, turns: 6, desc: '6턴간 주사위 영역' },
+        pingpong: { name: '탁구공', kind: 'ball', cost: 0, power: 6, accuracy: 1, rolls: true, balls: true, desc: '피해 6, 행운이 차요' },
+        smash: { name: '스매시', kind: 'smash', cost: 30, power: 20, accuracy: 1, rolls: true, luck: 5, desc: '피해 20, 행운 +5%' },
+        domain: { name: '영역 전개', kind: 'domain', cost: 60, dice: true, turns: 6, needLuck: 50, desc: '행운 50%부터, 6턴간 주사위 영역' },
       },
     },
   ];
@@ -87,7 +99,7 @@
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자, 'draw': 무승부
       rng: seed >>> 0,
-      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, domain: 0, dice: null, fever: 0, confused: 0, heals: CONFIG.healUses })),
+      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, domain: 0, dice: null, luck: 0, aid: 0, fever: 0, confused: 0, heals: CONFIG.healUses })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
@@ -106,6 +118,7 @@
       && state.current === player
       && Object.prototype.hasOwnProperty.call(actions, actionId)
       && state.players[player].energy >= actions[actionId].cost
+      && state.players[player].luck >= (actions[actionId].needLuck ?? 0)
       && (actionId !== 'heal' || state.players[player].heals > 0);
   }
 
@@ -120,10 +133,12 @@
 
   const isAttack = (action) => !['charge', 'heal', 'guard'].includes(action.kind);
 
+  // 가장 많이 나온 눈. 주사위가 없으면 0
+  const commonest = (dice) => dice.reduce((best, n) => (dice.filter((d) => d === n).length > dice.filter((d) => d === best).length ? n : best), dice[0] ?? 0);
   // 주사위 3개를 같게 만들기 좋은 쪽: 가장 많이 나온 눈만 남기고 나머지를 굴린다. 0은 아직 던지지 않은 주사위
   function bestRoll(dice) {
     const count = (n) => dice.filter((d) => d === n).length;
-    const keep = dice.filter(Boolean).reduce((best, n) => (count(n) > count(best) ? n : best));
+    const keep = commonest(dice.filter(Boolean));
     return dice.flatMap((n, i) => (n === keep && (count(n) > 1 || dice.indexOf(n) === i) ? [] : [i]));
   }
 
@@ -151,7 +166,8 @@
     const action = getActions(me.fighter)[actionId];
     const inDomain = me.domain > 0;
     const boost = (inDomain && !me.dice ? CONFIG.domainPower : 1) * (me.fever > 0 ? CONFIG.feverPower : 1); // 우주 영역이나 잭팟에서는 공격이 더 세다
-    const throwDie = () => 1 + Math.floor(random(state) * 6);
+    // same: 나오면 좋은 숫자. 행운이 많을 때 펼친 영역에서는 이 숫자가 더 잘 나온다
+    const throwDie = (same) => (same && random(state) < me.aid ? same : 1 + Math.floor(random(state) * 6));
     // 혼돈: 공격하려다 헷갈려서 자신을 때릴 수 있다. 그러면 기술은 나가지 않고 주력도 쓰지 않는다.
     const slipped = me.confused > 0 && isAttack(action) && random(state) < CONFIG.confuseChance;
     if (!slipped) me.energy -= action.cost;
@@ -175,7 +191,12 @@
     } else if (action.kind === 'domain') {
       const damage = action.power ? weaken(action.power * (me.fever > 0 ? CONFIG.feverPower : 1)) : 0;
       me.domain = action.turns;
-      if (action.dice) me.dice = [throwDie(), throwDie(), 0]; // 두 개가 먼저 나오고, 세 번째는 처음 굴릴 때 나온다
+      if (action.dice) { // 두 개가 먼저 나오고, 세 번째는 처음 굴릴 때 나온다
+        me.aid = CONFIG.luckyDice * (me.luck - action.needLuck) / (CONFIG.maxLuck - action.needLuck);
+        me.luck = 0;
+        const first = throwDie();
+        me.dice = [first, throwDie(first), 0];
+      }
       foe.hp = Math.max(0, foe.hp - damage);
       emit({ type: 'domain', player, target, damage });
     } else if (action.blows) {
@@ -206,7 +227,11 @@
         if (action.confuse) foe.confused = action.confuse;
         if (action.drain) foe.energy = Math.max(0, foe.energy - action.drain);
       }
-      emit({ type: 'attack', player, target, actionId, hit, crit, damage, absorbed });
+      const pull = action.balls ? random(state) : 0, luck = me.luck;
+      let sum = 0;
+      const ball = action.balls && (BALLS.find((b) => pull < (sum += b.chance)) ?? BALLS[0]); // 이번에 나온 공
+      me.luck = Math.min(CONFIG.maxLuck, luck + (ball ? ball.luck : action.luck ?? 0));
+      emit({ type: 'attack', player, target, actionId, hit, crit, damage, absorbed, ball: ball ? ball.id : undefined, luck: me.luck - luck }); // luck: 이번에 찬 행운
     }
     if (foe.hp <= 0 || me.hp <= 0 || state.turn >= CONFIG.maxTurns) return finish();
     if (me.confused > 0) me.confused -= 1;
@@ -214,7 +239,11 @@
     if (me.dice && action.rolls && !slipped) {
       const chosen = (Array.isArray(picks) ? picks : bestRoll(me.dice));
       const rolled = me.dice.flatMap((n, i) => (n === 0 || chosen.includes(i) ? [i] : []));
-      for (const i of rolled) me.dice[i] = throwDie();
+      let same = commonest(me.dice.filter((n, i) => !rolled.includes(i)));
+      for (const i of rolled) {
+        me.dice[i] = throwDie(same);
+        same ||= me.dice[i];
+      }
       won = me.dice.every((n) => n === me.dice[0]);
       if (rolled.length) emit({ type: 'dice', player, rolled, won });
     }
@@ -258,7 +287,9 @@
     return state;
   }
   function createPractice(player, seed = Math.random() * 2 ** 32, lineup) {
-    return readyPractice(createBattle(seed, lineup), player);
+    const state = createBattle(seed, lineup), me = state.players[player];
+    if (FIGHTERS[me.fighter].luck) me.luck = CONFIG.maxLuck / 2; // 영역 전개를 바로 써 볼 수 있게
+    return readyPractice(state, player);
   }
   function practiceTurn(oldState, actionId, picks) {
     // 더미는 행동하지 않으니, 배리어와 더미의 혼돈은 내가 행동할 때마다 하나씩 줄어든다.
@@ -283,7 +314,7 @@
       let weight;
       if (a.kind === 'charge') weight = me.energy >= 80 ? 0 : 3;
       else if (a.kind === 'heal') weight = maxHpOf(me.fighter) - me.hp < a.heal ? 0 : 5 * (1 - me.hp / maxHpOf(me.fighter)); // 많이 다쳤을수록 자주
-      else if (a.kind === 'domain') weight = me.domain > 0 ? 0 : 8;
+      else if (a.kind === 'domain') weight = me.domain > 0 ? 0 : a.needLuck && me.luck < 80 ? 2 : 8; // 행운이 많이 찰 때까지 되도록 기다린다
       else if (a.kind === 'guard') weight = foe.energy >= 70 && me.guard === 0 ? 3 : 0; // 상대가 큰 기술을 쓸 수 있을 때만 막는다
       else {
         const blows = a.blows || 1, power = a.power * blows, blocked = Math.min(foe.guard, blows) / blows; // blocked: 배리어에 막히는 비율
@@ -300,7 +331,7 @@
     return options.find((o) => o.weight > 0).id;
   }
 
-  const Rules = { CONFIG, FIGHTERS, maxHpOf, bestRoll, createBattle, getActions, canUse, takeTurn, createPractice, practiceTurn, chooseAi };
+  const Rules = { CONFIG, BALLS, FIGHTERS, maxHpOf, bestRoll, createBattle, getActions, canUse, takeTurn, createPractice, practiceTurn, chooseAi };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

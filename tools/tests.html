@@ -209,8 +209,33 @@ const last = (x) => x.events[x.events.length - 1];
   check('유현민의 자동 대전 1500판이 정상 종료', ok);
   lines.push(`유현민 승률: 상대 양형우 / 청뢰 / 유경빈 = ${wins.map((n) => (n / 5).toFixed(0) + '%').join(' / ')}`);
 }
+{ // 임용현: 행운
+  const set = (luck, seed = 1, energy = 60) => { const s = R.createBattle(1, [4, 3]); Object.assign(s, { current: 0, rng: seed * 7919 }); Object.assign(s.players[0], { energy, luck }); return s; };
+  const seen = {}, fills = {};
+  let plain = true;
+  for (let i = 0; i < 20000; i++) {
+    const x = R.takeTurn(set(0, i), 'pingpong'), e = x.events[0];
+    seen[e.ball] = (seen[e.ball] || 0) + 1;
+    fills[e.ball] = x.state.players[0].luck;
+    plain = plain && e.damage === (e.crit ? 9 : 6) && e.luck === x.state.players[0].luck;
+  }
+  const order = ['white', 'yellow', 'red', 'green'];
+  check('임용현의 체력은 300이고 탁구공은 피해 6', R.maxHpOf(4) === 300 && plain);
+  check('하양, 노랑, 빨강, 초록 순으로 드물고 행운이 많이 찬다', order.every((c, i) => !i || seen[c] < seen[order[i - 1]] && fills[c] > fills[order[i - 1]]));
+  check('공의 확률은 50, 30, 15, 5%', order.every((c, i) => Math.abs(seen[c] / 20000 - [0.5, 0.3, 0.15, 0.05][i]) < 0.015));
+  check('행운은 100을 넘지 않는다', R.takeTurn(set(98), 'pingpong').state.players[0].luck === 100 && R.takeTurn(set(100), 'pingpong').events[0].luck === 0);
+  check('스매시는 피해 20에 행운 5%', R.takeTurn(set(0), 'smash').events[0].damage % 10 === 0 && R.takeTurn(set(0), 'smash').state.players[0].luck === 5);
+  check('영역 전개는 행운 50%부터 쓸 수 있고 행운을 다 쓴다', !R.canUse(set(49), 0, 'domain') && R.canUse(set(50), 0, 'domain') && !R.canUse(set(100, 1, 59), 0, 'domain') && R.takeTurn(set(80), 'domain').state.players[0].luck === 0);
+  const pairs = (luck) => { let n = 0; for (let i = 0; i < 4000; i++) { const d = R.takeTurn(set(luck, i), 'domain').state.players[0].dice; n += d[0] === d[1]; } return n / 4000; };
+  const jackpots = (luck) => { let n = 0; for (let i = 0; i < 1500; i++) { let s = R.takeTurn(set(luck, i), 'domain').state; for (let k = 0; k < 6 && s.players[0].dice; k++) { s.current = 0; s = R.takeTurn(s, 'pingpong').state; } n += s.players[0].fever > 0; } return n / 1500; };
+  const [low, mid, high] = [50, 75, 100].map(pairs), [seldom, often] = [50, 100].map(jackpots);
+  check('행운이 100%에 가까울수록 같은 숫자가 잘 나온다', Math.abs(low - 1 / 6) < 0.03 && mid > low + 0.12 && high > mid + 0.12 && often > seldom + 0.1);
+  lines.push(`행운 50%와 100%에서 잭팟이 터질 확률: ${(seldom * 100).toFixed(0)}% / ${(often * 100).toFixed(0)}%`);
+  check('다른 캐릭터는 행운이 차지 않는다', R.takeTurn(battle(0), 'punch').state.players.every((p) => p.luck === 0));
+  check('연습은 행운 50%에서 시작한다', R.canUse(R.createPractice(0, 1, [4, 0]), 0, 'domain'));
+}
 { // 임용현: 주사위 영역과 잭팟
-  const { CONFIG } = R, start = () => { const s = R.createBattle(1, [4, 3]); s.current = 0; s.players[0].energy = 60; return s; };
+  const { CONFIG } = R, start = () => { const s = R.createBattle(1, [4, 3]); s.current = 0; Object.assign(s.players[0], { energy: 60, luck: 50 }); return s; };
   const open = R.takeTurn(start(), 'domain'), dice = open.state.players[0].dice;
   check('주사위 영역은 피해 없이 6턴 열리고 주사위 두 개가 먼저 나온다', open.events[0].damage === 0 && open.state.players[0].domain === 6 && open.state.players[1].hp === 200
     && dice[0] >= 1 && dice[0] <= 6 && dice[1] >= 1 && dice[1] <= 6 && dice[2] === 0 && open.state.players[0].energy === 0);
@@ -246,7 +271,7 @@ const last = (x) => x.events[x.events.length - 1];
     s = R.takeTurn(s, 'charge').state;
     strong = strong && s.players[0].fever === 4 - turn && s.players[0].energy === 100 && s.players[0].hp === 80 + turn * 30;
     const e = R.takeTurn(s, 'smash');
-    strong = strong && e.events[0].damage === (e.events[0].crit ? 63 : 42);
+    strong = strong && e.events[0].damage === (e.events[0].crit ? 45 : 30);
     s = e.state;
     s.players[1].hp = 200;
   }

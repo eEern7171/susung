@@ -104,7 +104,7 @@ function buildDiceDomain(THREE, scene) {
     land(k) {
       tunnel.visible = false;
       ring.visible = true;
-      floor.visible = k > 0.6;
+      floor.visible = k > 0.4;
       ring.position.y = -7 * (1 - k) ** 3;
     },
     update(camera) { if (root.visible) sky.position.copy(camera.position); },

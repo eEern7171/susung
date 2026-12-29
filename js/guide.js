@@ -6,7 +6,7 @@ const Guide = (() => {
   const hurt = (n) => `피해 *${n}*${[2, 4, 5, 9].includes(n % 10) ? '를' : '을'}`;
 
   // 이름 아래에 금색으로 나오는 별명
-  const TITLES = { 양형우: '위고비를 이긴 자', 청뢰: '푸른 번개', 유경빈: '혼돈을 부르는 자', 유현민: '멈추지 않는 복서' };
+  const TITLES = { 양형우: '위고비를 이긴 자', 청뢰: '푸른 번개', 유경빈: '혼돈을 부르는 자', 유현민: '멈추지 않는 복서', 임용현: '잭팟을 노리는 자' };
 
   const TEXTS = {
     양형우: {
@@ -32,6 +32,12 @@ const Guide = (() => {
       dempsey: () => '∞ 모양으로 몸을 흔들며 파고들어서 좌우 훅을 번갈아 꽂아요.',
       tackle: (a) => `걸어가서 가까이 붙은 다음 어깨를 틀어 들이받아요. ${hurt(a.power)} 줘요.`,
     },
+  };
+  TEXTS.임용현 = {
+    pingpong: (a) => `탁구공을 힘껏 던져서 ${hurt(a.power)} 줘요. 영역 안에서 쓰면 주사위도 굴려요.`,
+    smash: (a) => `공을 띄우고 뛰어올라 탁구채로 내리쳐요. ${hurt(a.power)} 줘요. 영역 안에서 쓰면 주사위도 굴려요.`,
+    domain: (a) => `*${a.turns}턴* 동안 주사위 영역을 펼쳐요. 1번이나 2번 스킬을 쓸 때마다 내가 고른 주사위를 굴려요. 3개가 모두 같은 숫자면 영역이 깨지고 *잭팟*! `
+      + `*${CONFIG.feverTurns}턴* 동안 주력이 늘 가득 차고, 공격이 *${CONFIG.feverPower}배*가 되고, 내 차례마다 체력을 *${CONFIG.feverHeal}* 회복해요.`,
   };
   const COMMON = {
     charge: (a, { regen = CONFIG.energyPerTurn }) => `공격하지 않고 주력을 *${a.gain}* 모아요. 이것과 따로, 내 차례가 올 때마다 주력이 *${regen}*씩 저절로 차요.`,
@@ -114,6 +120,18 @@ const Guide = (() => {
         + '<g fill="none" stroke="#2a1507" stroke-linecap="round" stroke-linejoin="round"><path d="M36 28L24 44" stroke-width="18"/><path d="M24 45l9 7-3 9M22 45L10 52l-3 9" stroke-width="10"/><circle cx="36" cy="13" r="8" fill="#2a1507" stroke-width="3"/></g>'
         + '<g fill="none" stroke="#fff4e0" stroke-linecap="round" stroke-linejoin="round"><path d="M36 28L24 44" stroke-width="14"/><path d="M24 45l9 7-3 9M22 45L10 52l-3 9" stroke-width="6"/><circle cx="36" cy="13" r="7.500" fill="#ffd9b0" stroke="none"/></g>'),
     },
+  };
+  // 주사위 한 면. n: 눈의 수
+  const die = (x, y, size, turn, n) => {
+    const spots = { 1: [4], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[n];
+    return `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size / 20})"><rect x="-10" y="-10" width="20" height="20" rx="4" fill="#fff" stroke="#2a2e3a" stroke-width="1.6"/>`
+      + spots.map((k) => `<circle cx="${(k % 3 - 1) * 5.4}" cy="${(Math.floor(k / 3) - 1) * 5.4}" r="${n === 1 ? 3 : 2}" fill="${n === 1 ? '#e0303c' : '#1c2030'}"/>`).join('') + '</g>';
+  };
+  ART.임용현 = {
+    pingpong: draw('#1f0d02', '#9a4a0c', `<path d="M4 58L38 26M2 44l24-20M18 62l24-22" stroke="#ffd9a8" stroke-width="3" stroke-linecap="round" opacity=".6"/><circle cx="43" cy="22" r="15" fill="#ff8a1c" ${GLOW}/><circle cx="43" cy="22" r="13.500" fill="#ff8a1c" stroke="#5a2600" stroke-width="2"/><path d="M34 17c2-4 6-6 10-6" fill="none" stroke="#ffe3c2" stroke-width="3.500" stroke-linecap="round"/>`),
+    smash: draw('#1c0407', '#94202b', `<polygon points="${star(46, 45, 9, 18, 7)}" fill="#ffd34d" ${GLOW}/><polygon points="${star(46, 45, 9, 15, 6)}" fill="#fff0c2"/><circle cx="46" cy="45" r="6" fill="#ff8a1c" stroke="#5a2600" stroke-width="1.500"/>`
+      + '<g transform="rotate(-42 26 26)" stroke="#2a0a0c" stroke-width="2"><rect x="22" y="-4" width="8" height="18" rx="2" fill="#c99758"/><circle cx="26" cy="27" r="15" fill="#e0303c"/><path d="M14 18h24" stroke="#c99758" stroke-width="4"/></g>'),
+    domain: draw('#7d8796', '#f4f6fa', `<circle cx="32" cy="34" r="22" fill="#ffd34d" ${GLOW} opacity=".8"/>${die(18, 24, 24, -14, 6)}${die(46, 23, 24, 12, 6)}${die(32, 45, 25, -4, 6)}`),
   };
   const COMMON_ART = {
     charge: draw('#031029', '#1450a8', `<path d="M32 5c3 12 17 18 17 34a17 17 0 0 1-34 0c0-9 5-13 7-20 3 3 5 6 5 9 4-5 6-13 5-23z" fill="#2f8dff" ${GLOW}/><path d="M32 5c3 12 17 18 17 34a17 17 0 0 1-34 0c0-9 5-13 7-20 3 3 5 6 5 9 4-5 6-13 5-23z" fill="#3f9bff"/>`

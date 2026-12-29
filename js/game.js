@@ -68,11 +68,18 @@
   for (const object of scene.children.filter((o) => !outside.has(o))) room.add(object);
   scene.add(room);
   const domain = buildDomain(THREE, scene);
-  function showDomain(on) {
-    if (domain.open === on) return;
-    domain.show(on);
-    room.visible = !on;
+  const diceWorld = buildDiceDomain(THREE, scene);
+  let world = null; // 지금 열려 있는 영역의 배경: 'space' 우주, 'dice' 주사위, null 교실
+  function showDomain(kind) {
+    kind ||= null;
+    if (world === kind) return;
+    world = kind;
+    domain.show(kind === 'space');
+    diceWorld.show(kind === 'dice');
+    room.visible = !kind;
+    $('hud').classList.toggle('bright', kind === 'dice');
   }
+  const worldOf = (who) => (Rules.getActions(who).domain?.dice ? 'dice' : 'space');
 
   // ── 졸라맨: 관절마다 그룹을 두고 회전시킨다 ────────────────
   // turn은 몸을 카메라 쪽으로 살짝 트는 각도다. 공격할 때는 0이라 상대를 똑바로 본다.
@@ -127,6 +134,18 @@
     hold: { turn: 0.25, spine: 0.06, armL: -0.75, foreL: -1.35, armR: -0.75, foreR: -1.35, armLz: 0.1, armRz: 0.1, legL: -0.15, shinL: 0.15, legR: 0.12, shinR: 0.1, head: 0.28 },
     lift: { turn: 0.25, spine: -0.06, armL: -2.6, foreL: -0.95, armR: -2.6, foreR: -0.95, armLz: 0.1, armRz: 0.1, legL: -0.15, shinL: 0.12, legR: 0.12, shinR: 0.08, head: 0.05 },
     wear: { turn: 0.25, spine: 0.05, armL: -2.1, foreL: -2.0, armR: -2.1, foreR: -2.0, armLz: 0.28, armRz: 0.28, legL: -0.25, shinL: 0.35, legR: 0.18, shinR: 0.3, head: 0.16 },
+    // 탁구공 던지기: 몸을 틀어 손을 머리 뒤로 넘겼다가 → 앞으로 뿌린다.
+    pitch: { ...GUARD, spine: -0.16, twist: -0.85, armR: -2.75, foreR: -1.55, armRz: 0.3, armL: -1.55, foreL: -0.25, legL: -1.0, shinL: 0.75, legR: 0.35, shinR: 0.3, head: -0.05 },
+    pitchOut: { ...GUARD, spine: 0.2, twist: 0.45, armR: -2.15, foreR: -0.2, armRz: 0.05, armL: -0.3, foreL: -1.2, legL: -0.75, shinL: 0.65, legR: 0.6, shinR: 0.2, head: -0.12 },
+    pitchEnd: { ...GUARD, spine: 0.42, twist: 0.9, armR: -0.85, foreR: -0.35, armRz: -0.1, armL: 0.35, foreL: -1.1, legL: -0.85, shinL: 0.8, legR: 0.8, shinR: 0.25, head: -0.25 },
+    // 스매시: 왼손으로 공을 띄우고 → 뛰어오르며 탁구채를 넘겼다가 → 내리친다.
+    toss: { ...GUARD, turn: 0.1, spine: 0, twist: -0.4, armL: -1.9, foreL: -0.5, armR: -0.2, foreR: -1.3, legL: -0.3, shinL: 0.5, legR: 0.25, shinR: 0.45, head: -0.25 },
+    smashUp: { ...GUARD, spine: -0.24, twist: -0.8, armL: -2.6, foreL: -0.15, armR: -2.7, foreR: -1.65, armRz: 0.3, legL: -0.5, shinL: 1.0, legR: 0.45, shinR: 1.1, head: -0.35, hop: 0.3 },
+    smashHit: { ...GUARD, spine: 0.14, twist: 0.35, armL: -0.6, foreL: -1.4, armR: -2.55, foreR: -0.1, armRz: 0.05, legL: -0.7, shinL: 0.6, legR: 0.5, shinR: 0.6, head: -0.1, hop: 0.26 },
+    smashEnd: { ...GUARD, spine: 0.5, twist: 1.0, armL: 0.4, foreL: -1.0, armR: -0.7, foreR: -0.4, armRz: -0.15, legL: -0.95, shinL: 0.95, legR: 0.75, shinR: 0.3, head: -0.3 },
+    // 주사위 영역으로 떨어지는 동안
+    fall: { turn: 0.15, spine: 0.3, twist: -0.2, armL: -0.9, foreL: -0.9, armR: 0.75, foreR: -0.7, armLz: 0.5, armRz: 0.55, legL: -1.0, shinL: 1.35, legR: 0.3, shinR: 0.9, head: -0.15, hop: 0.35 },
+    land: { turn: 0.15, spine: 0.5, twist: -0.1, armL: -0.7, foreL: -0.6, armR: 0.4, foreR: -0.6, armLz: 0.45, armRz: 0.5, legL: -1.15, shinL: 1.5, legR: 0.2, shinR: 1.45, head: -0.35 },
     // 배리어 안에서 버티는 자세
     brace: { turn: 0.15, spine: 0.12, armL: -1.0, foreL: -1.7, armR: -0.8, foreR: -1.8, armLz: 0.3, armRz: 0.3, legL: -0.45, shinL: 0.6, legR: 0.35, shinR: 0.45, head: 0.1 },
     // 혼돈: 좌우로 비틀거리다가 → 주먹을 들고 → 자기 얼굴을 때린다.
@@ -187,7 +206,7 @@
     fringe: [[-0.75, 1.78, 0.056, -0.5], [-0.55, 1.74, 0.058, -0.6], [-0.42, 1.64, 0.058, -0.6], [-0.34, 1.5, 0.058, -0.48], [-0.28, 1.3, 0.055, -0.3],
       [-0.14, 1.3, 0.058, 0.4], [-0.11, 1.48, 0.06, 0.62], [-0.06, 1.6, 0.062, 0.84], [0, 1.66, 0.062, 1.02], [0.1, 1.72, 0.058, 1.12], [0.28, 1.78, 0.056, 1.08], [0.5, 1.8, 0.055, 0.8]] });
   // 기본 캐릭터를 175cm, 65kg으로 볼 때 양형우는 166cm, 80kg이다.
-  // hair: 머리카락 모양(없으면 민머리), top: 교복 윗옷, own: 양형우만 쓰는 쫀드기와 헤드셋, finger: 지건을 쓸 때 펴는 손가락, face: 프로필 그림 번호
+  // hair: 머리카락 모양(없으면 민머리), top: 교복 윗옷, own: 양형우만 쓰는 쫀드기와 헤드셋, finger: 지건을 쓸 때 펴는 손가락, racket: 탁구채, face: 프로필 그림 번호
   // 순서는 rules.js의 FIGHTERS와 같다.
   const LOOKS = [
     { skin: 0xa56b45, height: 166 / 175, build: { belly: 1.36, chest: 1.22, limb: 1.22, arm: 1.6 }, hair: {}, top: 'shirt', own: true, face: 0 },
@@ -197,13 +216,11 @@
         fringe: [-0.96, -0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72, 0.96].map((phi, i) => [phi, 1.42 + (i % 2) * 0.06, 0.05, 0.04]) },
     },
     { face: 5, skin: 0xe6b08a, height: 169 / 175, build: { waist: 1.05, chest: 1.36, limb: 1.12, sleeve: 1.3, arm: 1.75, pecs: 0.035, neck: 1.4, head: 1, hand: 1.15 }, top: 'shirt', hair: sweptHair(64, 1) },
+    // 짧고 삐죽한 머리
+    { face: 2, skin: 0xd99c70, height: 1, build: { belly: 1.52, chest: 1.29, limb: 1.27, arm: 1.6, head: 1.08 }, top: 'polo', racket: true, hair: sweptHair(29, 0.95) },
   ];
   // 아직 스킬이 없는 캐릭터. 캐릭터 설명에만 나온다. 스킬이 생기면 rules.js의 FIGHTERS로 옮긴다.
   const NEWCOMERS = [
-    { // 짧고 삐죽한 머리
-      name: '임용현',
-      look: { face: 2, skin: 0xd99c70, height: 1, build: { belly: 1.52, chest: 1.29, limb: 1.27, arm: 1.6, head: 1.08 }, top: 'polo', hair: sweptHair(29, 0.95) },
-    },
     { // 가운데에서 갈라진 갈색 머리
       name: '천재영',
       look: { face: 3, skin: 0xe8b48e, height: 180 / 175, top: 'shirt', hair: { seed: 37, color: [0.075, 0.036, 0.018], length: 1.08, lift: 1.5, flick: 0.6,
@@ -350,6 +367,7 @@
       man.finger = mesh(new THREE.CapsuleGeometry(0.033, 0.2, 6, 14), skin, joints.foreR, 0, -0.57, 0);
       man.finger.castShadow = true;
     }
+    if (look.racket) man.racket = buildRacket(THREE, joints.foreR, joints.foreR.children[1]);
     man.halo = buildHalo(man);
     man.guarded = false; // 배리어가 펼쳐져 있는지
     man.reset = () => {
@@ -357,6 +375,7 @@
       man.halo.clear();
       if (man.snack) man.snack.show(false);
       if (man.finger) man.finger.visible = false;
+      if (man.racket) man.racket.show(0);
       if (man.headset) {
         man.guarded = false;
         man.headset.show(0);
@@ -524,6 +543,78 @@
     return tween(end, (u) => move(u * end), true);
   }
   // 유경빈의 지랄하기. 제자리에서 발광하다가 달려들어 팔다리를 마구 휘두르고, 마지막 한 방에 onHit이 불린다.
+  // 손에서 떠난 공이 상대에게 맞을 때까지. from: 공이 떠나는 자리
+  const pong = buildBall(THREE, scene, FRONT);
+  const handOf = (man, i, out) => man.rig.fores[i].children[1].getWorldPosition(out);
+  function flyBall(me, foe, wall, from, ms, arc) {
+    const to = new THREE.Vector3(foe.homeX - me.facing * (wall ? wall.radius : foe.isDummy ? 0.3 : 0.24), faceOf(foe, wall), 0), { resets } = me;
+    return tween(ms, (t) => { if (me.resets === resets) pong.fly(from, to, t, arc); }, true);
+  }
+  // 맞고 튕겨 나온 공이 바닥에 두 번 튀고 사라진다.
+  function bounceBall(me) {
+    const from = pong.position.clone(), { resets } = me;
+    tween(950, (t) => {
+      if (me.resets !== resets) return;
+      const s = t * 0.95, hop = s < 0.5 ? from.y + 2.2 * s - (from.y - 0.1 + 1.1) * 4 * s * s : 0.1 + Math.abs(Math.sin((s - 0.5) / 0.45 * Math.PI)) * 0.4;
+      pong.position.set(from.x - me.facing * 2.6 * t, Math.max(0.1, hop), from.z + 0.9 * t * front);
+      pong.show(t < 0.75 ? 1 : (1 - t) / 0.25);
+    }, true).then(() => { if (me.resets === resets) pong.stop(); });
+  }
+  // 임용현의 탁구공. 공이 맞는 순간 onHit이 불린다.
+  function throwBall(me, foe, wall, onHit) {
+    const { resets, homeX } = me, out = 470, end = 1180, at = (d) => homeX + me.facing * d, hand = new THREE.Vector3();
+    const move = flow(me, [[0, 'idle', homeX], [250, 'pitch', at(-0.1)], [370, 'pitch', at(-0.05)], [out, 'pitchOut', at(0.45)], [600, 'pitchEnd', at(0.6)], [850, 'guard', at(0.35)], [end, 'idle', homeX]]);
+    let thrown = false;
+    return tween(end, (u) => {
+      if (me.resets !== resets) return pong.stop();
+      const t = u * end;
+      move(t);
+      if (thrown) return;
+      handOf(me, 1, hand);
+      hand.y += 0.1;
+      pong.position.copy(hand);
+      pong.show(Math.min(1, Math.max(0, (t - 60) / 120)));
+      if (t < out) return;
+      thrown = true;
+      flyBall(me, foe, wall, hand.clone(), 230, 0.12).then(() => { if (me.resets === resets) { bounceBall(me); onHit(); } });
+    }, true);
+  }
+  // 임용현의 스매시. 공을 띄우고 뛰어올라 탁구채로 내리친다.
+  function smashBall(me, foe, wall, onHit) {
+    const { resets, homeX } = me, toss = 330, hit = 790, end = 1620, at = (d) => homeX + me.facing * d, spot = new THREE.Vector3(), from = new THREE.Vector3();
+    const move = flow(me, [[0, 'idle', homeX], [toss - 90, { ...POSES.toss, armL: -1.2 }, homeX], [toss, 'toss', homeX], [hit - 150, 'smashUp', at(0.3)], [hit, 'smashHit', at(0.55)], [hit + 95, 'smashEnd', at(0.75)], [hit + 300, 'smashEnd', at(0.78)], [hit + 560, 'back', at(0.35)], [end, 'idle', homeX]]);
+    // 탁구채가 공을 치는 자리를 미리 재어 둔다.
+    move(hit);
+    me.stand();
+    me.root.rotation.y = me.facing * (Math.PI / 2 - me.turn * front);
+    me.racket.show(1);
+    me.root.updateWorldMatrix(true, true);
+    me.racket.center(spot);
+    move(0);
+    let stage = 0;
+    return tween(end, (u) => {
+      if (me.resets !== resets) return pong.stop();
+      const t = u * end;
+      move(t);
+      me.racket.show(Math.min(1, t / 160, (end - t) / 200));
+      if (stage === 0) {
+        handOf(me, 0, from);
+        from.y += 0.11;
+        pong.position.copy(from);
+        pong.show(Math.min(1, Math.max(0, (t - 60) / 120)));
+        if (t >= toss) stage = 1;
+      } else if (stage === 1) {
+        const k = Math.min(1, (t - toss) / (hit - toss)); // 솟았다가 떨어지는 공
+        pong.position.lerpVectors(from, spot, k);
+        pong.position.y += Math.sin(k * Math.PI) * 0.75;
+        pong.show();
+        if (t < hit) return;
+        stage = 2;
+        shake = Math.max(shake, 0.12);
+        flyBall(me, foe, wall, spot.clone(), 130, 0).then(() => { if (me.resets === resets) { bounceBall(me); onHit(); } });
+      }
+    }, true);
+  }
   function goWild(me, foe, wall, onHit) {
     const near = foe.homeX - me.facing * (wall ? wall.radius + 0.72 : 1.12), rush = 520, reach = 860, hit = 1700, end = 2350;
     const x = curve([0, rush, reach, hit, end - 120], [me.homeX, me.homeX, near, near + me.facing * 0.08, me.homeX]);
@@ -787,6 +878,7 @@
   }
   function hitKick(power) { if (!reducedMotion) kick = Math.max(kick, power); }
   const eye = new THREE.Vector3(), aim = new THREE.Vector3();
+  let headroom = 0; // 주사위가 떠 있을 때(1)는 머리를 가리지 않게 조금 물러나서 아래쪽에 담는다
   function placeBattleCamera(now, gap) {
     const goal = viewer === 1 ? 1 : -1;
     if (view === null || reducedMotion) view = goal;
@@ -794,15 +886,16 @@
     const calm = shot.weight === 0;
     for (const k in shot) cam[k] += (shot[k] - cam[k]) * (1 - Math.exp(-gap / (calm ? 280 : 130)));
     kick *= Math.exp(-gap / 130);
+    headroom += ((world === 'dice' ? 1 : 0) - headroom) * (1 - Math.exp(-gap / 280));
     const wave = (period) => (reducedMotion ? 0 : Math.sin(now / period));
     // 한 기기에서 둘이 할 때는 차례가 바뀌면 가운데를 중심으로 반 바퀴 돌아서, 차례인 쪽이 다시 화면 왼쪽에 온다.
     const half = (1 + view) * Math.PI / 2, side = Math.sin(half);
     front = Math.cos(half);
-    aim.set(-front * VIEW.aimX, VIEW.aimY + cam.tilt, 0);
+    aim.set(-front * VIEW.aimX, VIEW.aimY + cam.tilt + headroom * 0.45, 0);
     aim.x += (cam.focus - aim.x) * cam.weight;
     eye.set(VIEW.side * side - VIEW.back * front, VIEW.height, VIEW.back * side + VIEW.side * front).sub(aim);
     const turn = (cam.swing + wave(2600) * 0.07), c = Math.cos(turn), s = Math.sin(turn);
-    const near = 1 - cam.in - kick * 0.13 + wave(3700) * 0.03;
+    const near = 1 - cam.in - kick * 0.13 + wave(3700) * 0.03 + headroom * 0.12;
     const x = (eye.x * c + eye.z * s) * near, z = (eye.z * c - eye.x * s) * near;
     const jitter = () => (reducedMotion ? 0 : (Math.random() - 0.5) * shake);
     camera.position.set(aim.x + x + jitter(), Math.max(0.7, aim.y + eye.y * near + cam.up + wave(1900) * 0.07 + jitter()), z);
@@ -828,6 +921,7 @@
     renderer.setPixelRatio(Math.min(devicePixelRatio, sharpest));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    $('dice').style.setProperty('--size', Math.round(Math.min(68, Math.max(30, h * 0.125))) + 'px');
     camera.fov = homeOpen && guide === null ? 52 : VIEW.fov;
     if (!homeOpen || guide !== null) {
       // 세로로 긴 화면에서도 두 캐릭터가 모두 보이게 더 넓게 본다.
@@ -837,7 +931,7 @@
     // 캐릭터 설명에서는 왼쪽 글에 가리지 않게 장면을 오른쪽으로 민다.
     if (guide === null) camera.clearViewOffset();
     else camera.setViewOffset(w, h, -w * GUIDE_SHIFT, 0, w, h);
-    $('domainFx').style.translate = guide === null ? '' : GUIDE_SHIFT * 100 + '%';
+    $('domainFx').style.translate = $('dice').style.translate = guide === null ? '' : GUIDE_SHIFT * 100 + '%';
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe($('stage'));
@@ -923,6 +1017,7 @@
       m.update(now / 1000);
       m.mark.visible = !homeOpen && !waiting && i === viewer; // 한 기기에서 둘이 할 때는 지금 차례인 쪽
       m.mark.position.x = m.root.position.x;
+      m.mark.material.color.setHex(world === 'dice' ? 0x59606e : 0xffffff); // 하얀 바닥에서도 보이게
     });
     if (!lowMode && saver < 3) classroom.update(now / 1000); // 저사양에서는 선풍기를 멈춘다
     shake *= 0.88;
@@ -954,6 +1049,7 @@
     if (cine) updateCine(now);
     camera.updateMatrixWorld();
     domain.update(now / 1000, camera);
+    diceWorld.update(camera);
     updateDummy(gap);
     renderer.render(scene, camera);
     if (flash) drawFlash();
@@ -1244,10 +1340,11 @@
       ui.energy.style.width = p.energy / CONFIG.maxEnergy * 100 + '%';
       ui.hpText.textContent = p.hp;
       ui.energyText.textContent = p.energy;
-      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.guard && `배리어 ${p.guard}번`, p.confused && `혼돈 ${p.confused}턴`].filter(Boolean).join(' · ');
+      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.fever && `잭팟 ${p.fever}턴`, p.guard && `배리어 ${p.guard}번`, p.confused && `혼돈 ${p.confused}턴`].filter(Boolean).join(' · ');
       if (!p.guard) dropGuard(men[i]);
       men[i].halo.on = p.confused > 0 && p.hp > 0;
     });
+    if (ownerOf(players) < 0) dice.hide();
   }
   const say = (text) => { $('message').textContent = text; };
   // 받침이 있으면 앞, 없으면 뒤 조사를 붙인다.
@@ -1281,6 +1378,11 @@
       setShot(me.homeX, { weight: 0.35, in: 0.2, swing: 0.3, up: -0.7 });
       wait(RAM_NEAR * 0.6).then(() => setShot(foe.homeX, { weight: 0.62, in: 0.36, swing: 0.7, up: -0.95, roll: 0.05 }));
       await new Promise((landed) => { returning = shoulderRam(me, foe, wall, landed); });
+    } else if (action.kind === 'ball' || action.kind === 'smash') {
+      const smash = action.kind === 'smash';
+      setShot(me.homeX, smash ? { weight: 0.5, in: 0.28, swing: 0.45, up: -1, tilt: 0.35 } : { weight: 0.45, in: 0.28, swing: 0.4, up: -0.7 });
+      wait(smash ? 700 : 400).then(() => setShot(foe.homeX, { weight: 0.6, in: 0.32, swing: 0.2, up: -0.45, roll: 0.03 }));
+      await new Promise((landed) => { returning = (smash ? smashBall : throwBall)(me, foe, wall, landed); });
     } else if (action.kind === 'melee' && !lightning) {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await new Promise((landed) => { returning = straightPunch(me, foe, landed); });
@@ -1313,12 +1415,12 @@
     if (e.hit) {
       popupBlow(e.target, e.hits?.at(-1) ?? e, action.kind === 'onetwo' ? 60 : 0);
       const rolling = action.kind === 'dempsey', ram = action.kind === 'tackle', onetwo = action.kind === 'onetwo';
-      shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : ram ? 0.42 : rolling ? 0.36 : 0.15);
+      shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : ram ? 0.42 : rolling || action.kind === 'smash' ? 0.36 : 0.15);
       hitKick(action.kind === 'ultimate' || e.crit || rolling || ram ? 1.6 : 1);
       if (held) held.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
       const big = action.kind === 'ultimate';
       const effects = held ? wait(420) : action.kind === 'bite' || e.crit ? null : lightning ? burst(foe.homeX, BOLT, big ? 2 : 0.7)
-        : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' ? 0.45 : 0.65, (rolling || onetwo) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
+        : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' || action.kind === 'ball' ? 0.45 : action.kind === 'smash' ? 0.8 : 0.65, (rolling || onetwo || action.rolls) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
       if (returning && !foe.isDummy && !held) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         const alive = e.players[e.target].hp > 0;
@@ -1404,7 +1506,8 @@
     $('burstLight').style.opacity = reducedMotion ? 0 : 1 - clamp01(sinceStart / 0.35);
     // 띠가 길게 나오면 그만큼 뒤 장면을 늦춘다.
     const t = sinceStart - (banner.end - CHARACTER_BANNER.end);
-    if (t >= CINE.end || cine.game !== game) return endCine();
+    if (t >= (cine.dice ? DICE_CINE : CINE).end || cine.game !== game) return endCine();
+    if (cine.dice) return updateDiceCine(t);
     const rise = reducedMotion ? 0.4 : 0.07;
     $('whiteOut').style.opacity = t < CINE.arrive ? clamp01((t - CINE.flash) / rise) : 1 - clamp01((t - CINE.arrive) / 0.16);
     if (t < CINE.flash + rise) {
@@ -1412,12 +1515,40 @@
       domain.showIntro(clamp01((t - CINE.coverFrom) / (CINE.coverTo - CINE.coverFrom)), camera, head);
     } else if (!cine.arrived) {
       domain.hideIntro();
-      showDomain(true);
+      showDomain('space');
       domain.arrive(now / 1000 + CINE.arrive - t);
       cine.man.setPose(POSES.idle);
       cine.arrived = true;
     }
     if (cine.arrived) zoomTo(1.3 - 0.3 * (1 - Math.pow(1 - clamp01((t - CINE.arrive) / 0.6), 3)));
+  }
+  // 임용현의 영역: 하얗게 덮인 뒤 → 양옆에 기계가 늘어선 길을 달리고 → 아래로 떨어져서 → 기계들이 둘러선 곳에 내려선다.
+  const DICE_CINE = { coverFrom: 1.2, coverTo: 1.95, tilt: 3.0, dive: 3.45, land: 3.95, end: 4.75 };
+  function updateDiceCine(t) {
+    const { man } = cine, D = DICE_CINE, smooth = (a, b) => { const k = clamp01((t - a) / (b - a)); return k * k * (3 - 2 * k); };
+    if (t < D.coverFrom) showCineCamera();
+    else { // 쓰는 캐릭터의 등 뒤에서 본다
+      camera.position.set(man.homeX - man.facing * 3.1, 2.15, 1.15 * front);
+      camera.lookAt(man.homeX + man.facing * 3, 1.45, 0.1 * front);
+      head.set(man.homeX, 1.75, 0);
+    }
+    if (t < D.coverTo) return domain.showIntro(clamp01((t - D.coverFrom) / (D.coverTo - D.coverFrom)), camera, head);
+    if (!cine.arrived) {
+      domain.hideIntro();
+      showDomain('dice');
+      cine.arrived = true;
+      man.pose('fall', 200);
+    }
+    if (t < D.land && !reducedMotion) {
+      diceWorld.fly(t - D.coverTo, smooth(D.tilt, D.dive), t < D.dive, camera);
+      return;
+    }
+    diceWorld.land(reducedMotion ? 1 : clamp01((t - D.land) / 0.55));
+    if (!cine.landed && t >= D.land + 0.2) {
+      cine.landed = true;
+      man.pose('land', 130).then(() => man.pose('idle', 380));
+      shake = 0.2;
+    }
   }
   function zoomTo(zoom) {
     if (camera.zoom === zoom) return;
@@ -1433,24 +1564,34 @@
     head.set(man.homeX, 1.75, 0);
   }
   function endCine() {
-    const { arrived, resolve, game: from } = cine;
+    const { arrived, resolve, game: from, dice: onDice } = cine;
     cine = null;
     film.pause();
     domain.hideIntro();
-    if (!arrived || from !== game) showDomain(from === game);
-    room.visible = !domain.open;
+    const kind = onDice ? 'dice' : 'space';
+    if (!arrived || from !== game) showDomain(from === game && kind);
+    if (world === 'dice') diceWorld.land(1);
+    room.visible = !world;
     zoomTo(1);
+    if (onDice && from === game && !reducedMotion) glide = { from: camera.position.clone(), turn: camera.quaternion.clone(), start: gameNow() }; // 싸우는 자리로 부드럽게 돌아간다
     fx.hidden = true;
     resolve();
   }
   function runCine(man) {
-    loadFilm();
-    film.style.opacity = 0;
-    film.currentTime = 0;
-    film.play().catch(() => {}); // 영상이 막혀도 띠와 글자는 나온다
+    const onDice = worldOf(man.who) === 'dice';
+    film.hidden = onDice;
+    $('cutinStill').hidden = !onDice;
+    $('bannerIn').classList.toggle('dice', onDice);
+    if (!onDice) {
+      loadFilm();
+      film.style.opacity = 0;
+      film.currentTime = 0;
+      film.play().catch(() => {}); // 영상이 막혀도 띠와 글자는 나온다
+    }
+    $('whiteOut').style.opacity = 0;
     fx.hidden = false;
     man.pose('sign', 260);
-    return new Promise((resolve) => { cine = { man, start: gameNow(), game, arrived: false, resolve }; });
+    return new Promise((resolve) => { cine = { man, start: gameNow(), game, arrived: false, dice: onDice, resolve }; });
   }
 
   // 영역이 끝나면 하얀 유리 조각처럼 깨진다.
@@ -1489,11 +1630,71 @@
     canvas.hidden = true;
   }
 
-  function breakDomain() {
-    if (reducedMotion) { showDomain(false); return wait(600); }
+  // left: 깨진 뒤에도 열려 있는 상대의 영역. 없으면 교실로 돌아온다
+  function breakDomain(left = null) {
+    if (reducedMotion) { showDomain(left); return wait(600); }
     const breaking = shatter();
-    showDomain(false);
+    showDomain(left);
     return breaking;
+  }
+
+  const worldLeft = (players) => { const i = players.findIndex((p) => p.domain > 0); return i < 0 ? null : worldOf(players[i].fighter); };
+  // ── 주사위 영역 ──
+  const dice = buildDice($('dice'));
+  const ownerOf = (players) => players.findIndex((p) => p.dice);
+  // 임용현이 영역을 펼치면 주사위 두 개가 위에서 떨어진다.
+  async function openDice(e) {
+    setShot(men[e.player].homeX, { weight: 0.45, in: 0.16, swing: 0.2, up: -0.4, tilt: 0.25 });
+    say(`${josa(nameOf(e.player), '이', '가')} 주사위 영역을 펼쳤다!`);
+    dice.drop(e.players[e.player].dice);
+    await wait(dice.ROLL_MS);
+    say('주사위 3개가 모두 같은 숫자가 되면 잭팟!');
+    await wait(900);
+  }
+  async function playDice(e) {
+    const values = e.players[e.player].dice, same = Math.max(...values.map((n) => values.filter((k) => k === n).length));
+    showStatus(e.players);
+    setShot();
+    say(`${josa(nameOf(e.player), '이', '가')} 주사위를 굴린다!`);
+    dice.show(values, e.rolled);
+    await wait(dice.ROLL_MS);
+    if (e.won) return;
+    say(same === 2 ? '두 개가 같다! 하나만 더!' : '아직 다 다르다!');
+    await wait(550);
+  }
+  async function playJackpot(e) {
+    const man = men[e.player], from = game;
+    say(`${e.number}이 세 개! 잭팟!`.replace(/^(\d)이/, (_, n) => josa(['', '일', '이', '삼', '사', '오', '육'][n], '이', '가').replace(/^./, n)));
+    dice.win();
+    setShot(man.homeX, { weight: 0.7, in: 0.3, swing: 0.3, up: -0.8, tilt: 0.45 });
+    await wait(950);
+    if (from !== game) return;
+    dice.hide();
+    shake = 0.42;
+    man.pose('win', 260);
+    popup(e.player, '잭팟!', '#ffd83d');
+    showStatus(e.players);
+    scatter(man);
+    await breakDomain(worldLeft(e.players));
+    if (from !== game) return;
+    say(`${josa(nameOf(e.player), '은', '는')} ${CONFIG.feverTurns}턴 동안 주력이 가득 차고 공격이 ${CONFIG.feverPower}배로 세진다!`);
+    await wait(900);
+    await man.pose('idle', 240);
+  }
+  // 잭팟: 탁구공이 사방으로 쏟아진다.
+  function scatter(man) {
+    if (reducedMotion) return;
+    const balls = Array.from({ length: lowMode || saver >= 2 ? 14 : 30 }, (_, i) => {
+      const ball = effect(new THREE.SphereGeometry(0.08, 10, 8), [0xff8a1c, 0xffd83d, 0xffffff][i % 3], 1), a = i * 2.4, out = 0.8 + Math.random() * 2;
+      return { ball, x: Math.cos(a) * out, z: Math.sin(a) * out, up: 3 + Math.random() * 3 };
+    });
+    tween(1500, (t) => {
+      const s = t * 1.5;
+      for (const { ball, x, z, up } of balls) {
+        ball.position.set(man.homeX + x * s, Math.max(0.08, 1.6 + up * s - 4.9 * s * s), z * s);
+        ball.material.opacity = Math.min(1, (1 - t) * 4);
+      }
+    }, true).then(() => balls.forEach(({ ball }) => { if (effects.has(ball)) removeEffect(ball); }));
   }
 
   async function playDomain(e) {
@@ -1502,6 +1703,7 @@
     await runCine(man);
     if (from !== game) return;
     showStatus(e.players);
+    if (!e.damage) return openDice(e);
     setShot(men[e.target].homeX, { weight: 0.55, in: 0.25, swing: 0.25, up: -0.5 });
     popup(e.target, `-${e.damage}`, '#ffffff', e.damage);
     shake = 0.5;
@@ -1519,6 +1721,8 @@
     if (man && !e.players[e.player].guard) dropGuard(man);
     if (e.type === 'attack') return playAttack(e);
     if (e.type === 'domain') return playDomain(e);
+    if (e.type === 'dice') return playDice(e);
+    if (e.type === 'jackpot') return playJackpot(e);
     if (e.type === 'slip') {
       say(`${josa(name, '은', '는')} 혼돈에 빠져 있다!`);
       setShot(man.homeX, { weight: 0.5, in: 0.1, swing: 0.3, up: -0.6, tilt: 0.3, roll: 0.05 });
@@ -1534,8 +1738,9 @@
     if (e.type === 'domainEnd') {
       say(`${name}의 영역이 사라졌다!`);
       showStatus(e.players);
-      if (e.players.some((p) => p.domain > 0)) return wait(600); // 상대의 영역은 아직 열려 있다
-      return breakDomain();
+      const left = worldLeft(e.players);
+      if (left === world) return wait(600); // 상대의 같은 영역이 아직 열려 있다
+      return breakDomain(left);
     }
     if (e.type === 'charge') {
       setShot(man.homeX, { weight: 0.6, in: 0.3, swing: 0.45, up: -0.9, tilt: 0.3 });
@@ -1565,6 +1770,7 @@
     } else if (e.type === 'turn') {
       setShot();
       showStatus(e.players);
+      if (e.healed) popup(e.player, `+${e.healed}`, '#7dffa0');
       await Promise.all(men.map((m) => m.pose('idle', 150)));
     } else if (e.type === 'end') {
       const falling = men.filter((_, i) => e.players[i].hp <= 0);
@@ -1585,7 +1791,7 @@
         await wait(250);
         if (from !== game) return;
         say(`${nameOf(loser)}의 영역이 깨졌다!`);
-        showStatus(e.players.map((p) => ({ ...p, domain: 0 })));
+        showStatus(e.players.map((p) => ({ ...p, domain: 0, dice: null })));
         shake = 0.42;
         await breakDomain();
         await wait(250);
@@ -1647,6 +1853,8 @@
     placeDummy(-1);
     showWithRival(picked);
     showDomain(false);
+    pong.stop();
+    dice.hide();
     resize();
     $('home').hidden = false;
     $('versus').hidden = $('room').hidden = true;
@@ -1700,10 +1908,12 @@
       '체력은 200이에요. 양형우는 두꺼운 피부 덕분에 250이에요.',
       '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
       '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 공격 2번의 피해를 70% 줄여요. 연타는 한 대를 한 번으로 세요.',
+      '주사위 영역(임용현): 6턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 4턴 동안 주력이 가득 차고, 공격이 1.5배가 되고, 내 차례마다 체력을 30 회복해요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '임용현에게 탁구공, 스매시, 주사위 영역이 생겨서 이제 임용현으로 대전할 수 있어요.',
       '캐릭터 설명을 누르면 늘 양형우부터 나와요.',
       '노이즈 캔슬링은 연타를 한 대씩 세요. 뎀프시롤 6대 가운데 앞의 2대만 막아요.',
       '양형우의 포식은 이제 내가 잃은 체력의 5%를 회복해요.',
@@ -1841,6 +2051,9 @@
       man.reset();
     }
     $('shards').hidden = true;
+    pong.stop();
+    dice.hide();
+    glide = null;
     $('popups').replaceChildren();
     shake = kick = 0;
     setShot();
@@ -1860,7 +2073,7 @@
       for (let i = 0; i < 500; i++) {
         battle.rng = take * 7919 + i;
         result = Rules.takeTurn(battle, name);
-        if (good(result.events[0])) break;
+        if (good(result.events[0], result.events)) break;
       }
       battle = result.state;
       events.push(...result.events);
@@ -1868,10 +2081,12 @@
     battle.players[0].hp = Rules.maxHpOf(who) - 100; // 회복하는 것이 보이게
     if (id === 'passive') { act(1, first); act(1, second); return events; } // 맞고 버티는 모습
     const flashy = take % 2 === 1 && Guide.canCrit(action); // 한 번은 보통, 한 번은 흑섬
-    act(0, id, (e) => !!(e.crit || e.hits?.some((hit) => hit.crit)) === flashy);
+    act(0, id, (e) => !!(e.crit || e.hits?.some((hit) => hit.crit)) === flashy && (!action.dice || e.players[0].dice[0] === e.players[0].dice[1]));
     if (action.kind === 'guard') { act(1, first); act(1, second); } // 배리어로 막는 모습
     if (action.confuse) act(1, first, (e) => e.type === 'slip'); // 혼돈에 걸려 자기를 때리는 모습
-    if (action.kind === 'domain') { // 영역 안에서 때리고, 영역이 깨지는 모습
+    if (action.dice) { // 주사위를 굴려서 잭팟이 터지는 모습
+      act(0, Object.keys(FIGHTERS[who].skills)[0], (e, all) => !e.crit && all.some((x) => x.type === 'jackpot'));
+    } else if (action.kind === 'domain') { // 영역 안에서 때리고, 영역이 깨지는 모습
       battle.players[0].domain = 1;
       act(0, Object.keys(FIGHTERS[who].skills)[0], (e) => e.crit);
     }
@@ -2138,7 +2353,10 @@
     loadFilm();
     const fresh = men.filter((m) => m.echoes && !m.ready);
     fresh.forEach((m) => { m.ready = true; });
-    if (domain.prepare() || fresh.length) renderer.compile(scene, camera);
+    const kinds = men.map((m) => FIGHTERS[m.who]?.skills.domain && worldOf(m.who)); // 이번 대전에 나올 영역
+    if (kinds.includes('dice')) new Image().src = 'images/cutin-bill.webp'; // 띠의 무늬를 미리 받아 둔다
+    const built = [kinds.includes('space') && domain.prepare(), kinds.includes('dice') && diceWorld.prepare()].some(Boolean);
+    if (built || fresh.length) renderer.compile(scene, camera);
   }
 
   function startMatch(battle) {
@@ -2189,24 +2407,27 @@
 
   function askPlayer(player) {
     const practice = mode === 'practice';
-    say(practice ? '연습 모드! 주력은 매번 가득 차요. 기술을 마음껏 써보세요.'
+    const mine = state.players[player].dice;
+    if (mine) dice.pick(Rules.bestRoll(mine));
+    say(mine ? '굴릴 주사위를 고르고 1번이나 2번 스킬을 쓰세요!' : practice ? '연습 모드! 주력은 매번 가득 차요. 기술을 마음껏 써보세요.'
       : mode === 'local' ? `${nameOf(player)} 차례! 무엇을 할까?` : '내 차례! 무엇을 할까?');
     // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 회복과 주력 모으기를 빼고 보여 준다.
     showButtons(Object.entries(practice ? fighterOf(player).skills : Rules.getActions(men[player].who)).map(([id, a]) => ({
       title: a.name,
-      detail: `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}`,
-      className: id === 'heal' ? 'heal' : '',
+      detail: `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
+      className: id === 'heal' ? 'heal' : mine && a.rolls ? 'rolls' : '',
       disabled: !Rules.canUse(state, player, id),
       onClick: () => {
+        const picks = dice.done();
         showButtons([]);
-        if (mode === 'online' && !isHost) net.send({ type: 'pick', turn: state.turn, id });
-        else act(id);
+        if (mode === 'online' && !isHost) net.send({ type: 'pick', turn: state.turn, id, picks });
+        else act(id, picks);
       },
     })));
   }
 
-  function act(id) {
-    const result = mode === 'practice' ? Rules.practiceTurn(state, id) : Rules.takeTurn(state, id);
+  function act(id, picks) {
+    const result = mode === 'practice' ? Rules.practiceTurn(state, id, picks) : Rules.takeTurn(state, id, picks);
     state = result.state;
     if (mode === 'online') net.send({ type: 'result', state: publicState(), events: result.events });
     playTurn(result.events);
@@ -2351,7 +2572,7 @@
       // 참가자가 보낸 값은 항상 규칙으로 검사한다.
       if (message.type === 'pick' && state && message.turn === state.turn
         && typeof message.id === 'string' && Rules.canUse(state, 1 - me, message.id)) {
-        act(message.id);
+        act(message.id, message.picks);
       } else if (message.type === 'ready' && state && state.winner !== null) {
         ready[1] = true;
         rematchIfReady();
@@ -2404,6 +2625,7 @@
     // 친구들 사진
     unlocked.friends.then((photos) => {
       ROSTER.forEach((fighter, i) => { if (photos?.[fighter.name]) usePhoto(i, photos[fighter.name]); });
+      if (photos?.['임용현 배너']) $('cutinStill').src = photos['임용현 배너'];
     });
   }
   if (roomFromLink()) goOnline(roomFromLink(), true);

@@ -209,6 +209,66 @@ const last = (x) => x.events[x.events.length - 1];
   check('유현민의 자동 대전 1500판이 정상 종료', ok);
   lines.push(`유현민 승률: 상대 양형우 / 청뢰 / 유경빈 = ${wins.map((n) => (n / 5).toFixed(0) + '%').join(' / ')}`);
 }
+{ // 임용현: 주사위 영역과 잭팟
+  const { CONFIG } = R, start = () => { const s = R.createBattle(1, [4, 3]); s.current = 0; s.players[0].energy = 60; return s; };
+  const open = R.takeTurn(start(), 'domain'), dice = open.state.players[0].dice;
+  check('주사위 영역은 피해 없이 6턴 열리고 주사위 두 개가 먼저 나온다', open.events[0].damage === 0 && open.state.players[0].domain === 6 && open.state.players[1].hp === 200
+    && dice[0] >= 1 && dice[0] <= 6 && dice[1] >= 1 && dice[1] <= 6 && dice[2] === 0 && open.state.players[0].energy === 0);
+  const again = (values, seed, id = 'pingpong', picks, change) => {
+    const s = structuredClone(open.state);
+    Object.assign(s, { current: 0, rng: seed * 7919 });
+    Object.assign(s.players[0], { dice: [...values], energy: 100 }, change);
+    return R.takeTurn(s, id, picks);
+  };
+  let kept = true, wins = 0, junk = true;
+  const seen = new Set();
+  for (let i = 0; i < 3000; i++) {
+    const x = again([5, 2, 0], i, 'pingpong', [1]), e = x.events.find((k) => k.type === 'dice'), now = e.players[0].dice;
+    kept = kept && now[0] === 5 && e.rolled.join() === '1,2';
+    seen.add(now[1]).add(now[2]);
+    for (const bad of [[9], 'x', null, { length: 3 }, [-1, 1.5]]) junk = junk && again([5, 2, 3], i, 'pingpong', bad).state.players[0].dice?.every((n) => n >= 1 && n <= 6) !== false;
+    wins += again([4, 4, 0], i, 'smash', []).events.some((k) => k.type === 'jackpot');
+  }
+  check('고른 주사위와 아직 안 나온 주사위만 굴린다', kept && seen.size === 6);
+  check('이상한 주사위 번호가 와도 괜찮다', junk);
+  check('두 개가 같을 때 하나를 굴리면 6번에 한 번꼴로 잭팟', wins > 420 && wins < 580);
+  check('아무것도 고르지 않으면 그대로 둔다', !again([1, 2, 3], 1, 'pingpong', []).events.some((k) => k.type === 'dice'));
+  check('모으기와 회복으로는 굴리지 않는다', ['charge', 'heal'].every((id) => again([1, 2, 0], 1, id).state.players[0].dice.join() === '1,2,0'));
+  check('기본으로 고르는 주사위: 같은 것은 남긴다', R.bestRoll([4, 4, 2]).join() === '2' && R.bestRoll([3, 5, 5]).join() === '0' && R.bestRoll([1, 2, 0]).includes(2) && R.bestRoll([1, 2, 3]).length === 2);
+  let i = 0, win;
+  do win = again([4, 4, 0], i++); while (!win.events.some((k) => k.type === 'jackpot'));
+  const lucky = win.state.players[0];
+  check('잭팟이면 영역이 깨지고 4턴 동안 강해진다', lucky.domain === 0 && lucky.dice === null && lucky.fever === 4 && lucky.energy === CONFIG.maxEnergy
+    && win.events.map((k) => k.type).join() === 'attack,dice,jackpot,turn');
+  let s = win.state, strong = true;
+  s.players[0].hp = 50;
+  for (let turn = 0; turn < 4; turn++) {
+    s = R.takeTurn(s, 'charge').state;
+    strong = strong && s.players[0].fever === 4 - turn && s.players[0].energy === 100 && s.players[0].hp === 80 + turn * 30;
+    const e = R.takeTurn(s, 'smash');
+    strong = strong && e.events[0].damage === (e.events[0].crit ? 63 : 42);
+    s = e.state;
+    s.players[1].hp = 200;
+  }
+  const over = R.takeTurn(s, 'charge').state.players[0];
+  check('잭팟 동안 주력이 가득 차고 체력을 30씩 회복하고 1.5배로 때린다', strong && over.fever === 0 && over.hp === 170);
+  let dull = structuredClone(open.state), ends = 0;
+  for (let turn = 0; turn < 6; turn++) { dull.current = 0; const x = R.takeTurn(dull, 'charge'); dull = x.state; ends += x.events.some((k) => k.type === 'domainEnd'); }
+  check('6턴이 지나면 주사위가 사라진다', ends === 1 && dull.players[0].domain === 0 && dull.players[0].dice === null);
+  let slips = 0, still = true;
+  for (let k = 0; k < 300; k++) { const x = again([1, 2, 0], k, 'pingpong', [0], { confused: 2 }); if (x.events[0].type === 'slip') { slips++; still = still && x.state.players[0].dice.join() === '1,2,0' && x.state.players[0].domain === 5; } }
+  check('헷갈려서 자기를 때리면 주사위를 굴리지 못한다', slips > 0 && still);
+  let ok = true;
+  const won = [0, 0, 0, 0];
+  for (let n = 0; n < 1200; n++) {
+    let b = R.createBattle(n * 7919, [4, n % 4]), k = 0;
+    while (b.winner === null && k++ < 500) b = R.takeTurn(b, R.chooseAi(b, b.current)).state;
+    ok = ok && b.winner !== null;
+    won[n % 4] += b.winner === 0;
+  }
+  check('임용현의 자동 대전 1200판이 정상 종료', ok);
+  lines.push(`임용현 승률: 상대 양형우 / 청뢰 / 유경빈 / 유현민 = ${won.map((n) => (n / 3).toFixed(0) + '%').join(' / ')}`);
+}
 for (const player of [0, 1]) {
   let s = R.createPractice(player, 5), total = 0, ok = true;
   for (let i = 0; i < 200; i++) {

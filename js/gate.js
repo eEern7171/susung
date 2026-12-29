@@ -36,13 +36,13 @@ const Gate = (() => {
     const face = file && await unlock(file, raw);
     return face && address(face, 'image/jpeg');
   }
-  // 친구들 사진 묶음: { 이름: jpeg(base64) }. 이름마다 주소로 바꿔서 돌려준다.
+  // 친구들 사진 묶음: { 이름: jpeg(base64), '이름 배너': webp(base64) }. 이름마다 주소로 바꿔서 돌려준다.
   async function openFriends(raw) {
     const file = await load('locked/friends.bin');
     const pack = file && await unlock(file, raw);
     if (!pack) return null;
     const photos = JSON.parse(new TextDecoder().decode(pack));
-    return Object.fromEntries(Object.entries(photos).map(([name, jpeg]) => [name, address(toBytes(jpeg), 'image/jpeg')]));
+    return Object.fromEntries(Object.entries(photos).map(([name, jpeg]) => [name, address(toBytes(jpeg), name.endsWith(' 배너') ? 'image/webp' : 'image/jpeg')]));
   }
   const opened = (film, raw) => ({ film: address(film, 'video/mp4'), face: openFace(raw), friends: openFriends(raw) });
 

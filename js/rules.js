@@ -17,6 +17,9 @@
     domainPower: 1.5,   // 영역 전개 중에 내 공격이 세지는 비율
     confuseChance: 0.2, // 혼돈에 걸린 채 공격하면 헷갈려서 자신을 때릴 확률
     confuseDamage: 10,  // 그때 스스로 입는 피해
+    feverTurns: 4,      // 잭팟이 이어지는 내 차례의 수
+    feverPower: 1.5,    // 잭팟 동안 공격이 세지는 배수
+    feverHeal: 30,      // 잭팟 동안 내 차례가 올 때마다 회복하는 체력
     maxTurns: 60,       // 넘으면 체력이 많은 쪽 승리
   };
 
@@ -29,6 +32,7 @@
   // passive: 늘 켜져 있는 능력. 효과는 옆의 숫자(maxHp 등)로 낸다. 없으면 설명 화면에 '준비 중'으로 나온다
   // blocks: 배리어가 피해를 줄여 주는 공격 횟수. 연타는 한 대를 한 번으로 친다
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴
+  // dice: 주사위 영역. 안에서 rolls 기술을 쓰면 고른 주사위도 굴린다. 3개가 같으면 영역이 깨지고 잭팟(fever)이 터진다
   const FIGHTERS = [
     {
       name: '양형우', maxHp: 250, passive: { name: '두꺼운 피부' },
@@ -64,6 +68,14 @@
         tackle: { name: '어깨빵', kind: 'tackle', cost: 20, power: 28, accuracy: 1, desc: '피해 28' },
       },
     },
+    {
+      name: '임용현',
+      skills: {
+        pingpong: { name: '탁구공', kind: 'ball', cost: 0, power: 14, accuracy: 1, rolls: true, desc: '피해 14' },
+        smash: { name: '스매시', kind: 'smash', cost: 30, power: 28, accuracy: 1, rolls: true, desc: '피해 28' },
+        domain: { name: '영역 전개', kind: 'domain', cost: 60, dice: true, turns: 6, desc: '6턴간 주사위 영역' },
+      },
+    },
   ];
 
   const maxHpOf = (fighter) => FIGHTERS[fighter].maxHp ?? CONFIG.maxHp;
@@ -75,7 +87,7 @@
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자, 'draw': 무승부
       rng: seed >>> 0,
-      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, domain: 0, confused: 0, heals: CONFIG.healUses })),
+      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, domain: 0, dice: null, fever: 0, confused: 0, heals: CONFIG.healUses })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
@@ -108,9 +120,17 @@
 
   const isAttack = (action) => !['charge', 'heal', 'guard'].includes(action.kind);
 
+  // 주사위 3개를 같게 만들기 좋은 쪽: 가장 많이 나온 눈만 남기고 나머지를 굴린다. 0은 아직 던지지 않은 주사위
+  function bestRoll(dice) {
+    const count = (n) => dice.filter((d) => d === n).length;
+    const keep = dice.filter(Boolean).reduce((best, n) => (count(n) > count(best) ? n : best));
+    return dice.flatMap((n, i) => (n === keep && (count(n) > 1 || dice.indexOf(n) === i) ? [] : [i]));
+  }
+
   // 지금 차례인 플레이어의 행동 하나를 계산하고 차례를 상대에게 넘긴다.
   // 원래 state는 바꾸지 않는다.
-  function takeTurn(oldState, actionId) {
+  // picks: 주사위 영역 안에서 굴릴 주사위의 번호들(0~2). 없으면 알아서 고른다.
+  function takeTurn(oldState, actionId, picks) {
     const player = oldState.current;
     if (!canUse(oldState, player, actionId)) throw new Error('사용할 수 없는 행동: ' + actionId);
     const state = JSON.parse(JSON.stringify(oldState));
@@ -129,7 +149,9 @@
     const me = state.players[player];
     const foe = state.players[target];
     const action = getActions(me.fighter)[actionId];
-    const inDomain = me.domain > 0; // 내 영역 안에서는 공격이 더 세다
+    const inDomain = me.domain > 0;
+    const boost = (inDomain && !me.dice ? CONFIG.domainPower : 1) * (me.fever > 0 ? CONFIG.feverPower : 1); // 우주 영역이나 잭팟에서는 공격이 더 세다
+    const throwDie = () => 1 + Math.floor(random(state) * 6);
     // 혼돈: 공격하려다 헷갈려서 자신을 때릴 수 있다. 그러면 기술은 나가지 않고 주력도 쓰지 않는다.
     const slipped = me.confused > 0 && isAttack(action) && random(state) < CONFIG.confuseChance;
     if (!slipped) me.energy -= action.cost;
@@ -151,15 +173,16 @@
       me.guard = action.blocks;
       emit({ type: 'guard', player });
     } else if (action.kind === 'domain') {
-      const damage = weaken(action.power);
+      const damage = action.power ? weaken(action.power * (me.fever > 0 ? CONFIG.feverPower : 1)) : 0;
       me.domain = action.turns;
+      if (action.dice) me.dice = [throwDie(), throwDie(), 0]; // 두 개가 먼저 나오고, 세 번째는 처음 굴릴 때 나온다
       foe.hp = Math.max(0, foe.hp - damage);
       emit({ type: 'domain', player, target, damage });
     } else if (action.blows) {
       const hits = [];
       for (let i = 0; i < action.blows; i++) {
         const crit = random(state) < (action.critChance ?? CONFIG.critChance);
-        const damage = weaken(action.power * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1));
+        const damage = weaken(action.power * (crit ? CONFIG.critMultiplier : 1) * boost);
         const blocked = foe.guard > 0;
         if (blocked) foe.guard -= 1; // 배리어는 한 대마다 한 번씩 줄어든다
         foe.hp = Math.max(0, foe.hp - damage);
@@ -173,7 +196,7 @@
       const crit = lucky && !action.noCrit || inDomain && !!action.domainCrit;
       let damage = 0, absorbed = 0;
       if (hit) {
-        damage = action.power * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1);
+        damage = action.power * (crit ? CONFIG.critMultiplier : 1) * boost;
         damage = weaken(damage);
         foe.hp = Math.max(0, foe.hp - damage);
         if (action.absorb) {
@@ -187,9 +210,27 @@
     }
     if (foe.hp <= 0 || me.hp <= 0 || state.turn >= CONFIG.maxTurns) return finish();
     if (me.confused > 0) me.confused -= 1;
-    if (inDomain && (slipped || action.kind !== 'domain')) {
-      me.domain -= 1;
-      if (me.domain === 0) emit({ type: 'domainEnd', player });
+    let won = false;
+    if (me.dice && action.rolls && !slipped) {
+      const chosen = (Array.isArray(picks) ? picks : bestRoll(me.dice));
+      const rolled = me.dice.flatMap((n, i) => (n === 0 || chosen.includes(i) ? [i] : []));
+      for (const i of rolled) me.dice[i] = throwDie();
+      won = me.dice.every((n) => n === me.dice[0]);
+      if (rolled.length) emit({ type: 'dice', player, rolled, won });
+    }
+    if (won) {
+      const number = me.dice[0];
+      Object.assign(me, { domain: 0, dice: null, fever: CONFIG.feverTurns, energy: CONFIG.maxEnergy });
+      emit({ type: 'jackpot', player, number });
+    } else {
+      if (inDomain && (slipped || action.kind !== 'domain')) {
+        me.domain -= 1;
+        if (me.domain === 0) {
+          me.dice = null;
+          emit({ type: 'domainEnd', player });
+        }
+      }
+      if (me.fever > 0) me.fever -= 1;
     }
 
     // 상대 차례 시작: 내 공격을 막은 배리어의 횟수가 줄고(연타는 위에서 이미 줄었다), 상대가 주력을 회복한다.
@@ -197,7 +238,13 @@
     state.turn += 1;
     state.current = target;
     foe.energy = Math.min(CONFIG.maxEnergy, foe.energy + (FIGHTERS[foe.fighter].regen ?? CONFIG.energyPerTurn));
-    emit({ type: 'turn', turn: state.turn, player: target });
+    let healed = 0;
+    if (foe.fever > 0) { // 잭팟: 주력이 가득 차고 체력도 회복한다
+      foe.energy = CONFIG.maxEnergy;
+      healed = Math.min(CONFIG.feverHeal, maxHpOf(foe.fighter) - foe.hp);
+      foe.hp += healed;
+    }
+    emit({ type: 'turn', turn: state.turn, player: target, healed });
     return { state, events };
   }
 
@@ -213,14 +260,14 @@
   function createPractice(player, seed = Math.random() * 2 ** 32, lineup) {
     return readyPractice(createBattle(seed, lineup), player);
   }
-  function practiceTurn(oldState, actionId) {
+  function practiceTurn(oldState, actionId, picks) {
     // 더미는 행동하지 않으니, 배리어와 더미의 혼돈은 내가 행동할 때마다 하나씩 줄어든다.
     const before = JSON.parse(JSON.stringify(oldState));
     const mine = before.players[oldState.current];
     mine.guard = Math.max(0, mine.guard - 1);
     const dummy = before.players[1 - oldState.current];
     dummy.confused = Math.max(0, dummy.confused - 1);
-    const { state, events } = takeTurn(before, actionId);
+    const { state, events } = takeTurn(before, actionId, picks);
     readyPractice(state, oldState.current);
     events[events.length - 1].players = JSON.parse(JSON.stringify(state.players));
     return { state, events };
@@ -245,7 +292,7 @@
         if (power * (1 - CONFIG.guardBlock * blocked) >= foe.hp) weight += 12;
       }
       if (me.confused > 0 && !isAttack(a)) weight *= 1.5; // 혼돈일 때는 공격을 조금 아낀다
-      if (me.domain > 0 && (a.kind === 'charge' || a.kind === 'heal')) weight *= 0.4; // 영역이 열려 있을 때는 공격을 서두른다
+      if (me.domain > 0 && (a.kind === 'charge' || a.kind === 'heal')) weight *= me.dice ? 0.1 : 0.4; // 영역이 열려 있을 때는 공격을 서두른다
       return { id, weight };
     });
     let roll = (rand || Math.random)() * options.reduce((sum, o) => sum + o.weight, 0);
@@ -253,7 +300,7 @@
     return options.find((o) => o.weight > 0).id;
   }
 
-  const Rules = { CONFIG, FIGHTERS, maxHpOf, createBattle, getActions, canUse, takeTurn, createPractice, practiceTurn, chooseAi };
+  const Rules = { CONFIG, FIGHTERS, maxHpOf, bestRoll, createBattle, getActions, canUse, takeTurn, createPractice, practiceTurn, chooseAi };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

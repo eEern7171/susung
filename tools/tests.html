@@ -167,6 +167,18 @@ const last = (x) => x.events[x.events.length - 1];
     ok = ok && b.winner !== null;
     if (b.winner === 0) wins[i % 3]++;
   }
+  {
+    const s = R.createBattle(3, [3, 0]); s.current = 0; s.players[0].energy = 40; s.players[1].energy = 40;
+    const charged = R.takeTurn(s, 'charge');
+    check('유현민은 주력 모으기로 20을 얻는다', charged.state.players[0].energy === 60 && R.getActions(3).charge.desc === '주력 +20');
+    check('상대는 그대로 40을 얻고 차례마다 10씩 회복한다', charged.state.players[1].energy === 50 && R.getActions(0).charge.gain === 40);
+    check('유현민은 차례마다 주력을 5 회복한다', R.takeTurn(charged.state, 'punch').state.players[0].energy === 65);
+    const both = R.takeTurn(s, 'onetwo').events[0];
+    check('원 투는 주력 없이 두 번 때린다', both.hits.length === 2 && both.players[0].energy === 40 && both.hits.every((h) => h.damage === (h.crit ? 9 : 6)));
+    const ram = R.takeTurn(s, 'tackle').events[0];
+    check('어깨빵은 주력 20으로 28의 피해를 준다', ram.players[0].energy === 20 && ram.damage === (ram.crit ? 42 : 28));
+    check('기술 순서: 원 투, 뎀프시롤, 어깨빵', Object.values(R.FIGHTERS[3].skills).map((a) => a.name).join() === '원 투,뎀프시롤,어깨빵');
+  }
   check('유현민의 자동 대전 1500판이 정상 종료', ok);
   lines.push(`유현민 승률: 상대 양형우 / 청뢰 / 유경빈 = ${wins.map((n) => (n / 5).toFixed(0) + '%').join(' / ')}`);
 }

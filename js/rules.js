@@ -8,7 +8,7 @@
     maxHp: 200,
     maxEnergy: 100,     // 주력 최대치
     startEnergy: 40,
-    energyPerTurn: 10,  // 내 차례가 올 때마다 회복
+    energyPerTurn: 10,  // 내 차례가 올 때마다 회복 (캐릭터에 regen이 있으면 그 값)
     secondBonus: 20,    // 나중에 시작하는 쪽이 더 받는 주력
     healUses: 3,        // 한 판에 회복할 수 있는 횟수. 회복만 하면서 버티지 못하게 한다
     critChance: 0.1,
@@ -23,6 +23,7 @@
     heal: { name: '회복', kind: 'heal', cost: 0, heal: 25, desc: '체력 +25' },
   };
 
+  // regen: 내 차례가 올 때마다 회복하는 주력, gain: 주력 모으기로 얻는 주력 (없으면 모두와 같다)
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률
   const FIGHTERS = [
     {
@@ -52,9 +53,11 @@
       },
     },
     {
-      name: '유현민',
+      name: '유현민', regen: 5, gain: 20,
       skills: {
+        onetwo: { name: '원 투', kind: 'onetwo', cost: 0, power: 6, blows: 2, accuracy: 1, desc: '피해 6씩 2번' },
         dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 40, power: 7, blows: 6, critChance: 0.15, accuracy: 1, desc: '피해 7씩 6번' },
+        tackle: { name: '어깨빵', kind: 'tackle', cost: 20, power: 28, accuracy: 1, desc: '피해 28' },
       },
     },
   ];
@@ -75,7 +78,8 @@
 
   // fighter: 캐릭터 번호 (state.players[자리].fighter)
   function getActions(fighter) {
-    return Object.assign({}, FIGHTERS[fighter].skills, COMMON);
+    const { skills, gain = COMMON.charge.gain } = FIGHTERS[fighter];
+    return { ...skills, ...COMMON, charge: { ...COMMON.charge, gain, desc: `주력 +${gain}` } };
   }
 
   function canUse(state, player, actionId) {
@@ -174,7 +178,7 @@
     foe.guard = Math.max(0, foe.guard - 1);
     state.turn += 1;
     state.current = target;
-    foe.energy = Math.min(CONFIG.maxEnergy, foe.energy + CONFIG.energyPerTurn);
+    foe.energy = Math.min(CONFIG.maxEnergy, foe.energy + (FIGHTERS[foe.fighter].regen ?? CONFIG.energyPerTurn));
     emit({ type: 'turn', turn: state.turn, player: target });
     return { state, events };
   }

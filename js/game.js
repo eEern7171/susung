@@ -490,7 +490,7 @@
     }, true);
   }
   // 유현민의 어깨빵. 걸어가서 가까이 붙은 다음 어깨를 틀어 친다. 닿는 순간 onHit이 불린다.
-  const RAM_NEAR = 1240; // 코앞에 다 걸어온 시각
+  const RAM_NEAR = 760; // 코앞에 다 걸어온 시각
   function shoulderRam(me, foe, wall, onHit) {
     const { resets } = me, far = wall ? wall.radius - 0.2 : foe.isDummy ? 0.12 : 0;
     const at = (d) => foe.homeX - me.facing * (d + far), hit = RAM_NEAR + 330, end = hit + 890;
@@ -1416,6 +1416,13 @@
     canvas.hidden = true;
   }
 
+  function breakDomain() {
+    if (reducedMotion) { showDomain(false); return wait(600); }
+    const breaking = shatter();
+    showDomain(false);
+    return breaking;
+  }
+
   async function playDomain(e) {
     const man = men[e.player], from = game;
     say(`${nameOf(e.player)}의 영역 전개!`);
@@ -1443,10 +1450,7 @@
       say(`${name}의 영역이 사라졌다!`);
       showStatus(e.players);
       if (e.players.some((p) => p.domain > 0)) return wait(600); // 상대의 영역은 아직 열려 있다
-      if (reducedMotion) { showDomain(false); return wait(600); }
-      const breaking = shatter();
-      showDomain(false);
-      return breaking;
+      return breakDomain();
     }
     if (e.type === 'charge') {
       setShot(man.homeX, { weight: 0.6, in: 0.3, swing: 0.45, up: -0.9, tilt: 0.3 });
@@ -1489,6 +1493,19 @@
           m.root.position.set(m.homeX + m.facing * t * 1.6, 0.2 * t, 0);
         });
       }));
+      // 영역을 펼친 쪽이 지면 영역이 깨지고 교실로 돌아온 다음에 끝난다.
+      const loser = 1 - e.winner;
+      if (e.winner !== 'draw' && e.players[loser].domain > 0) {
+        const from = game;
+        await wait(250);
+        if (from !== game) return;
+        say(`${nameOf(loser)}의 영역이 깨졌다!`);
+        showStatus(e.players.map((p) => ({ ...p, domain: 0 })));
+        shake = 0.42;
+        await breakDomain();
+        await wait(250);
+        if (from !== game) return;
+      }
       if (e.winner !== 'draw') {
         setShot(men[e.winner].homeX, { weight: 0.75, in: 0.32, swing: 0.55, up: -0.7, tilt: 0.15 });
         await men[e.winner].pose('win', 300);
@@ -1599,6 +1616,8 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '영역 전개가 남아 있을 때 그 영역을 쓴 캐릭터가 지면, 영역이 깨지고 게임이 끝나요.',
+      '어깨빵을 쓸 때 걸어가는 속도가 빨라졌어요.',
       '어깨빵을 걸어가서 어깨를 틀어 치는 동작으로 바꿨어요.',
       '원 투와 어깨빵에서도 흑섬이 터져요.',
       '유현민에게 기본 공격 원 투와 세 번째 스킬 어깨빵이 생겼어요.',

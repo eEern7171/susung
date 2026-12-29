@@ -1045,9 +1045,12 @@
         camera.rotateZ(roll);
       }
       if (glide) {
-        const t = Math.min(1, (now - glide.start) / 1100), left = 1 - t * t * (3 - 2 * t);
-        camera.position.lerp(glide.from, left);
-        camera.quaternion.slerp(glide.turn, left);
+        const t = Math.min(1, (now - glide.start) / (glide.time ?? 1100)), left = 1 - t * t * (3 - 2 * t);
+        if (glide.orbit) orbitFrom(glide, left);
+        else {
+          camera.position.lerp(glide.from, left);
+          camera.quaternion.slerp(glide.turn, left);
+        }
         if (t === 1) glide = null;
       }
     }
@@ -1059,6 +1062,18 @@
     renderer.render(scene, camera);
     if (flash) drawFlash();
   });
+
+  // 가운데를 축으로 돌아서 간다. 곧장 가면 두 사람을 뚫고 지나갈 수 있다. left: 1이면 떠나는 자리, 0이면 지금 자리
+  const UP = new THREE.Vector3(0, 1, 0), spin = new THREE.Quaternion(), leaving = new THREE.Quaternion();
+  function orbitFrom({ from, turn }, left) {
+    const to = camera.position, a = Math.atan2(to.x, to.z), b = Math.atan2(from.x, from.z);
+    const angle = a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * left;
+    const r = Math.hypot(to.x, to.z), far = r + (Math.hypot(from.x, from.z) - r) * left;
+    camera.position.set(Math.sin(angle) * far, to.y + (from.y - to.y) * left, Math.cos(angle) * far);
+    // 가운데를 보는 방향에서 얼마나 틀어져 있는지만 섞는다.
+    leaving.setFromAxisAngle(UP, -b).multiply(turn);
+    camera.quaternion.premultiply(spin.setFromAxisAngle(UP, -a)).slerp(leaving, left).premultiply(spin.setFromAxisAngle(UP, angle));
+  }
 
   const effects = new Set(); // 화면에 떠 있는 이펙트
   function removeEffect(object) {
@@ -1574,26 +1589,18 @@
     }
     if (cine.arrived) zoomTo(1.3 - 0.3 * (1 - Math.pow(1 - clamp01((t - CINE.arrive) / 0.6), 3)));
   }
-  // 임용현의 영역: 쓰는 사람은 가만히 서 있고 공간만 펼쳐진다. 하얗게 덮임 → 기계 사이를 지남 → 빙글 돌며 떨어짐 → 기계들이 떠오름
-  const DICE_CINE = { coverFrom: 1.2, coverTo: 1.95, dive: 2.85, fall: 3.7, rise: 4.2, orbit: 4.2, end: 5.65 };
-  const battleAt = new THREE.Vector3(), battleTurn = new THREE.Quaternion(), look = new THREE.Vector3();
+  // 임용현의 영역: 쓰는 사람은 가만히 서 있고 공간만 움직인다. 하얗게 덮인 뒤 → 양옆에 기계가 늘어선 길을 달리고 → 아래로 떨어져서 → 기계들이 둘레에 떠오른다.
+  const DICE_CINE = { coverFrom: 1.2, coverTo: 1.95, tilt: 2.9, dive: 3.55, land: 4, end: 5.1 };
   function updateDiceCine(t) {
     const { man } = cine, D = DICE_CINE, smooth = (a, b) => { const k = clamp01((t - a) / (b - a)); return k * k * k * (k * (k * 6 - 15) + 10); };
-    battleAt.copy(camera.position); // 싸울 때의 카메라 자리. 마지막에 그리로 돌아간다
-    battleTurn.copy(camera.quaternion);
-    showCineCamera();
-    if (!reducedMotion) {
-      // 사람 둘레를 아주 천천히 돌다가, 공간이 자리 잡을 때 크게 돌아 싸우는 자리로 간다.
-      const side = front < 0 ? -1 : 1, polar = (p) => [Math.atan2(p.z * side, (p.x - man.homeX) * man.facing), Math.hypot(p.x - man.homeX, p.z), p.y];
-      const from = polar(camera.position), to = polar(battleAt), k = smooth(D.orbit, D.end), rush = smooth(D.coverTo, D.dive);
-      from[0] += 0.24 * smooth(D.coverFrom, D.rise);
-      from[2] -= 0.2 * rush;
-      const [a, r, y] = from.map((v, i) => v + (to[i] - v) * k);
-      const far = r + Math.sin(k * Math.PI) * 0.7;
-      camera.position.set(man.homeX + Math.cos(a) * far * man.facing, y, Math.sin(a) * far * side);
-      camera.lookAt(look.set(man.homeX, 1.5, 0).lerp(aim, k));
-      camera.quaternion.slerp(battleTurn, k ** 3);
-      zoomTo(1 - 0.2 * rush + 0.2 * smooth(D.rise, D.end));
+    if (t < D.coverFrom) showCineCamera();
+    else { // 쓰는 캐릭터의 등 뒤에서 본다. 빨라질 때 조금 넓게 보고, 기계들이 떠오를 때 살짝 내려앉는다.
+      const calm = reducedMotion ? 0 : 1, sink = calm * 0.1 * Math.sin(smooth(D.land, D.land + 0.95) * Math.PI);
+      zoomTo(1 - calm * 0.12 * (smooth(D.coverTo, D.coverTo + 0.8) - smooth(D.land - 0.25, D.land + 0.7)));
+      camera.position.set(man.homeX - man.facing * 3.1, 2.15 - sink, 1.15 * front);
+      camera.lookAt(man.homeX + man.facing * 3, 1.45 - sink * 0.4, 0.1 * front);
+      if (t > D.land) cine.seen = { from: camera.position.clone(), turn: camera.quaternion.clone() }; // 끝나면 여기서부터 싸우는 자리로 간다
+      head.set(man.homeX, 1.75, 0);
     }
     if (t < D.coverTo) return domain.showIntro(clamp01((t - D.coverFrom) / (D.coverTo - D.coverFrom)), camera, head);
     if (!cine.arrived) {
@@ -1602,11 +1609,11 @@
       cine.arrived = true;
     }
     if (reducedMotion) return;
-    if (t < D.rise + 0.3) for (const m of men) m.mark.visible = false; // 아직 바닥이 없다
-    diceWorld.play(t, D, camera, man.homeX, lowMode || saver >= 2);
-    if (!cine.landed && t >= D.rise + 0.45) {
+    if (t < D.land + 0.25) for (const m of men) m.mark.visible = false; // 아직 바닥이 없다
+    diceWorld.play(t, D, camera, lowMode || saver >= 2);
+    if (!cine.landed && t >= D.land + 0.3) {
       cine.landed = true;
-      man.pose('idle', 800); // 손을 천천히 내린다
+      man.pose('idle', 750); // 손을 천천히 내린다
     }
   }
   function zoomTo(zoom) {
@@ -1623,7 +1630,7 @@
     head.set(man.homeX, 1.75, 0);
   }
   function endCine() {
-    const { arrived, resolve, game: from, dice: onDice } = cine;
+    const { arrived, resolve, game: from, dice: onDice, seen, man } = cine;
     cine = null;
     film.pause();
     domain.hideIntro();
@@ -1632,6 +1639,11 @@
     if (world === 'dice') diceWorld.settle();
     room.visible = !world;
     zoomTo(1);
+    if (seen && from === game && !reducedMotion) { // 싸우는 자리로 부드럽게 돌아간다
+      glide = { ...seen, orbit: true, start: gameNow(), time: man === men[viewer] ? 1000 : 1500 };
+      camera.position.copy(seen.from); // 이번 화면은 아직 떠나는 자리에서 그린다
+      camera.quaternion.copy(seen.turn);
+    }
     fx.hidden = true;
     resolve();
   }
@@ -1974,7 +1986,7 @@
     ]],
     log: ['업데이트 로그', [
       '탁구공은 색깔에 따라 더 아파요. 하양 6, 노랑 9, 빨강 14, 초록 22예요. 잭팟 동안에는 행운이 100%가 되고, 탁구공의 흑섬 확률이 50%가 돼요.',
-      '임용현이 영역 전개를 쓰면 임용현은 가만히 서 있고, 영역이 펼쳐지는 장면이 더 멋져졌어요.',
+      '임용현의 영역 전개가 원래 느낌으로 돌아왔고, 기계와 속도선, 카메라가 더 부드럽고 또렷해졌어요. 임용현은 가만히 서 있어요.',
       '임용현에게 행운이 생겼어요. 탁구공 색깔에 따라 행운이 차고, 50%부터 영역 전개를 쓸 수 있어요.',
       '임용현의 체력은 300, 탁구공 피해는 6, 스매시 피해는 20이 되었어요. 회복할 때는 감자칩을 먹어요.',
       '비밀번호를 열면 임용현의 프로필과 영역 전개 배너에 사진이 나와요.',

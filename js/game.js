@@ -1704,7 +1704,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
-      '캐릭터 설명을 누르면 캐릭터 목록이 먼저 나와요. 카드를 누르면 설명이 열려요.',
+      '캐릭터 설명을 누르면 늘 양형우부터 나와요.',
       '노이즈 캔슬링은 연타를 한 대씩 세요. 뎀프시롤 6대 가운데 앞의 2대만 막아요.',
       '양형우의 포식은 이제 내가 잃은 체력의 5%를 회복해요.',
       '1대1 전투는 친구가 방에 들어온 다음에 같이 캐릭터를 골라요. 둘 다 준비 완료를 누르면 시작해요.',
@@ -1934,37 +1934,16 @@
     $('guideSkills').replaceChildren(...Object.entries({ passive: ROSTER[who].passive ?? { name: '패시브 준비 중' }, charge, heal }).map(button), make('i'), ...Object.entries(skills).map(button));
     showSkill(Object.keys(skills)[0]);
   }
-  // 캐릭터 설명을 누르면 먼저 나오는 화면. 카드를 누르면 그 캐릭터의 설명이 열린다.
-  function drawCards() {
-    $('cards').replaceChildren(...ROSTER.map(({ name, skills }, i) => {
-      const card = make('button', 'card'), frame = make('span', 'frame');
-      card.type = 'button';
-      frame.append(portrait(i, 'back'), portrait(i), make('small', '', skills ? Guide.title(name) : '스킬 준비 중'));
-      card.append(frame, make('b', '', name));
-      card.onclick = () => openGuide(i);
-      return card;
-    }));
-  }
-  function openGallery(from = 0) {
+  function openGuide() {
+    if (guide !== null) return closeGuide(); // 다시 누르면 닫는다
     $('sheet').hidden = true;
-    $('gallery').hidden = false;
-    drawCards();
-    $('cards').children[from].focus({ preventScroll: true });
-  }
-  function closeGallery() {
-    $('gallery').hidden = true;
-    $('openGuide').focus();
-  }
-  function openGuide(who) {
-    $('gallery').hidden = true;
     $('guide').hidden = false;
     document.body.classList.add('guiding');
-    showFighter(who);
+    showFighter(0); // 늘 첫 캐릭터(양형우)부터 보여 준다
     resize();
     $('closeGuide').focus({ preventScroll: true });
   }
   function hideGuide() {
-    $('gallery').hidden = true;
     if (guide === null) return;
     cutScene();
     guide = null;
@@ -1972,12 +1951,11 @@
     document.body.classList.remove('guiding');
     resize();
   }
-  function closeGuide() { // 설명을 닫으면 캐릭터 목록으로 돌아간다
-    const seen = guide;
+  function closeGuide() {
     hideGuide();
     showWithRival(picked);
     homeSince = gameNow();
-    openGallery(seen);
+    $('openGuide').focus();
   }
   function setUpGuide() {
     $('guideTabs').replaceChildren(...ROSTER.map(({ name }, i) => {
@@ -1991,8 +1969,7 @@
     try { saved = localStorage.getItem('fighter'); } catch { /* 저장이 막힌 브라우저 */ }
     saved = ['양형우', '청뢰', '임용현', '천재영', '유경빈', '유현민'][saved] ?? saved; // 예전에는 번호로 저장했다
     pickFighter(Math.max(0, FIGHTERS.findIndex((fighter) => fighter.name === saved)));
-    $('openGuide').onclick = () => openGallery();
-    $('closeGallery').onclick = closeGallery;
+    $('openGuide').onclick = openGuide;
     $('closeGuide').onclick = closeGuide;
   }
 
@@ -2107,7 +2084,6 @@
     window.addEventListener('keydown', (event) => { 
       if (event.key !== 'Escape') return;
       if (guide !== null) closeGuide();
-      else if (!$('gallery').hidden) closeGallery();
       else if (!$('sheet').hidden) closeSheet();
       else if (!$('versus').hidden) closeVersus();
       else if (!$('modes').hidden) closeModes();
@@ -2122,7 +2098,7 @@
     };
     // 켜둔 채로 둔 창도 홈에서 쉬고 있을 때 스스로 새 버전으로 바뀐다.
     const updateIfIdle = () => {
-      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden && guide === null && $('gallery').hidden && $('modes').hidden && $('versus').hidden) checkUpdate();
+      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden && guide === null && $('modes').hidden && $('versus').hidden) checkUpdate();
     };
     setInterval(updateIfIdle, 10000);
     window.addEventListener('focus', updateIfIdle);
@@ -2422,7 +2398,6 @@
     const usePhoto = (i, url) => {
       portraits[i] = url;
       if (guide === i) $('guideFace').src = url;
-      if (!$('gallery').hidden) drawCards();
       dressStatus();
     };
     unlocked.face.then((url) => { if (url) usePhoto(0, url); });

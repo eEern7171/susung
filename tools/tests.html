@@ -199,7 +199,7 @@ const last = (x) => x.events[x.events.length - 1];
     const charged = R.takeTurn(s, 'charge');
     check('유현민은 주력 모으기로 20을 얻는다', charged.state.players[0].energy === 60 && R.getActions(2).charge.desc === '주력 +20');
     check('유경빈은 주력 모으기로 30을 얻는다', R.getActions(1).charge.gain === 30 && R.getActions(1).charge.desc === '주력 +30');
-    check('상대는 그대로 40을 얻고 차례마다 10씩 회복한다', charged.state.players[1].energy === 50 && R.getActions(0).charge.gain === 40);
+    check('상대는 차례마다 10씩 회복하고, 양형우는 30, 임용현은 40을 얻는다', charged.state.players[1].energy === 50 && R.getActions(0).charge.gain === 30 && R.getActions(3).charge.gain === 40);
     check('유현민은 차례마다 주력을 5 회복한다', R.takeTurn(charged.state, 'punch').state.players[0].energy === 65);
     const both = R.takeTurn(s, 'onetwo').events[0];
     check('원 투는 주력 없이 두 번 때린다', both.hits.length === 2 && both.players[0].energy === 40 + 5 * both.hits.filter((h) => h.crit).length && both.hits.every((h) => h.damage === (h.crit ? 9 : 6)));
@@ -353,6 +353,8 @@ const last = (x) => x.events[x.events.length - 1];
   const x = R.takeTurn(s, 'blast');
   check('쓰고 나면 모은 피해가 0이 된다', x.events[0].damage === Math.min(60, Math.round(total / 2)) && x.state.players[0].stored === 0 && !R.canUse({ ...x.state, current: 0 }, 0, 'blast'));
   const walled = ready(0, { guard: 2 }); walled.current = 1; walled.players[1].energy = 100;
+  const self = (stored, extra) => { const s = ready(stored, extra), x = R.takeTurn(s, 'blast'); return [x.events[0].recoil, s.players[0].hp - x.state.players[0].hp, x.state.players[0].stored].join(); };
+  check('쓴 사람도 준 피해의 25%를 입고, 이것으로는 쓰러지지 않는다', self(120) === '15,15,0' && self(120, { domain: 2 }) === '23,23,0' && self(120, { hp: 5 }) === '4,4,0' && self(120, { hp: 1 }) === '0,0,0');
   check('배리어로 줄인 만큼은 모이지 않는다', R.takeTurn(walled, 'frenzy').state.players[0].stored === 9);
   check('연습에서는 받은 피해가 늘 가득 모여 있다', R.practiceTurn(R.practiceTurn(R.createPractice(0, 5), 'blast').state, 'blast').events[0].damage === 60);
 }

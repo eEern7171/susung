@@ -44,16 +44,16 @@
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴
   // dice: 주사위 영역. 안에서 rolls 기술을 쓰면 고른 주사위도 굴린다. 3개가 같으면 영역이 깨지고 잭팟(fever)이 터진다
   // balls: 던질 때마다 BALLS에서 하나를 뽑아 행운이 찬다, luck: 쓰면 차는 행운, needLuck: 이만큼 행운이 있어야 쓸 수 있다. 영역이 잭팟 없이 사라지면 행운이 절반이 된다
-  // returns: 마지막으로 쓴 뒤부터 받은 피해(stored)의 이만큼을 돌려준다, most: 돌려주는 피해의 최대
+  // returns: 마지막으로 쓴 뒤부터 받은 피해(stored)의 이만큼을 돌려준다, most: 돌려주는 피해의 최대, recoil: 쓴 사람도 이만큼을 입는다 (체력은 1까지만 줄고, 받은 피해로 쌓이지 않는다)
   // luck: true: 행운 게이지가 있는 캐릭터, focus: 흑섬(치명타)을 터뜨릴 때마다 얻는 주력. 연타는 한 대마다 따로 얻는다
   const FIGHTERS = [
     {
-      name: '양형우', maxHp: 300, passives: { skin: { name: '두꺼운 피부' } },
+      name: '양형우', maxHp: 300, gain: 30, passives: { skin: { name: '두꺼운 피부' } },
       skills: {
         punch: { name: '매콤 펀치', kind: 'melee', cost: 0, power: 10, accuracy: 1, domainCrit: true, desc: '피해 10' },
         devour: { name: '포식', kind: 'bite', cost: 30, power: 20, accuracy: 1, absorb: 0.05, noCrit: true, desc: '피해 20, 잃은 체력의 5% 회복' },
         cancel: { name: '노이즈 캔슬링', kind: 'guard', cost: 40, blocks: 2, desc: '다음 공격 2번의 피해 70% 감소' },
-        blast: { name: '대폭발', kind: 'ultimate', cost: 80, returns: 0.5, most: 60, accuracy: 1, noCrit: true, desc: '받은 피해의 절반을 돌려줘요' },
+        blast: { name: '대폭발', kind: 'ultimate', cost: 80, returns: 0.5, most: 60, recoil: 0.25, accuracy: 1, noCrit: true, desc: '받은 피해의 절반을 돌려주고 나도 조금 다쳐요' },
         domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 10, accuracy: 1, turns: 3, desc: '피해 10, 3턴간 공격 1.5배' },
       },
     },
@@ -233,11 +233,13 @@
       const hit = random(state) < action.accuracy || inDomain;
       const lucky = hit && random(state) < (ball && me.fever > 0 ? CONFIG.feverCrit : action.critChance ?? CONFIG.critChance);
       const crit = lucky && !action.noCrit || inDomain && !!action.domainCrit;
-      let damage = 0, absorbed = 0;
+      let damage = 0, absorbed = 0, recoil = 0;
       if (hit) {
         damage = powerOf(ball || action, me) * (crit ? CONFIG.critMultiplier : 1) * boost;
+        if (action.recoil) recoil = Math.min(me.hp - 1, Math.round(Math.round(damage) * action.recoil)); // 상대의 배리어와 상관없다
         damage = weaken(damage);
         hurt(foe, damage);
+        me.hp -= recoil;
         if (action.returns) me.stored = 0;
         if (action.absorb) {
           absorbed = Math.round((maxHpOf(me.fighter) - me.hp) * action.absorb);
@@ -248,7 +250,7 @@
       const { luck, energy } = me;
       if (crit) focusUp();
       me.luck = Math.min(CONFIG.maxLuck, luck + (ball ? ball.luck : action.luck ?? 0));
-      emit({ type: 'attack', player, target, actionId, hit, crit, damage, absorbed, ball: ball ? ball.id : undefined, luck: me.luck - luck, energy: me.energy - energy }); // luck, energy: 이번에 찬 행운과 몰입으로 얻은 주력
+      emit({ type: 'attack', player, target, actionId, hit, crit, damage, absorbed, recoil, ball: ball ? ball.id : undefined, luck: me.luck - luck, energy: me.energy - energy }); // luck, energy: 이번에 찬 행운과 몰입으로 얻은 주력
     }
     if (foe.hp <= 0 || me.hp <= 0) return finish();
     if (me.confused > 0) me.confused -= 1;
@@ -299,7 +301,7 @@
   function readyPractice(state, player) {
     state.turn = 1;
     state.current = player;
-    Object.assign(state.players[player], { energy: CONFIG.maxEnergy, stored: 2 * CONFIG.maxHp }); // 더미는 때리지 않으니 받은 피해도 늘 가득 모여 있다
+    Object.assign(state.players[player], { energy: CONFIG.maxEnergy, hp: maxHpOf(state.players[player].fighter), stored: 2 * CONFIG.maxHp }); // 더미는 때리지 않으니 받은 피해도 늘 가득 모여 있다
     const dummy = state.players[1 - player];
     Object.assign(dummy, { hp: maxHpOf(dummy.fighter), energy: 0 });
     return state;

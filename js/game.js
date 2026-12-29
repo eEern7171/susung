@@ -1504,7 +1504,7 @@
 
     // 치명타는 모두 흑섬이다. 매콤 펀치만 화면을 가리는 장면이 처음부터 다 나온다.
     if (e.crit) await blackFlash(me, foe, false, action.kind !== 'melee', ['jab', 'tackle'].includes(action.kind) ? 1.5 : undefined);
-    showStatus(e.players);
+    showStatus(e.recoil ? e.players.map((p, k) => (k === e.player ? { ...p, hp: p.hp + e.recoil } : p)) : e.players);
     const held = e.hits?.at(-1).blocked === false ? null : wall; // 연타 도중에 배리어가 깨졌으면 마지막 한 대는 몸에 맞는다
     if (e.hit) {
       popupBlow(e.target, e.hits?.at(-1) ?? e, action.kind === 'onetwo' ? 60 : 0);
@@ -1540,6 +1540,15 @@
     const back = returning ? [returning] : [me.pose('idle', 260), moveTo(me.homeX, 260)];
     if (e.players[e.target].hp > 0) back.push(foe.pose('idle', 260));
     await Promise.all(back);
+    if (e.recoil) { // 대폭발의 충격이 쓴 사람에게도 돌아온다
+      showStatus(e.players);
+      popup(e.player, `-${e.recoil}`, '#ff8a7a');
+      say(`${nameOf(e.player)}도 폭발의 충격으로 ${e.recoil} 다쳤다!`);
+      shake = Math.max(shake, 0.2);
+      await me.pose('hit', 100);
+      await wait(300);
+      await me.pose('idle', 260);
+    }
     if (e.absorbed) {
       popup(e.player, `+${e.absorbed}`, '#7dffa0');
       say(`${josa(nameOf(e.player), '이', '가')} 체력을 ${e.absorbed} 흡수했다!`);
@@ -2032,12 +2041,12 @@
     help: ['게임 방법', [
       '한 턴에 한 명만 행동하고, 행동하면 상대 차례가 돼요.',
       '기술을 쓰려면 주력이 필요해요. 내 차례가 올 때마다 10씩 회복해요. 유현민은 5씩 회복해요.',
-      '주력 모으기: 주력 +40. 유경빈은 +30, 유현민은 +20이에요.',
+      '주력 모으기: 주력 +40. 양형우와 유경빈은 +30, 유현민은 +20이에요.',
       '회복: 체력을 25 채우고 차례를 넘겨요. 누구나 한 판에 3번 쓸 수 있어요.',
       '체력은 200이에요. 두꺼운 피부가 있는 양형우와 임용현은 300이에요.',
       '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
       '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 공격 2번의 피해를 70% 줄여요. 연타는 한 대를 한 번으로 세요.',
-      '대폭발(양형우): 맞을 때마다 모인 피해의 절반을 돌려줘요. 한 번에 최대 60이고, 쓰고 나면 0부터 다시 모아요. 지금 돌려줄 피해는 체력바 아래에 나와요.',
+      '대폭발(양형우): 맞을 때마다 모인 피해의 절반을 돌려줘요. 한 번에 최대 60이고, 쓰고 나면 0부터 다시 모아요. 준 피해의 25%만큼 나도 다치지만, 이것 때문에 쓰러지지는 않아요. 지금 돌려줄 피해는 체력바 아래에 나와요.',
       '행운(임용현): 탁구공을 던질 때마다 차요. 하얀 공은 피해 6에 행운 5%, 노란 공은 9에 10%, 빨간 공은 14에 20%, 초록 공은 22에 40%예요. 좋은 공일수록 드물게 나와요. 트리플악셀은 행운이 5% 차요.',
       '주사위 영역(임용현): 행운이 50%부터 쓸 수 있어요. 영역 안에서도 행운이 그대로 차고, 잭팟 없이 영역이 사라지면 행운이 절반만 남아요. 100%에 가까울 때 쓸수록 같은 숫자가 잘 나와요. 6턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 잭팟 보상(4턴): 행운 100%, 주력 늘 가득, 공격력 1.5배, 탁구공 흑섬 확률 50%, 내 차례마다 체력 30 회복.',
       '영역 맞대결: 상대의 영역이 펼쳐져 있을 때 나도 영역 전개를 쓰면 시작돼요. 두 영역이 함께 펼쳐져 있을 수는 없어요. 5초 동안 표시가 파란 칸을 지나갈 때 누르세요. 가운데 하늘색에 맞으면 3점, 파란색이면 1점이에요. 칸은 쉬지 않고 왔다갔다하고, 지나갈 때마다 아무 데로나 옮겨 가요. 칸은 시간이 갈수록 작아지고, 칸마다 한 번만 누를 수 있어요. 점수가 높은 사람의 영역만 펼쳐져요. 동점이면 남은 체력(%)과 주력을 더한 값이 큰 사람이 이겨요.',
@@ -2047,6 +2056,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '양형우가 대폭발을 쓰면 준 피해의 25%만큼 자신도 다쳐요. 주력 모으기는 30으로 줄었어요.',
       '상대의 영역이 펼쳐져 있을 때 영역 전개를 쓰면 언제든 영역 맞대결을 해요. 두 영역이 함께 펼쳐지는 일은 이제 없어요.',
       '영역 맞대결의 파란 칸이 5초 동안 점점 작아져요. 동점이면 남은 체력과 주력이 많은 사람이 이겨요.',
       '양형우의 대폭발이 받은 피해를 모았다가 절반을 돌려주는 기술로 바뀌었어요. 한 번에 최대 60까지 줘요.',
@@ -2587,7 +2597,7 @@
     // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 회복과 주력 모으기를 빼고 보여 준다.
     showButtons(Object.entries(practice ? fighterOf(player).skills : Rules.getActions(men[player].who)).map(([id, a]) => ({
       title: a.name,
-      detail: id === facing ? '상대 영역과 맞대결! 이긴 쪽의 영역만 남아요' : a.needLuck && state.players[player].fever ? '잭팟이 끝난 뒤에 쓸 수 있어요' : a.needLuck && mine ? '영역이 끝난 뒤에 쓸 수 있어요' : a.returns ? `주력 ${a.cost} · ${backOf(state.players[player]) ? `받은 피해를 ${backOf(state.players[player])} 돌려줘요` : '맞은 다음에 쓸 수 있어요'}` : `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
+      detail: id === facing ? '상대 영역과 맞대결! 이긴 쪽의 영역만 남아요' : a.needLuck && state.players[player].fever ? '잭팟이 끝난 뒤에 쓸 수 있어요' : a.needLuck && mine ? '영역이 끝난 뒤에 쓸 수 있어요' : a.returns ? `주력 ${a.cost} · ${backOf(state.players[player]) ? `피해 ${backOf(state.players[player])}, 나도 ${Math.round(backOf(state.players[player]) * a.recoil)} 다쳐요` : '맞은 다음에 쓸 수 있어요'}` : `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
       className: id === facing ? 'clash' : id === 'heal' ? 'heal' : mine && a.rolls ? 'rolls' : '',
       disabled: !Rules.canUse(state, player, id),
       onClick: () => {

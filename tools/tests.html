@@ -192,6 +192,7 @@ const last = (x) => x.events[x.events.length - 1];
     const s = R.createBattle(3, [3, 0]); s.current = 0; s.players[0].energy = 40; s.players[1].energy = 40;
     const charged = R.takeTurn(s, 'charge');
     check('유현민은 주력 모으기로 20을 얻는다', charged.state.players[0].energy === 60 && R.getActions(3).charge.desc === '주력 +20');
+    check('유경빈은 주력 모으기로 30을 얻는다', R.getActions(2).charge.gain === 30 && R.getActions(2).charge.desc === '주력 +30');
     check('상대는 그대로 40을 얻고 차례마다 10씩 회복한다', charged.state.players[1].energy === 50 && R.getActions(0).charge.gain === 40);
     check('유현민은 차례마다 주력을 5 회복한다', R.takeTurn(charged.state, 'punch').state.players[0].energy === 65);
     const both = R.takeTurn(s, 'onetwo').events[0];

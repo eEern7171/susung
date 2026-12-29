@@ -198,7 +198,7 @@
     },
     { face: 5, skin: 0xe6b08a, height: 169 / 175, build: { waist: 1.05, chest: 1.36, limb: 1.12, sleeve: 1.3, arm: 1.75, pecs: 0.035, neck: 1.4, head: 1, hand: 1.15 }, top: 'shirt', hair: sweptHair(64, 1) },
   ];
-  // 아직 스킬이 없는 캐릭터. 캐릭터 선택과 홈 화면에만 나온다. 스킬이 생기면 rules.js의 FIGHTERS로 옮긴다.
+  // 아직 스킬이 없는 캐릭터. 캐릭터 설명에만 나온다. 스킬이 생기면 rules.js의 FIGHTERS로 옮긴다.
   const NEWCOMERS = [
     { // 짧고 삐죽한 머리
       name: '임용현',
@@ -211,7 +211,7 @@
           [0.1, 1.12, 0.044, 0.72], [0.32, 1.36, 0.048, 0.68], [0.62, 1.52, 0.05, 0.5], [0.95, 1.6, 0.05, 0.25]] } },
     },
   ];
-  // 캐릭터 선택에 나오는 모두. 앞쪽은 FIGHTERS와 번호가 같다.
+  // 캐릭터 설명에 나오는 모두. 앞쪽은 FIGHTERS와 번호가 같다.
   const ROSTER = [...FIGHTERS.map((fighter, i) => ({ ...fighter, look: LOOKS[i] })), ...NEWCOMERS];
   // index: 서는 자리 (0 왼쪽, 1 오른쪽), who: ROSTER의 번호
   function createStickman(index, who) {
@@ -728,8 +728,9 @@
   }
 
   // 홈 화면: 고른 캐릭터가 왼쪽에 서고, 오른쪽에는 청뢰(청뢰를 골랐으면 양형우)가 선다.
-  let chosen = 0; // 고른 캐릭터(ROSTER의 번호)
-  const showChosen = () => setLineup([chosen, chosen === 1 ? 0 : 1]);
+  let picked = 0; // 고른 캐릭터(FIGHTERS의 번호)
+  const showWithRival = (who) => setLineup([who, who === 1 ? 0 : 1]);
+  let guide = null; // 캐릭터 설명에서 보고 있는 캐릭터의 번호. 닫혀 있으면 null
 
   // ── 연습 더미 ──────────────────────────────────────────
   const dummy = buildDummy(THREE);
@@ -818,6 +819,7 @@
     document.body.classList.toggle('waiting', on);
   }
 
+  const GUIDE_SHIFT = 0.17;
   function resize() {
     const { clientWidth: w, clientHeight: h } = $('stage');
     if (!w || !h) return;
@@ -825,12 +827,16 @@
     renderer.setPixelRatio(Math.min(devicePixelRatio, sharpest));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = homeOpen ? 52 : VIEW.fov;
-    if (!homeOpen) {
+    camera.fov = homeOpen && guide === null ? 52 : VIEW.fov;
+    if (!homeOpen || guide !== null) {
       // 세로로 긴 화면에서도 두 캐릭터가 모두 보이게 더 넓게 본다.
-      const halfHeight = Math.max(Math.tan(THREE.MathUtils.degToRad(VIEW.fov / 2)), VIEW.halfWidth / camera.aspect);
+      const halfHeight = Math.max(Math.tan(THREE.MathUtils.degToRad(VIEW.fov / 2)), VIEW.halfWidth / (guide === null ? 1 : 1 - 2 * GUIDE_SHIFT) / camera.aspect);
       camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(halfHeight));
     }
+    // 캐릭터 설명에서는 왼쪽 글에 가리지 않게 장면을 오른쪽으로 민다.
+    if (guide === null) camera.clearViewOffset();
+    else camera.setViewOffset(w, h, -w * GUIDE_SHIFT, 0, w, h);
+    $('domainFx').style.translate = guide === null ? '' : GUIDE_SHIFT * 100 + '%';
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe($('stage'));
@@ -919,8 +925,9 @@
     });
     if (!lowMode && saver < 3) classroom.update(now / 1000); // 저사양에서는 선풍기를 멈춘다
     shake *= 0.88;
-    if (homeOpen || waiting) front = 1;
-    if (homeOpen) {
+    const resting = homeOpen && guide === null;
+    if (resting || waiting) front = 1;
+    if (resting) {
       // 홈 화면: 교실 가운데의 두 캐릭터 둘레를 천천히 돈다.
       const angle = reducedMotion ? 0.3 : (now - homeSince) / 7000 - 0.3;
       camera.position.set(Math.sin(angle) * 6.3, 2.6, Math.cos(angle) * 6.3);
@@ -951,7 +958,9 @@
     if (flash) drawFlash();
   });
 
+  const effects = new Set(); // 화면에 떠 있는 이펙트
   function removeEffect(object) {
+    effects.delete(object);
     scene.remove(object);
     object.geometry.dispose();
     object.material.dispose();
@@ -960,6 +969,7 @@
   function effect(geometry, color, opacity = 0.85) {
     const object = mesh(geometry, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }), scene);
     object.renderOrder = FRONT;
+    effects.add(object);
     return object;
   }
 
@@ -1238,6 +1248,9 @@
   // 받침이 있으면 앞, 없으면 뒤 조사를 붙인다.
   const josa = (word, a, b) => word + ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? a : b);
 
+  // 치명타가 흑섬으로 나오는 기술인지
+  const flashes = (who, action) => who !== 1 && ['melee', 'onetwo', 'dempsey', 'tackle'].includes(action.kind);
+
   // ── 규칙이 돌려준 사건을 차례대로 재생 ─────────────────────
   async function playAttack(e) {
     const me = men[e.player], foe = men[e.target];
@@ -1304,7 +1317,7 @@
       if (wall) wall.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
       const big = action.kind === 'ultimate';
       const effects = wall ? wait(420) : lightning ? burst(foe.homeX, BOLT, big ? 2 : 0.7)
-        : action.kind === 'bite' || (e.crit && (action.kind === 'melee' || rolling || ram || onetwo)) ? null : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' ? 0.45 : 0.65, (rolling || onetwo) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
+        : action.kind === 'bite' || (e.crit && flashes(me.who, action)) ? null : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' ? 0.45 : 0.65, (rolling || onetwo) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
       if (returning && !foe.isDummy && !wall) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         const alive = e.players[e.target].hp > 0;
@@ -1593,7 +1606,6 @@
   let playing = false, menuText = '';
   let inbox = [];           // 애니메이션 중에 도착한 온라인 메시지
   let net = null, isHost = false, ready = [false, false]; // ready: [방장, 참가자]
-  let picked = 0;           // 대전에 나갈 캐릭터 (FIGHTERS의 번호). 스킬이 없는 캐릭터를 고르면 그 전 것이 남는다
   let pair = [0, 1];        // 이번 대전의 [나, 상대] 캐릭터
   const others = () => FIGHTERS.map((_, i) => i).filter((i) => i !== picked);
   // 이 PC 안에서만 열리는 주소면 초대 링크를 보내도 친구가 열 수 없다.
@@ -1624,6 +1636,7 @@
 
   function openHome(notice) {
     homeOpen = true;
+    hideGuide();
     viewer = 0;
     stopFlash();
     setWaiting(false);
@@ -1631,7 +1644,7 @@
     homeSince = gameNow();
     document.body.classList.add('at-home');
     placeDummy(-1);
-    showChosen();
+    showWithRival(picked);
     showDomain(false);
     resize();
     $('home').hidden = false;
@@ -1642,12 +1655,13 @@
     showButtons([]);
   }
   function closeHome() {
+    hideGuide();
     homeOpen = false;
     view = null;
     document.body.classList.remove('at-home');
     resize();
     $('home').hidden = true;
-    $('sheet').hidden = $('picker').hidden = $('modes').hidden = $('versus').hidden = true;
+    $('sheet').hidden = $('modes').hidden = $('versus').hidden = true;
     $('stage').inert = $('panel').inert = false;
   }
 
@@ -1680,7 +1694,7 @@
     help: ['게임 방법', [
       '한 턴에 한 명만 행동하고, 행동하면 상대 차례가 돼요.',
       '기술을 쓰려면 주력이 필요해요. 내 차례가 올 때마다 10씩 회복해요. 유현민은 5씩 회복해요.',
-      '주력 모으기: 주력 +40. 유현민은 +20이에요.',
+      '주력 모으기: 주력 +40. 유경빈은 +30, 유현민은 +20이에요.',
       '회복: 체력을 25 채우고 차례를 넘겨요. 누구나 한 판에 3번 쓸 수 있어요.',
       '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
       '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 2턴 동안 받는 피해가 70% 줄어요.',
@@ -1688,6 +1702,8 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '홈 화면의 캐릭터 선택이 캐릭터 설명으로 바뀌었어요. 스킬마다 설명과 영상을 볼 수 있어요.',
+      '유경빈의 주력 모으기가 30으로 줄었어요.',
       '혼돈일 때 자기를 때릴 확률이 20%로 올랐어요.',
       '유경빈의 지랄하기에 맞으면 2턴 동안 혼돈에 걸려요. 혼돈일 때 공격하면 가끔 자기를 때려요.',
       '영역 전개가 남아 있을 때 그 영역을 쓴 캐릭터가 지면, 영역이 깨지고 게임이 끝나요.',
@@ -1772,7 +1788,6 @@
     sheetName = name;
     const [title, items] = SHEETS[name];
     sheetOpener = document.activeElement;
-    $('picker').hidden = true;
     $('sheetTitle').textContent = title;
     $('sheetList').replaceChildren(...items.map((item) => make('li', '', item)));
     $('sheet').hidden = false;
@@ -1786,50 +1801,171 @@
     if (sheetOpener) sheetOpener.focus();
   }
 
-  // ── 캐릭터 선택 ────────────────────────────────────────
+  // ── 캐릭터 설명 ────────────────────────────────────────
+  // 이번 대전에 나갈 내 캐릭터를 정한다.
   function pickFighter(index) {
-    chosen = index;
-    if (ROSTER[index].skills) picked = index;
-    showChosen();
+    picked = index;
     $('pickedName').textContent = ROSTER[index].name;
-    [...$('fighters').children].forEach((card, i) => card.setAttribute('aria-pressed', i === index));
     try { localStorage.setItem('fighter', ROSTER[index].name); } catch { /* 저장이 막힌 브라우저 */ }
   }
-  function openPicker() {
-    if (!$('picker').hidden) return closePicker(); // 다시 누르면 닫는다
-    $('sheet').hidden = true;
-    $('picker').hidden = false;
-    $('fighters').querySelector('[aria-pressed="true"]').focus();
+  // 재생하던 동작을 그 자리에서 그만두고 화면에 남은 것을 모두 치운다. 기다리던 약속은 풀리지 않으므로 이어질 동작도 함께 사라진다.
+  function cutScene() {
+    tweens.clear();
+    if (flash) {
+      flash.release = () => {};
+      stopFlash();
+    }
+    if (cine) {
+      cine.resolve = () => {};
+      endCine();
+    }
+    showDomain(false);
+    room.visible = true;
+    effects.forEach(removeEffect);
+    impact.stop();
+    teeth.root.visible = false;
+    streaks.forEach((streak) => streak.stop());
+    for (const man of men) {
+      man.echoes?.forEach((echo) => { echo.root.visible = false; });
+      man.reset();
+    }
+    $('shards').hidden = true;
+    $('popups').replaceChildren();
+    shake = kick = 0;
+    setShot();
+    Object.assign(cam, CALM);
+    view = null;
   }
-  function closePicker() {
-    $('picker').hidden = true;
-    $('openPicker').focus();
-  }
-  function setUpPicker() {
-    $('fighters').replaceChildren(...ROSTER.map((fighter, i) => {
-      const card = make('button', fighter.skills ? 'fighter' : 'fighter newcomer');
-      card.type = 'button';
-      const face = make('img'), skills = make('span', 'skills');
-      face.src = portraits[i];
-      face.alt = '';
-      if (!fighter.skills) skills.append(make('span', '', '스킬 준비 중'));
-      for (const skill of Object.values(fighter.skills ?? {})) {
-        const line = make('span', '', skill.name);
-        const [, hit, number, rest] = skill.desc.match(/^(피해 )(\d+)(.*)/) ?? ['', '', '', skill.desc], note = make('small');
-        note.append(hit, make('em', '', number), rest); // 피해 숫자만 진하게
-        line.append(note);
-        skills.append(line);
+  // 스킬 영상에 나올 사건들. 규칙으로 짧은 대전을 벌여서 만들므로 실제 대전과 똑같이 보인다.
+  function clipOf(who, id, take) {
+    const foe = men[1].who, [first, second = first] = Object.keys(FIGHTERS[foe].skills), action = Rules.getActions(who)[id];
+    let battle = Rules.createBattle(0, [who, foe]);
+    const events = [];
+    // 바라는 결과(good)가 나올 때까지 운을 바꿔 가며 해 본다.
+    const act = (player, name, good = (e) => !e.crit) => {
+      battle.current = player;
+      battle.players[player].energy = CONFIG.maxEnergy;
+      let result;
+      for (let i = 0; i < 500; i++) {
+        battle.rng = take * 7919 + i;
+        result = Rules.takeTurn(battle, name);
+        if (good(result.events[0])) break;
       }
-      card.append(face, make('b', '', fighter.name), skills);
-      card.onclick = () => { pickFighter(i); closeNotice(); closePicker(); };
-      return card;
+      battle = result.state;
+      events.push(...result.events);
+    };
+    battle.players[0].hp = CONFIG.maxHp / 2; // 회복하는 것이 보이게
+    const flashy = take % 2 === 1 && flashes(who, action); // 한 번은 보통, 한 번은 흑섬
+    act(0, id, (e) => !!(e.crit || e.hits?.some((hit) => hit.crit)) === flashy);
+    if (action.kind === 'guard') { act(1, first); act(1, second); } // 배리어로 막는 모습
+    if (action.confuse) act(1, first, (e) => e.type === 'slip'); // 혼돈에 걸려 자기를 때리는 모습
+    if (action.kind === 'domain') { // 영역 안에서 때리고, 영역이 깨지는 모습
+      battle.players[0].domain = 1;
+      act(0, Object.keys(FIGHTERS[who].skills)[0], (e) => e.crit);
+    }
+    return events;
+  }
+  // cutScene을 부를 때까지 되풀이한다.
+  async function playClip(who, id) {
+    for (let take = 0; ; take++) {
+      men.forEach((man) => man.reset());
+      await wait(500);
+      for (const e of clipOf(who, id, take)) await play(e);
+      await wait(700);
+    }
+  }
+  function showSkill(id) {
+    const action = Rules.getActions(guide)[id];
+    for (const button of $('guideSkills').querySelectorAll('button')) button.setAttribute('aria-pressed', button.dataset.id === id);
+    $('skillName').textContent = action.name;
+    $('skillCost').textContent = action.cost ? `주력 ${action.cost}` : '';
+    // *별표* 사이는 밝게
+    $('skillText').replaceChildren(...Guide.text(guide, id, flashes(guide, action)).split('*').map((part, i) => (i % 2 ? make('em', '', part) : part)));
+    startClip(() => playClip(guide, id));
+  }
+  function startClip(run) {
+    cutScene();
+    $('guide').querySelector('.cut').getAnimations().forEach((a) => { a.cancel(); a.play(); });
+    run();
+  }
+  function showFighter(who) {
+    const { name, skills } = ROSTER[who];
+    cutScene();
+    guide = who;
+    showWithRival(who);
+    warmUp();
+    [...$('guideTabs').children].forEach((tab, i) => tab.setAttribute('aria-pressed', i === who));
+    $('guideFace').src = portraits[who];
+    $('guideName').textContent = name;
+    $('guideTitle').textContent = skills ? Guide.title(name) : '스킬 준비 중';
+    drawChoose();
+    $('guideSkills').hidden = !skills;
+    if (!skills) {
+      $('skillName').textContent = '아직 스킬이 없어요';
+      $('skillCost').textContent = '';
+      $('skillText').textContent = '스킬이 생기면 여기에서 설명과 영상을 볼 수 있어요.';
+      return startClip(() => {});
+    }
+    const button = ([id, { name: skill, cost, kind }], common) => {
+      const el = make('button', common ? 'common' : ''), img = make('img');
+      el.type = 'button';
+      el.dataset.id = id;
+      el.title = skill;
+      el.setAttribute('aria-label', skill);
+      img.src = Guide.icon(who, id);
+      img.alt = '';
+      el.append(img, make('span', '', kind === 'charge' ? '모으기' : kind === 'heal' ? '회복' : cost ? `주력 ${cost}` : '기본'));
+      el.onclick = () => showSkill(id);
+      return el;
+    };
+    const { charge, heal } = Rules.getActions(who);
+    $('guideSkills').replaceChildren(...Object.entries({ charge, heal }).map((entry) => button(entry, true)), make('i'), ...Object.entries(skills).map((entry) => button(entry, false)));
+    showSkill(Object.keys(skills)[0]);
+  }
+  function drawChoose() {
+    const mine = guide === picked;
+    $('choose').hidden = !ROSTER[guide].skills;
+    $('choose').disabled = mine;
+    $('choose').textContent = mine ? '✓ 내 캐릭터' : '이 캐릭터로 하기';
+  }
+  function openGuide() {
+    if (guide !== null) return closeGuide(); // 다시 누르면 닫는다
+    $('sheet').hidden = true;
+    $('guide').hidden = false;
+    document.body.classList.add('guiding');
+    showFighter(picked);
+    resize();
+    $('closeGuide').focus({ preventScroll: true });
+  }
+  function hideGuide() {
+    if (guide === null) return;
+    cutScene();
+    guide = null;
+    $('guide').hidden = true;
+    document.body.classList.remove('guiding');
+    resize();
+  }
+  function closeGuide() {
+    hideGuide();
+    showWithRival(picked);
+    homeSince = gameNow();
+    $('openGuide').focus();
+  }
+  function setUpGuide() {
+    $('guideTabs').replaceChildren(...ROSTER.map(({ name }, i) => {
+      const tab = make('button');
+      tab.type = 'button';
+      tab.append(make('span', '', name));
+      tab.onclick = () => showFighter(i);
+      return tab;
     }));
     let saved = null;
     try { saved = localStorage.getItem('fighter'); } catch { /* 저장이 막힌 브라우저 */ }
     saved = ['양형우', '청뢰', '임용현', '천재영', '유경빈', '유현민'][saved] ?? saved; // 예전에는 번호로 저장했다
-    pickFighter(Math.max(0, ROSTER.findIndex((fighter) => fighter.name === saved)));
-    $('openPicker').onclick = openPicker;
-    $('closePicker').onclick = closePicker;
+    pickFighter(Math.max(0, FIGHTERS.findIndex((fighter) => fighter.name === saved)));
+    $('openGuide').onclick = openGuide;
+    $('closeGuide').onclick = closeGuide;
+    $('choose').onclick = () => { pickFighter(guide); drawChoose(); };
   }
 
   let modesTimer = 0;
@@ -1905,11 +2041,8 @@
   }
 
   function setUpHome() {
-    setUpPicker();
-    $('play').onclick = () => {
-      if (ROSTER[chosen].skills) return openModes();
-      $('homeNotice').textContent = `${josa(ROSTER[chosen].name, '은', '는')} 아직 스킬이 없어요. 다른 캐릭터를 골라 주세요.`;
-    };
+    setUpGuide();
+    $('play').onclick = openModes;
     $('closeModes').onclick = closeModes;
     $('closeVersus').onclick = closeVersus;
     $('fight').onclick = () => startOffline(versusMode, seats);
@@ -1936,7 +2069,7 @@
     $('closeSheet').onclick = closeSheet;
     window.addEventListener('keydown', (event) => { 
       if (event.key !== 'Escape') return;
-      if (!$('picker').hidden) closePicker();
+      if (guide !== null) closeGuide();
       else if (!$('sheet').hidden) closeSheet();
       else if (!$('versus').hidden) closeVersus();
       else if (!$('modes').hidden) closeModes();
@@ -1951,7 +2084,7 @@
     };
     // 켜둔 채로 둔 창도 홈에서 쉬고 있을 때 스스로 새 버전으로 바뀐다.
     const updateIfIdle = () => {
-      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden && $('picker').hidden && $('modes').hidden && $('versus').hidden) checkUpdate();
+      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden && guide === null && $('modes').hidden && $('versus').hidden) checkUpdate();
     };
     setInterval(updateIfIdle, 10000);
     window.addEventListener('focus', updateIfIdle);
@@ -1979,6 +2112,14 @@
 
   const newBattle = () => Rules.createBattle(crypto.getRandomValues(new Uint32Array(1))[0], pair);
 
+  // 처음 쓸 때 멈칫하지 않게 미리 받고 그려 둔다.
+  function warmUp() {
+    loadFilm();
+    const fresh = men.filter((m) => m.echoes && !m.ready);
+    fresh.forEach((m) => { m.ready = true; });
+    if (domain.prepare() || fresh.length) renderer.compile(scene, camera);
+  }
+
   function startMatch(battle) {
     game += 1;
     setWaiting(false);
@@ -1989,11 +2130,7 @@
     setLineup(state.players.map((p) => p.fighter));
     markMe(mode === 'local' ? BOTH : me);
     showDomain(false);
-    loadFilm();
-    // 처음 쓸 때 멈칫하지 않게 미리 그려 둔다.
-    const fresh = men.filter((m) => m.echoes && !m.ready);
-    fresh.forEach((m) => { m.ready = true; });
-    if (domain.prepare() || fresh.length) renderer.compile(scene, camera);
+    warmUp();
     placeDummy(mode === 'practice' ? 1 - me : -1);
     showStatus(state.players);
     beginTurn();
@@ -2217,9 +2354,10 @@
   if (unlocked) {
     film.src = unlocked.film;
     banner = PHOTO_BANNER;
-    // 양형우 사진: 캐릭터 선택과 전투 화면의 프로필
+    // 양형우 사진: 캐릭터 설명과 전투 화면의 프로필
     const usePhoto = (i, url) => {
-      portraits[i] = $('fighters').children[i].querySelector('img').src = url;
+      portraits[i] = url;
+      if (guide === i) $('guideFace').src = url;
       dressStatus();
     };
     unlocked.face.then((url) => { if (url) usePhoto(0, url); });

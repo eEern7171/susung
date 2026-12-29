@@ -48,7 +48,7 @@
       },
     },
     {
-      name: '유경빈',
+      name: '유경빈', gain: 30,
       skills: {
         punch: { name: '지건', kind: 'jab', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
         frenzy: { name: '지랄하기', kind: 'frenzy', cost: 30, power: 30, accuracy: 1, noCrit: true, confuse: 2, desc: '피해 30, 2턴간 혼돈' },

@@ -1739,15 +1739,14 @@
     canvas.hidden = true;
   }
 
-  // left: 깨진 뒤에도 열려 있는 상대의 영역. 없으면 교실로 돌아온다
-  function breakDomain(left = null) {
-    if (reducedMotion) { showDomain(left); return wait(600); }
+  // 깨지면서 교실로 돌아온다
+  function breakDomain() {
+    if (reducedMotion) { showDomain(null); return wait(600); }
     const breaking = shatter();
-    showDomain(left);
+    showDomain(null);
     return breaking;
   }
 
-  const worldLeft = (players) => { const i = players.findIndex((p) => p.domain > 0); return i < 0 ? null : worldOf(players[i].fighter); };
   // ── 주사위 영역 ──
   const dice = buildDice($('dice'));
   const ownerOf = (players) => players.findIndex((p) => p.dice);
@@ -1784,7 +1783,7 @@
     popup(e.player, '잭팟!', '#ffd83d');
     showStatus(e.players);
     scatter(man);
-    await breakDomain(worldLeft(e.players));
+    await breakDomain();
     if (from !== game) return;
     say(`${josa(nameOf(e.player), '은', '는')} ${CONFIG.feverTurns}턴 동안 주력과 행운이 가득 차고, 공격이 ${CONFIG.feverPower}배로 세진다!`);
     await wait(900);
@@ -1869,9 +1868,7 @@
       const lucky = FIGHTERS[e.players[e.player].fighter].luck;
       say(`${name}의 영역이 사라졌다!${lucky ? ` 행운은 절반인 ${e.players[e.player].luck}%만 남았다!` : ''}`);
       showStatus(e.players);
-      const left = worldLeft(e.players);
-      if (left === world) return wait(lucky ? 1100 : 600); // 상대의 같은 영역이 아직 열려 있다
-      await breakDomain(left);
+      await breakDomain();
       return lucky && wait(500); // 행운이 얼마나 남았는지 읽을 시간
     }
     if (e.type === 'charge') {
@@ -2043,13 +2040,14 @@
       '대폭발(양형우): 맞을 때마다 모인 피해의 절반을 돌려줘요. 한 번에 최대 60이고, 쓰고 나면 0부터 다시 모아요. 지금 돌려줄 피해는 체력바 아래에 나와요.',
       '행운(임용현): 탁구공을 던질 때마다 차요. 하얀 공은 피해 6에 행운 5%, 노란 공은 9에 10%, 빨간 공은 14에 20%, 초록 공은 22에 40%예요. 좋은 공일수록 드물게 나와요. 트리플악셀은 행운이 5% 차요.',
       '주사위 영역(임용현): 행운이 50%부터 쓸 수 있어요. 영역 안에서도 행운이 그대로 차고, 잭팟 없이 영역이 사라지면 행운이 절반만 남아요. 100%에 가까울 때 쓸수록 같은 숫자가 잘 나와요. 6턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 잭팟 보상(4턴): 행운 100%, 주력 늘 가득, 공격력 1.5배, 탁구공 흑섬 확률 50%, 내 차례마다 체력 30 회복.',
-      '영역 맞대결: 상대가 영역을 펼친 바로 다음 내 차례에 영역 전개를 쓰면 시작돼요. 5초 동안 표시가 파란 칸을 지나갈 때 누르세요. 가운데 하늘색에 맞으면 3점, 파란색이면 1점이에요. 칸은 쉬지 않고 왔다갔다하고, 지나갈 때마다 아무 데로나 옮겨 가요. 칸은 시간이 갈수록 작아지고, 칸마다 한 번만 누를 수 있어요. 점수가 높은 사람의 영역만 펼쳐져요. 동점이면 남은 체력(%)과 주력을 더한 값이 큰 사람이 이겨요.',
+      '영역 맞대결: 상대의 영역이 펼쳐져 있을 때 나도 영역 전개를 쓰면 시작돼요. 두 영역이 함께 펼쳐져 있을 수는 없어요. 5초 동안 표시가 파란 칸을 지나갈 때 누르세요. 가운데 하늘색에 맞으면 3점, 파란색이면 1점이에요. 칸은 쉬지 않고 왔다갔다하고, 지나갈 때마다 아무 데로나 옮겨 가요. 칸은 시간이 갈수록 작아지고, 칸마다 한 번만 누를 수 있어요. 점수가 높은 사람의 영역만 펼쳐져요. 동점이면 남은 체력(%)과 주력을 더한 값이 큰 사람이 이겨요.',
       '맞대결 누르기: 화면을 누르거나 스페이스바. 한 기기에서 둘이 할 때는 화면의 왼쪽과 오른쪽 반이나 A와 L 키를 써요.',
       '몰입(유현민): 흑섬을 터뜨릴 때마다 주력을 5 얻어요. 연타는 한 대마다 따로 얻어요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '상대의 영역이 펼쳐져 있을 때 영역 전개를 쓰면 언제든 영역 맞대결을 해요. 두 영역이 함께 펼쳐지는 일은 이제 없어요.',
       '영역 맞대결의 파란 칸이 5초 동안 점점 작아져요. 동점이면 남은 체력과 주력이 많은 사람이 이겨요.',
       '양형우의 대폭발이 받은 피해를 모았다가 절반을 돌려주는 기술로 바뀌었어요. 한 번에 최대 60까지 줘요.',
       '영역 맞대결의 파란 칸이 쉬지 않고 왔다갔다해요. 타이밍을 맞추기 더 어려워요.',
@@ -2584,7 +2582,7 @@
     const mine = state.players[player].dice;
     if (mine) dice.pick(Rules.bestRoll(mine));
     const facing = Object.keys(Rules.getActions(men[player].who)).find((id) => Rules.isClash(state, id) && Rules.canUse(state, player, id)); // 상대의 영역에 맞설 수 있다
-    say(facing ? '상대가 영역을 펼쳤다! 지금 영역 전개를 쓰면 맞대결을 할 수 있다!' : mine ? '굴릴 주사위를 고르고 1번이나 2번 스킬을 쓰세요!' : practice ? '연습 모드! 주력은 매번 가득 차요. 기술을 마음껏 써보세요.'
+    say(facing ? '상대의 영역 안이다! 영역 전개를 쓰면 맞대결을 할 수 있다!' : mine ? '굴릴 주사위를 고르고 1번이나 2번 스킬을 쓰세요!' : practice ? '연습 모드! 주력은 매번 가득 차요. 기술을 마음껏 써보세요.'
       : mode === 'local' ? `${nameOf(player)} 차례! 무엇을 할까?` : '내 차례! 무엇을 할까?');
     // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 회복과 주력 모으기를 빼고 보여 준다.
     showButtons(Object.entries(practice ? fighterOf(player).skills : Rules.getActions(men[player].who)).map(([id, a]) => ({

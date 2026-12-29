@@ -237,9 +237,12 @@ const last = (x) => x.events[x.events.length - 1];
   const back = R.takeTurn(facing(3, 0), 'domain', null, [2, 9]);
   check('양형우가 이기면 주사위가 사라지고 행운이 절반이 되고 피해 10을 준다', back.state.players[0].luck === 50 && back.state.players[0].dice === null && back.state.players[0].domain === 0 && back.state.players[0].hp === 290 && back.state.players[1].domain === 3);
   const again = R.takeTurn(win.state, 'charge').state;
-  check('이긴 영역에도 바로 다음 차례면 다시 맞설 수 있다', (() => { const t = JSON.parse(JSON.stringify(win.state)); t.players[0].energy = 100; return R.isClash(t, 'domain'); })() && !R.isClash(again, 'domain'));
+  check('이긴 영역에도 다시 맞설 수 있다', [win.state, { ...again, current: 0 }].every((x) => { const t = JSON.parse(JSON.stringify(x)); t.players[0].energy = 100; return R.isClash(t, 'domain'); }));
   const late = R.takeTurn(R.takeTurn(s, 'pingpong').state, 'punch').state; Object.assign(late.players[1], { energy: 100, luck: 100 });
-  check('한 차례라도 지나면 맞대결이 아니다', late.players[0].domain === 2 && !R.isClash(late, 'domain') && !R.takeTurn(late, 'domain').events.some((e) => e.type === 'clash'));
+  check('몇 차례 지난 뒤에도 상대 영역이 남아 있으면 맞대결', late.players[0].domain === 2 && R.isClash(late, 'domain') && R.takeTurn(late, 'domain', null, [1, 5]).events[0].type === 'clash');
+  let both = false, met = 0;
+  for (let i = 0; i < 1500; i++) { let t = R.createBattle(i * 31, [[0, 3], [3, 0], [0, 0], [3, 3]][i % 4]); while (t.winner === null) { const x = R.takeTurn(t, R.chooseAi(t, t.current)); met += x.events.some((e) => e.type === 'clash'); t = x.state; both = both || t.players.every((p) => p.domain > 0); } }
+  check(`두 영역이 함께 열려 있는 일이 없다 (1500판, 맞대결 ${met}번)`, !both && met > 300);
   let mine = 0;
   for (let i = 0; i < 2000; i++) { const t = facing(0, 0, i); t.rng = i * 7919; mine += R.takeTurn(t, 'domain').events[0].winner === 1; }
   check('점수가 없으면 반반의 운으로 정한다', Math.abs(mine / 2000 - 0.5) < 0.04);

@@ -93,7 +93,7 @@
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자
       rng: seed >>> 0,
-      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, stored: 0, domain: 0, dice: null, luck: 0, aid: 0, fever: 0, confused: 0, opened: 0, heals: CONFIG.healUses })),
+      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, stored: 0, domain: 0, dice: null, luck: 0, aid: 0, fever: 0, confused: 0, heals: CONFIG.healUses })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
@@ -117,11 +117,10 @@
       && (actionId !== 'heal' || state.players[player].heals > 0);
   }
 
-  // 영역 맞대결: 상대가 바로 앞 차례에 펼친 영역이 열려 있을 때 나도 영역을 펼치면, 둘이 겨뤄서 이긴 쪽의 영역만 남는다.
-  // opened: 마지막으로 영역을 펼친 턴
+  // 영역 맞대결: 상대의 영역이 열려 있을 때 나도 영역을 펼치면, 둘이 겨뤄서 이긴 쪽의 영역만 남는다. 두 영역이 함께 열려 있는 일은 없다.
   function isClash(state, actionId) {
     const foe = state.players[1 - state.current], action = getActions(state.players[state.current].fighter)[actionId];
-    return !!action && action.kind === 'domain' && foe.domain > 0 && foe.opened === state.turn - 1;
+    return !!action && action.kind === 'domain' && foe.domain > 0;
   }
 
   // 시드 난수: 같은 시드와 같은 명령이면 항상 같은 결과가 나온다.
@@ -206,7 +205,7 @@
         emit({ type: 'clash', player, target, scores: points, tie, winner: won ? player : target });
       }
       const damage = won && action.power ? weaken(action.power * (me.fever > 0 ? CONFIG.feverPower : 1)) : 0;
-      if (won) Object.assign(me, { domain: action.turns, opened: state.turn });
+      if (won) me.domain = action.turns;
       if (won && action.dice) { // 두 개가 먼저 나오고, 세 번째는 처음 굴릴 때 나온다
         me.aid = CONFIG.luckyDice * (me.luck - action.needLuck) / (CONFIG.maxLuck - action.needLuck);
         const first = throwDie();

@@ -74,7 +74,6 @@ body { position: relative; }
 .sheet ul { margin: 0 0 14px; padding-left: 20px; font-size: 15px; line-height: 1.6; }
 #home .sheet button { padding: 9px 20px; background: #dbe3fb; color: #151a2d; font-weight: 700; }
 
-.home-menu small { margin-left: 1.4cqh; font-size: .62em; color: #a9f0b4; }
 /* 캐릭터 설명: 왼쪽에 스킬 설명, 뒤에는 스킬 영상(3D 화면) */
 #guide {
   --gold: #e9c46a; --line: #7a6433; --left: max(3.2cqw, env(safe-area-inset-left)); position: absolute; inset: 0; z-index: 2; color: #f5f3ec;
@@ -119,17 +118,10 @@ body { position: relative; }
 #guide h3 small { margin-left: .7em; font-size: .62em; font-weight: 700; color: #79c2ff; }
 #skillText { margin: 0; font-size: max(12px, min(2.15cqh, 1.3cqw)); font-weight: 500; line-height: 1.6; word-break: keep-all; color: #b4b6c0; }
 #skillText em { font-style: normal; font-weight: 700; color: #fff; }
-#home #choose {
-  position: absolute; left: var(--left); bottom: 5cqh; min-height: 36px; padding: 0 1.5em; font: 700 max(13px, 2.1cqh)/1.2 "Noto Sans KR", "Malgun Gothic", sans-serif;
-  background: #101828; color: var(--gold); border: 1px solid var(--gold); height: 6cqh;
-}
-#home #choose:not(:disabled):hover { background: var(--gold); color: #17131c; }
-#home #choose:disabled { opacity: 1; border-color: #3a4152; color: #a6a9b6; cursor: default; }
 @container (max-height: 460px) {
   #guide .info { top: 54px; width: max(42cqw, 272px); }
   #guideSkills { margin-bottom: 6px; padding-bottom: 6px; }
   #skillText { line-height: 1.45; }
-  #home #choose { bottom: 8px; }
   #guide .dark { background: linear-gradient(90deg, #060a12 32%, #060a12ee 47%, #060a1200 68%), linear-gradient(#060a12d9, #060a1200 20%); }
 }
 .guiding #popups { visibility: visible !important; }
@@ -169,7 +161,7 @@ body { position: relative; }
 @keyframes vanish { to { opacity: 0; } }
 @keyframes clear { to { background-color: transparent; } }
 
-/* AI와 대전, 한 기기에서 하기: 위에서 캐릭터를 고르면 아래 두 자리에 들어간다 */
+/* 모드를 고르면 나오는 캐릭터 선택: 위에서 캐릭터를 고르면 아래 두 자리에 들어간다 */
 #versus {
   position: absolute; inset: 0; z-index: 1; display: grid; grid-template-rows: 12.4cqh minmax(0, 1fr) 27cqh 13cqh;
   padding: 0 max(3.1cqw, env(safe-area-inset-right)) 0 max(3.1cqw, env(safe-area-inset-left)); background: #0d1017; color: #f5f3ec;
@@ -213,7 +205,8 @@ body { position: relative; }
 }
 #home #seat1 { --side: #7aa5ff; --line: #5b8cff; --rest: #263a63; flex-direction: row-reverse; text-align: right; background: #121b2d; }
 #home .seat[aria-pressed="true"] { border-color: var(--line); box-shadow: inset 0 0 0 1px var(--line); }
-#home .seat:hover { filter: brightness(1.15); }
+#home .seat:disabled { opacity: .75; cursor: default; }
+#home .seat:not(:disabled):hover { filter: brightness(1.15); }
 .seat .photo { position: relative; flex: none; height: 100%; max-height: 19.6cqh; aspect-ratio: 1; margin: 0; display: grid; place-items: center; overflow: hidden; border: 1px dashed var(--side); border-radius: 1.6cqh; }
 .seat .photo:has(img, .any) { border-style: solid; }
 .seat .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }

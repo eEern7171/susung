@@ -728,7 +728,7 @@
   }
 
   // 홈 화면: 고른 캐릭터가 왼쪽에 서고, 오른쪽에는 청뢰(청뢰를 골랐으면 양형우)가 선다.
-  let picked = 0; // 고른 캐릭터(FIGHTERS의 번호)
+  let picked = 0; // 내가 마지막으로 고른 캐릭터(FIGHTERS의 번호). 홈 화면에도 이 캐릭터가 선다
   const showWithRival = (who) => setLineup([who, who === 1 ? 0 : 1]);
   let guide = null; // 캐릭터 설명에서 보고 있는 캐릭터의 번호. 닫혀 있으면 null
 
@@ -1702,6 +1702,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '캐릭터는 이제 모드에 들어간 다음에 골라요. 1대1 전투와 연습 모드에도 선택 화면이 생겼어요.',
       '홈 화면의 캐릭터 선택이 캐릭터 설명으로 바뀌었어요. 스킬마다 설명과 영상을 볼 수 있어요.',
       '유경빈의 주력 모으기가 30으로 줄었어요.',
       '혼돈일 때 자기를 때릴 확률이 20%로 올랐어요.',
@@ -1802,10 +1803,9 @@
   }
 
   // ── 캐릭터 설명 ────────────────────────────────────────
-  // 이번 대전에 나갈 내 캐릭터를 정한다.
+  // 내 캐릭터를 정하고 이 기기에 기억한다.
   function pickFighter(index) {
     picked = index;
-    $('pickedName').textContent = ROSTER[index].name;
     try { localStorage.setItem('fighter', ROSTER[index].name); } catch { /* 저장이 막힌 브라우저 */ }
   }
   // 재생하던 동작을 그 자리에서 그만두고 화면에 남은 것을 모두 치운다. 기다리던 약속은 풀리지 않으므로 이어질 동작도 함께 사라진다.
@@ -1898,7 +1898,6 @@
     $('guideFace').src = portraits[who];
     $('guideName').textContent = name;
     $('guideTitle').textContent = skills ? Guide.title(name) : '스킬 준비 중';
-    drawChoose();
     $('guideSkills').hidden = !skills;
     if (!skills) {
       $('skillName').textContent = '아직 스킬이 없어요';
@@ -1921,12 +1920,6 @@
     const { charge, heal } = Rules.getActions(who);
     $('guideSkills').replaceChildren(...Object.entries({ charge, heal }).map((entry) => button(entry, true)), make('i'), ...Object.entries(skills).map((entry) => button(entry, false)));
     showSkill(Object.keys(skills)[0]);
-  }
-  function drawChoose() {
-    const mine = guide === picked;
-    $('choose').hidden = !ROSTER[guide].skills;
-    $('choose').disabled = mine;
-    $('choose').textContent = mine ? '✓ 내 캐릭터' : '이 캐릭터로 하기';
   }
   function openGuide() {
     if (guide !== null) return closeGuide(); // 다시 누르면 닫는다
@@ -1965,7 +1958,6 @@
     pickFighter(Math.max(0, FIGHTERS.findIndex((fighter) => fighter.name === saved)));
     $('openGuide').onclick = openGuide;
     $('closeGuide').onclick = closeGuide;
-    $('choose').onclick = () => { pickFighter(guide); drawChoose(); };
   }
 
   let modesTimer = 0;
@@ -1982,18 +1974,21 @@
     $('play').focus();
   }
 
-  // ── P1, P2 캐릭터 고르기 (AI와 대전, 한 기기에서 하기) ──────────
+  // ── 모드에 들어가서 캐릭터 고르기 ──────────
   const ANY = -1; // 랜덤
+  const NOBODY = -2; // 고르지 않는 자리 (연습 더미, 온라인 친구)
   let versusMode = 'ai', seats = [null, null], choosing = 0; // seats: [P1, P2]가 고른 캐릭터, choosing: 지금 고르는 자리
-  function openVersus(newMode) {
+  let entry = null; // 온라인에서 들어갈 방 { code, patient }. 방을 만들 때는 null
+  function openVersus(newMode, joining = null) {
     versusMode = newMode;
-    // AI와 할 때는 홈에서 고른 캐릭터가 이미 내 자리에 있고, AI의 캐릭터부터 고른다.
-    seats = newMode === 'ai' ? [picked, null] : [null, null];
-    choosing = newMode === 'ai' ? 1 : 0;
+    entry = joining;
+    seats = [null, newMode === 'practice' || newMode === 'online' ? NOBODY : null];
+    choosing = 0;
     clearTimeout(modesTimer);
     $('modes').hidden = true;
     $('versus').hidden = false;
-    $('versusTitle').textContent = newMode === 'ai' ? 'AI와 대전' : '한 기기에서 하기';
+    $('versusTitle').textContent = entry ? `${entry.code}번 방` : { ai: 'AI와 대전', local: '한 기기에서 하기', practice: '연습 모드', online: '1대1 전투' }[newMode];
+    $('fight').textContent = entry ? '방에 들어가기' : { practice: '연습 시작', online: '방 만들기' }[newMode] ?? '대전 시작';
     const tile = (who, name, content) => {
       const button = make('button', 'tile');
       button.type = 'button';
@@ -2020,16 +2015,21 @@
   }
   function closeVersus() {
     $('versus').hidden = true;
-    openModes();
+    if (!entry) return openModes();
+    history.replaceState(null, '', location.pathname + location.search); // 초대 링크를 취소했다
+    $('play').focus();
   }
   function drawVersus() {
-    const ai = versusMode === 'ai', marks = ['P1', ai ? 'AI' : 'P2'], roles = ai ? ['나', '컴퓨터'] : ['플레이어 1', '플레이어 2'];
+    const ai = versusMode === 'ai', alone = seats[1] === NOBODY, marks = ['P1', ai ? 'AI' : 'P2'], roles = ai || alone ? ['나', '컴퓨터'] : ['플레이어 1', '플레이어 2'];
+    $('seat1').disabled = alone;
     seats.forEach((who, i) => {
       const seat = $(`seat${i}`), photo = make('span', 'photo'), text = make('span', 'text');
-      photo.append(who === null ? make('span', 'person') : who === ANY ? make('span', 'any', '?') : portrait(who));
-      text.append(make('span', 'tag', i === 1 && ai ? 'AI' : `PLAYER ${i + 1}`));
-      if (who !== null) text.append(make('span', 'who', who === ANY ? '랜덤' : ROSTER[who].name));
-      text.append(make('span', 'role', `${roles[i]} · ${who !== null ? '선택 완료' : i === choosing ? '선택 중' : '대기 중'}`));
+      photo.append(who === null || who === NOBODY ? make('span', 'person') : who === ANY ? make('span', 'any', '?') : portrait(who));
+      const waits = versusMode === 'practice' ? ['연습 더미', '반격하지 않아요'] : ['친구', '친구가 직접 골라요'];
+      if (who === NOBODY) text.append(...waits.map((line, k) => make('span', k ? 'role' : 'tag', line)));
+      else text.append(make('span', 'tag', i === 1 && ai ? 'AI' : `PLAYER ${i + 1}`));
+      if (who !== null && who !== NOBODY) text.append(make('span', 'who', who === ANY ? '랜덤' : ROSTER[who].name));
+      if (who !== NOBODY) text.append(make('span', 'role', `${roles[i]} · ${who !== null ? '선택 완료' : i === choosing ? '선택 중' : '대기 중'}`));
       seat.replaceChildren(photo, text);
       seat.setAttribute('aria-pressed', i === choosing);
     });
@@ -2045,12 +2045,12 @@
     $('play').onclick = openModes;
     $('closeModes').onclick = closeModes;
     $('closeVersus').onclick = closeVersus;
-    $('fight').onclick = () => startOffline(versusMode, seats);
+    $('fight').onclick = enterBattle;
     [0, 1].forEach((seat) => { $(`seat${seat}`).onclick = () => { choosing = seat; drawVersus(); }; });
-    $('modeDuel').onclick = () => goOnline();
+    $('modeDuel').onclick = () => openVersus('online');
     $('modeLocal').onclick = () => openVersus('local');
     $('modeAi').onclick = () => openVersus('ai');
-    $('modePractice').onclick = () => startOffline('practice');
+    $('modePractice').onclick = () => openVersus('practice');
 
     $('joinForm').onsubmit = async (event) => {
       event.preventDefault();
@@ -2059,7 +2059,10 @@
       if (!code) { $('homeNotice').textContent = '방 번호 4자리를 입력해 주세요.'; return; }
       $('homeNotice').textContent = `${code}번 방을 찾는 중…`;
       // 옛 버전이 켜져 있었다면 새 버전으로 바꾼 뒤 이어서 들어간다.
-      if (!(await checkUpdate(code)) && homeOpen) goOnline(code);
+      if (!(await checkUpdate(code)) && homeOpen) {
+        closeNotice();
+        openVersus('online', { code });
+      }
     };
     $('homeNotice').classList.add('closable');
     $('homeNotice').onclick = closeNotice;
@@ -2101,12 +2104,21 @@
     net = null;
   }
 
-  // lineup: [P1, P2]가 고른 캐릭터. ANY는 시작할 때 아무나 뽑는다. 연습에서는 쓰지 않는다
+  const drawn = (who) => (who === ANY ? Math.floor(Math.random() * FIGHTERS.length) : who); // 랜덤이면 아무나 뽑는다
+  function enterBattle() {
+    if (versusMode !== 'online') return startOffline(versusMode, seats);
+    pickFighter(drawn(seats[0]));
+    $('versus').hidden = true;
+    goOnline(entry?.code, entry?.patient);
+  }
+
+  // lineup: [P1, P2]가 고른 캐릭터
   function startOffline(newMode, lineup) {
     leaveRoom();
     closeHome();
     mode = newMode;
-    pair = mode === 'practice' ? [picked, others()[0]] : lineup.map((who) => (who === ANY ? Math.floor(Math.random() * FIGHTERS.length) : who));
+    pickFighter(drawn(lineup[0]));
+    pair = [picked, mode === 'practice' ? others()[0] : drawn(lineup[1])];
     startMatch(mode === 'practice' ? Rules.createPractice(me, undefined, pair) : newBattle());
   }
 
@@ -2366,5 +2378,5 @@
       ROSTER.forEach((fighter, i) => { if (photos?.[fighter.name]) usePhoto(i, photos[fighter.name]); });
     });
   }
-  if (roomFromLink()) goOnline(roomFromLink(), true);
+  if (roomFromLink()) openVersus('online', { code: roomFromLink(), patient: true });
 })();

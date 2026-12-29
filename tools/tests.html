@@ -231,7 +231,9 @@ const last = (x) => x.events[x.events.length - 1];
   check('맞선 쪽이 이기면 그 영역만 남는다', kinds(win) === 'clash,domain,turn' && win.events[0].winner === 1 && win.events[1].clash && win.state.players[0].domain === 0 && win.state.players[1].domain === 6 && win.state.players[1].dice.length === 3);
   check('먼저 펼친 쪽이 이기면 상대 영역은 펼쳐지지 않는다', kinds(lose) === 'clash,turn' && lose.events[0].winner === 0 && lose.state.players[0].domain === 3 && lose.state.players[1].domain === 0 && lose.state.players[1].dice === null);
   check('지면 주력을 쓰고 행운이 절반이 된다', lose.state.players[1].energy === 40 && lose.state.players[1].luck === 50 && win.state.players[1].luck === 100 && win.state.players[0].luck === 100 && lose.state.current === 0);
-  check('점수가 똑같으면 먼저 펼친 쪽이 버틴다', even.events[0].winner === 0);
+  check('동점이면 남은 체력(%)과 주력을 더한 값이 큰 쪽이 이긴다', even.events[0].winner === 1 && even.events[0].tie.join() === '100,137' && win.events[0].tie === null);
+  const tied = (a, b) => { const t = facing(0, 0); Object.assign(t.players[0], a); Object.assign(t.players[1], b); return R.takeTurn(t, 'domain', null, [5, 5]).events[0].winner; };
+  check('동점: 체력도 주력도 승부를 바꾸고, 그것도 같으면 먼저 펼친 쪽이 버틴다', tied({ hp: 150 }, { hp: 180 }) === 1 && tied({ hp: 180 }, { hp: 150 }) === 0 && tied({ hp: 150, energy: 20 }, { hp: 180 }) === 0 && tied({ hp: 150 }, { hp: 150 }) === 0);
   const back = R.takeTurn(facing(3, 0), 'domain', null, [2, 9]);
   check('양형우가 이기면 주사위가 사라지고 행운이 절반이 되고 피해 10을 준다', back.state.players[0].luck === 50 && back.state.players[0].dice === null && back.state.players[0].domain === 0 && back.state.players[0].hp === 290 && back.state.players[1].domain === 3);
   const again = R.takeTurn(win.state, 'charge').state;
@@ -367,11 +369,11 @@ const last = (x) => x.events[x.events.length - 1];
       for (let t = a.from; t <= a.until; t += 10) { const x = Clash.spot(a, t); spots.add(Math.round(x * 20)); step.push(x); }
       if (step.some((x, j) => j > 1 && (x - step[j - 1]) * (step[j - 1] - step[j - 2]) < 0)) back++;
       all++;
-      fine = fine && step.every((x) => x >= Clash.GOOD && x <= 1 - Clash.GOOD) && a.until <= Clash.TIME && Math.abs(gap(a.when)) < 0.02 && Math.abs(gap(a.enter)) <= Clash.GOOD && Math.abs(gap(a.until)) > Clash.GOOD
+      fine = fine && step.every((x) => x >= Clash.GOOD && x <= 1 - Clash.GOOD) && a.until <= Clash.TIME && Math.abs(gap(a.when)) < 0.02 && Math.abs(gap(a.enter)) <= Clash.GOOD * Clash.size(a.enter) && Math.abs(gap(a.until)) > Clash.GOOD * Clash.size(a.until)
         && a.enter - a.from >= 200 && (!i || a.from === list[i - 1].until && Math.abs(Clash.spot(a, a.from) - Clash.spot(list[i - 1], a.from)) >= 0.16);
     });
   }
-  check(`파란 칸은 아무 데나 나오고 누를 시간이 있다 (${few}~${most}칸, 기다리는 동안 방향을 바꾸는 칸 ${Math.round(back / all * 100)}%)`, fine && same && few >= 7 && back / all > 0.6 && most * 3.01 <= Clash.MOST && spots.size > 10);
+  check(`파란 칸은 아무 데나 나오고 누를 시간이 있다 (${few}~${most}칸, 기다리는 동안 방향을 바꾸는 칸 ${Math.round(back / all * 100)}%)`, fine && same && few >= 7 && back / all > 0.6 && most * 3 <= Clash.MOST && Clash.size(-500) === 1 && Clash.size(Clash.TIME) < 0.5 && spots.size > 10);
 }
 for (const player of [0, 1]) {
   let s = R.createPractice(player, 5), total = 0, ok = true;

@@ -7,6 +7,8 @@ const Clash = (() => {
   const TIME = PASSES.reduce((sum, ms) => sum + ms, 0);
   const LEAST = 480; // 다음 칸까지 걸리는 가장 짧은 시간
   const PERFECT = 0.06, GOOD = 0.17; // 칸의 가운데에서 이만큼 안이면 완벽(3점), 좋아(1점). 바의 길이가 1
+  const LAST = 0.45; // 끝날 때 칸의 크기. 처음은 1이고 5초 동안 고르게 작아진다
+  const size = (ms) => 1 - (1 - LAST) * Math.max(0, Math.min(1, ms / TIME));
   // 시작하고 ms가 지났을 때 표시의 자리. pass: 몇 번째로 지나가는 중인지
   function place(ms) {
     let pass = 0;
@@ -38,39 +40,38 @@ const Clash = (() => {
         if (Math.abs(spot(aim, aim.from) - before.x) < 0.16) continue;
         const gap = (ms) => place(ms).x - spot(aim, ms);
         let t = aim.from;
-        while (t < TIME && Math.abs(gap(t)) > GOOD) t += 4;
+        while (t < TIME && Math.abs(gap(t)) > GOOD * size(t)) t += 4;
         const side = Math.sign(gap(t));
         aim.enter = t;
-        while (t < TIME && Math.abs(gap(t)) <= GOOD) { t += 4; if (!aim.when && Math.sign(gap(t)) !== side) aim.when = t; }
+        while (t < TIME && Math.abs(gap(t)) <= GOOD * size(t)) { t += 4; if (!aim.when && Math.sign(gap(t)) !== side) aim.when = t; }
         aim.until = t;
         // 알아보고 누를 틈이 있고, 표시가 칸을 제대로 가로질러야 한다
         const wait = aim.when - before.when, inside = aim.until - aim.enter;
-        if (t < TIME && aim.when && Math.sign(gap(t)) !== side && aim.enter - aim.from >= 200 && inside >= 110 && inside <= 380 && wait >= LEAST && wait <= LEAST + 260 + i * 5) next = aim;
+        if (t < TIME && aim.when && Math.sign(gap(t)) !== side && aim.enter - aim.from >= 200 && inside >= 110 * size(aim.when) && inside <= 380 * size(aim.when) && wait >= LEAST && wait <= LEAST + 260 + i * 5) next = aim;
       }
       if (!next) return list;
       list.push(next);
       before = { when: next.when, until: next.until, x: spot(next, next.until) };
     }
   }
-  // near: 칸의 가운데에 가까운 정도(0~1). 점수가 같을 때 더 정확한 쪽을 가린다.
-  function grade(x, middle) {
-    const off = Math.abs(x - middle);
-    return { gain: off <= PERFECT ? 3 : off <= GOOD ? 1 : 0, near: Math.max(0, 1 - off / GOOD) };
+  // 표시가 x, 칸의 가운데가 middle일 때 ms에 누르면 얻는 점수
+  function grade(x, middle, ms) {
+    const off = Math.abs(x - middle) / size(ms);
+    return off <= PERFECT ? 3 : off <= GOOD ? 1 : 0;
   }
-  // 컴퓨터가 누를 자리를 미리 정해 둔다. 시각을 주면 그때까지의 점수를 알려 준다.
+  // 컴퓨터가 누를 자리를 미리 정해 둔다. 칸이 작아질수록 컴퓨터도 더 자주 빗나간다. 시각을 주면 그때까지의 점수를 알려 준다.
   function computer(list, rand = Math.random) {
     const presses = list.map((aim) => {
-      const luck = rand(), off = (luck < 0.35 ? rand() * PERFECT : luck < 0.72 ? PERFECT + rand() * (GOOD - PERFECT) : GOOD + 0.01 + rand() * 0.06) * (rand() < 0.5 ? -1 : 1);
+      const luck = rand() / size(aim.when), off = (luck < 0.36 ? rand() * PERFECT : luck < 0.75 ? PERFECT + rand() * (GOOD - PERFECT) : GOOD + 0.01 + rand() * 0.06) * (rand() < 0.5 ? -1 : 1);
       const time = Math.min(TIME - 1, aim.when + (off < 0 ? aim.when - aim.enter : aim.until - aim.when) * off / GOOD), at = place(time).x;
-      return { when: time, at, points: score(grade(at, spot(aim, time))) };
+      return { when: time, at, points: grade(at, spot(aim, time), time) };
     });
     return (time) => {
       const past = presses.filter((p) => p.when <= time);
       return { points: past.reduce((sum, p) => sum + p.points, 0), at: past.at(-1)?.at, done: time >= TIME };
     };
   }
-  const score = ({ gain, near }) => gain + near / 100;
-  return { PASSES, TIME, PERFECT, GOOD, MOST: Math.ceil(TIME / LEAST) * 3.01, place, spot, aims, grade, score, computer };
+  return { PASSES, TIME, PERFECT, GOOD, MOST: Math.ceil(TIME / LEAST) * 3, place, spot, size, aims, grade, computer };
 })();
 
 // stage: 전투 화면, onHit(gain): 누군가 눌렀을 때
@@ -85,8 +86,6 @@ function buildClash(root, { stage, onHit, calm }) {
   const timer = make('div', 'timer'), top = make('div', 'top', sides[0].box, timer, sides[1].box);
   const cursor = make('i', 'cursor'), zone = make('div', 'zone', make('i', 'good'), make('i', 'perfect')), track = make('div', 'track', zone, cursor), note = make('p', 'note');
   const pads = [0, 1].map((i) => { const pad = make('button', `pad p${i}`, make('span', '')); pad.type = 'button'; return pad; });
-  track.style.setProperty('--good', Clash.GOOD * 200 + '%');
-  track.style.setProperty('--perfect', Clash.PERFECT * 200 + '%');
   const board = make('div', 'board', top, track, note);
   root.append(base, seamLine, board, bands, ...pads);
   stage.append(white); // 맞대결 화면이 닫힌 뒤에도 하얀 빛이 남아서 사라진다
@@ -169,10 +168,10 @@ function buildClash(root, { stage, onHit, calm }) {
     if (k > 0 && time < now.aims[k - 1].until + LATE) k--; // 조금 늦게 누른 것이 다음 칸까지 날리지 않게 한다
     if (k >= now.aims.length || now.used[side] >= k) return; // 칸마다 한 번만. 마구 눌러도 소용없다
     now.used[side] = k;
-    const result = Clash.grade(x, Clash.spot(now.aims[k], time));
-    now.points[side] += Clash.score(result);
+    const gain = Clash.grade(x, Clash.spot(now.aims[k], time), time);
+    now.points[side] += gain;
     mark(side, x);
-    tell(side, result.gain);
+    tell(side, gain);
     if (!now.two) now.onPress(now.points[0], x);
   }
   pads.forEach((pad, side) => pad.addEventListener('pointerdown', (event) => { event.preventDefault(); press(side); }));
@@ -184,10 +183,14 @@ function buildClash(root, { stage, onHit, calm }) {
     if (!event.repeat) press(side);
   });
 
-  // k번째 파란 칸을 그 시각의 자리에 놓는다. 더 없으면 숨긴다.
+  // k번째 파란 칸을 그 시각의 자리와 크기로 놓는다. 더 없으면 숨긴다.
   function moveZone(k, time) {
     const aim = now.aims[k];
-    if (aim) zone.style.left = Clash.spot(aim, time) * 100 + '%';
+    if (aim) {
+      zone.style.left = Clash.spot(aim, time) * 100 + '%';
+      zone.style.setProperty('--good', Clash.GOOD * 200 * Clash.size(time) + '%');
+      zone.style.setProperty('--perfect', Clash.PERFECT * 200 * Clash.size(time) + '%');
+    }
     if (now.zone === k) return;
     now.zone = k;
     zone.hidden = !aim;
@@ -242,14 +245,14 @@ function buildClash(root, { stage, onHit, calm }) {
       if (!now.two && time >= 0) {
         const news = now.rival(time);
         if (news && news.points !== now.points[1]) {
-          const gain = Math.round(news.points - now.points[1]);
+          const gain = news.points - now.points[1];
           now.points[1] = news.points;
           if (Number.isFinite(news.at)) mark(1, news.at);
           tell(1, gain >= 3 ? 3 : gain > 0 ? 1 : 0);
         }
         now.rivalDone = !!news?.done;
       }
-      sides.forEach(({ points }, i) => { points.textContent = Math.floor(now.points[i] + 1e-6); });
+      sides.forEach(({ points }, i) => { points.textContent = now.points[i]; });
       cursor.style.left = Clash.place(Math.max(0, Math.min(Clash.TIME - 1, time))).x * 100 + '%';
       const next = now.aims.findIndex((aim) => time <= aim.until);
       moveZone(next < 0 ? now.aims.length : next, time);
@@ -277,15 +280,15 @@ function buildClash(root, { stage, onHit, calm }) {
         resolve([...now.points]);
       }
     },
-    // 결과가 나왔다. scores: 확정된 [왼쪽, 오른쪽] 점수
-    finish(side, scores) {
+    // 결과가 나왔다. scores: 확정된 [왼쪽, 오른쪽] 점수, tie: 동점이면 승부를 가른 [왼쪽, 오른쪽] 체력+주력
+    finish(side, scores, tie) {
       if (!now) return Promise.resolve();
       now.points = [...scores];
       now.over = true;
       timer.textContent = '끝!';
-      note.textContent = '';
+      note.textContent = tie ? `동점! 남은 체력+주력 ${tie[0]} : ${tie[1]}` : '';
       root.classList.add('over');
-      return new Promise((done) => { now.win = { side, from: now.seam, start: performance.now() + 450, done }; });
+      return new Promise((done) => { now.win = { side, from: now.seam, start: performance.now() + (tie ? 1700 : 450), done }; });
     },
     stop() {
       const resolve = now?.resolve, done = now?.win?.done;

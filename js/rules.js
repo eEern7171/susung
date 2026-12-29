@@ -196,13 +196,14 @@
       emit({ type: 'guard', player });
     } else if (action.kind === 'domain') {
       let won = true;
-      if (clash) { // 점수가 똑같으면 먼저 펼친 쪽이 버틴다
+      if (clash) { // 점수가 똑같으면 남은 체력(%)과 주력을 더한 값이 큰 쪽이 이긴다. 그것도 같으면 먼저 펼친 쪽이 버틴다
         const points = [0, 1].map((i) => (Number.isFinite(scores?.[i]) ? scores[i] : random(state)));
-        won = points[player] > points[target];
+        const tie = points[0] === points[1] ? state.players.map((p) => Math.round(p.hp / maxHpOf(p.fighter) * 100) + p.energy) : null;
+        won = (tie ?? points)[player] > (tie ?? points)[target];
         const loser = won ? foe : me;
         if (won ? foe.dice : action.dice) halve(loser);
         Object.assign(loser, { domain: 0, dice: null });
-        emit({ type: 'clash', player, target, scores: points, winner: won ? player : target });
+        emit({ type: 'clash', player, target, scores: points, tie, winner: won ? player : target });
       }
       const damage = won && action.power ? weaken(action.power * (me.fever > 0 ? CONFIG.feverPower : 1)) : 0;
       if (won) Object.assign(me, { domain: action.turns, opened: state.turn });

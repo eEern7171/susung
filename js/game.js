@@ -1976,7 +1976,7 @@
       '기술을 쓰려면 주력이 필요해요. 내 차례가 올 때마다 10씩 회복해요. 유현민은 5씩 회복해요.',
       '주력 모으기: 주력 +40. 유경빈은 +30, 유현민은 +20이에요.',
       '회복: 체력을 25 채우고 차례를 넘겨요. 누구나 한 판에 3번 쓸 수 있어요.',
-      '체력은 200이에요. 양형우는 두꺼운 피부 덕분에 250이고, 임용현은 300이에요.',
+      '체력은 200이에요. 두꺼운 피부가 있는 양형우와 임용현은 300이에요.',
       '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
       '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 공격 2번의 피해를 70% 줄여요. 연타는 한 대를 한 번으로 세요.',
       '행운(임용현): 탁구공을 던질 때마다 차요. 하얀 공은 피해 6에 행운 5%, 노란 공은 9에 10%, 빨간 공은 14에 20%, 초록 공은 22에 40%예요. 좋은 공일수록 드물게 나와요. 스매시는 행운이 5% 차요.',
@@ -1985,6 +1985,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '임용현에게도 두꺼운 피부 패시브가 생겼어요. 두꺼운 피부가 있는 양형우와 임용현의 최대 체력은 300이에요.',
       '탁구공은 색깔에 따라 더 아파요. 하양 6, 노랑 9, 빨강 14, 초록 22예요. 잭팟 동안에는 행운이 100%가 되고, 탁구공의 흑섬 확률이 50%가 돼요.',
       '임용현의 영역 전개가 원래 느낌으로 돌아왔고, 기계와 속도선, 카메라가 더 부드럽고 또렷해졌어요. 임용현은 가만히 서 있어요.',
       '임용현에게 행운이 생겼어요. 탁구공 색깔에 따라 행운이 차고, 50%부터 영역 전개를 쓸 수 있어요.',
@@ -2157,11 +2158,11 @@
     };
     battle.players[0].hp = Rules.maxHpOf(who) - 100; // 회복하는 것이 보이게
     if (action?.needLuck) battle.players[0].luck = CONFIG.maxLuck;
-    if (id === 'passive' && FIGHTERS[who].luck) { // 네 가지 색의 공을 차례대로 던지는 모습
-      for (const ball of Rules.BALLS) act(0, first, (e) => e.ball === ball.id && !e.crit);
+    if (id === 'luck') { // 네 가지 색의 공을 차례대로 던지는 모습
+      for (const ball of Rules.BALLS) act(0, Object.keys(FIGHTERS[who].skills)[0], (e) => e.ball === ball.id && !e.crit);
       return events;
     }
-    if (id === 'passive') { act(1, first); act(1, second); return events; } // 맞고 버티는 모습
+    if (id === 'skin') { act(1, first); act(1, second); return events; } // 맞고 버티는 모습
     const flashy = take % 2 === 1 && Guide.canCrit(action); // 한 번은 보통, 한 번은 흑섬
     act(0, id, (e) => !!(e.crit || e.hits?.some((hit) => hit.crit)) === flashy && (!action.dice || e.players[0].dice[0] === e.players[0].dice[1]));
     if (action.kind === 'guard') { act(1, first); act(1, second); } // 배리어로 막는 모습
@@ -2183,13 +2184,14 @@
       await wait(700);
     }
   }
+  const NO_PASSIVE = { name: '패시브 준비 중' };
   function showSkill(id) {
-    const { passive } = FIGHTERS[guide], action = id === 'passive' ? passive ?? { name: '패시브 준비 중' } : Rules.getActions(guide)[id];
+    const passive = FIGHTERS[guide].passives?.[id], action = passive ?? Rules.getActions(guide)[id] ?? NO_PASSIVE;
     for (const button of $('guideSkills').querySelectorAll('button')) button.setAttribute('aria-pressed', button.dataset.id === id);
     $('skillName').textContent = action.name;
     $('skillCost').textContent = action.cost ? `주력 ${action.cost}` : '';
     // *별표* 사이는 밝게
-    $('skillText').replaceChildren(...(id === 'passive' ? Guide.passive(guide) : Guide.text(guide, id)).split('*').map((part, i) => (i % 2 ? make('em', '', part) : part)));
+    $('skillText').replaceChildren(...(action.desc ? Guide.text(guide, id) : Guide.passive(guide, id)).split('*').map((part, i) => (i % 2 ? make('em', '', part) : part)));
     startClip(() => { if (action.desc || passive) playClip(guide, id); }); // 빈 패시브 자리는 서 있기만 한다
   }
   function startClip(run) {
@@ -2214,8 +2216,9 @@
       $('skillText').textContent = '스킬이 생기면 여기에서 설명과 영상을 볼 수 있어요.';
       return startClip(() => {});
     }
+    const passives = ROSTER[who].passives ?? { passive: NO_PASSIVE };
     const button = ([id, { name: skill, cost }]) => {
-      const label = { passive: '패시브', charge: '모으기', heal: '회복' }[id]; // 작게 나오는 앞쪽 세 칸
+      const label = passives[id] ? '패시브' : { charge: '모으기', heal: '회복' }[id]; // 작게 나오는 앞쪽 칸
       const el = make('button', label ? 'small' : ''), img = make('img');
       el.type = 'button';
       el.dataset.id = id;
@@ -2228,7 +2231,7 @@
       return el;
     };
     const { charge, heal } = Rules.getActions(who);
-    $('guideSkills').replaceChildren(...Object.entries({ passive: ROSTER[who].passive ?? { name: '패시브 준비 중' }, charge, heal }).map(button), make('i'), ...Object.entries(skills).map(button));
+    $('guideSkills').replaceChildren(...Object.entries({ ...passives, charge, heal }).map(button), make('i'), ...Object.entries(skills).map(button));
     showSkill(Object.keys(skills)[0]);
   }
   function openGuide() {

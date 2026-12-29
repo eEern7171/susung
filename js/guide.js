@@ -44,11 +44,11 @@ const Guide = (() => {
     heal: (a, { name }) => `${{ 양형우: '쫀드기를 먹고', 임용현: '치즈 감자칩을 먹고' }[name] ?? '한쪽 무릎을 꿇고 숨을 골라서'} 체력을 *${a.heal}* 회복해요. 한 판에 *${CONFIG.healUses}번*까지 쓸 수 있어요.`,
   };
   const PASSIVES = {
-    양형우: ({ maxHp }) => `두꺼운 피부 덕분에 최대 체력이 *${maxHp}*이에요.`,
-    임용현: () => `탁구공을 던지면 공 색깔이 무작위로 정해지고 행운이 차요. ${Rules.BALLS.map((b) => `${b.name} 공 *${b.luck}%*`).join(', ')} 순서로 많이 차지만 그만큼 드물게 나와요. `
+    skin: ({ maxHp }) => `두꺼운 피부 덕분에 최대 체력이 *${maxHp}*이에요.`,
+    luck: () => `탁구공을 던지면 공 색깔이 무작위로 정해지고 행운이 차요. ${Rules.BALLS.map((b) => `${b.name} 공 *${b.luck}%*`).join(', ')} 순서로 많이 차지만 그만큼 드물게 나와요. `
       + '행운이 *50%*가 되면 영역 전개를 쓸 수 있고, *100%*에 가까울 때 펼칠수록 주사위에서 같은 숫자가 잘 나와요.',
   };
-  const passive = (who) => PASSIVES[FIGHTERS[who].name]?.(FIGHTERS[who]) ?? '패시브가 생기면 여기에서 설명을 볼 수 있어요.';
+  const passive = (who, id) => PASSIVES[id]?.(FIGHTERS[who]) ?? '패시브가 생기면 여기에서 설명을 볼 수 있어요.';
 
   // who: 캐릭터 번호
   const canCrit = (a) => !!a.power && !a.noCrit && a.kind !== 'domain';
@@ -84,8 +84,6 @@ const Guide = (() => {
 
   const ART = {
     양형우: {
-      passive: draw('#1c0a04', '#8a4a22', `<path d="M32 5l23 8v17c0 15-10 24-23 30C19 54 9 45 9 30V13z" fill="#ff9d4d" ${GLOW}/><path d="M32 5l23 8v17c0 15-10 24-23 30C19 54 9 45 9 30V13z" fill="#7a3f1c" stroke="#2a1206" stroke-width="2"/><path d="M32 11l17 6v13c0 11-7 18-17 23-10-5-17-12-17-23V17z" fill="url(#skin)"/>`
-        + '<path d="M32 44C17 34 20 22 26.500 22c3 0 4.700 2 5.500 4 .8-2 2.500-4 5.500-4C44 22 47 34 32 44z" fill="#e0303c" stroke="#6d0d17" stroke-width="1.500"/>'),
       punch: draw('#2a0705', '#a8260f', `<polygon points="${star(32, 32, 11, 33, 19)}" fill="#ff7a1f" ${GLOW}/><polygon points="${star(32, 32, 11, 30, 18)}" fill="url(#fire)"/>${fist('url(#skin)', '#4a1206')}`),
       devour: draw('#120204', '#6d0d17', '<path d="M4 20Q32 2 60 20v24Q32 62 4 44z" fill="#1a0206"/>'
         + '<g fill="#fff" stroke="#3a0a10" stroke-width="1.200" stroke-linejoin="round"><path d="M5 17l5 17 6-20zM16 13l6 20 7-22zM28 10.500l4 24 4-24zM35 11l7 22 6-20zM48 14l6 20 5-17z"/><path d="M8 48l6-13 6 16zM20 51l6-15 5.500 17zM32.500 53l5.500-17 6 15zM44 51l6-16 6 13z"/></g>'
@@ -132,13 +130,15 @@ const Guide = (() => {
   const leaf = (turn) => `<path transform="rotate(${turn} 32 30)" d="M32 29C21 27 15 19 19 12c3-5 10-5 13 1 3-6 10-6 13-1 4 7-2 15-13 17z"/>`;
   const clover = [45, 135, 225, 315].map(leaf).join('');
   ART.임용현 = {
-    passive: draw('#04180a', '#1c6a34', `<g fill="#5dff86" ${GLOW}>${clover}</g><path d="M32 31c1 11 4 20 11 27" fill="none" stroke="#0a3a1a" stroke-width="7" stroke-linecap="round"/><path d="M32 31c1 11 4 20 11 27" fill="none" stroke="#58d873" stroke-width="3.500" stroke-linecap="round"/><g fill="#4fdc72" stroke="#0a3a1a" stroke-width="2" stroke-linejoin="round">${clover}</g>`),
+    luck: draw('#04180a', '#1c6a34', `<g fill="#5dff86" ${GLOW}>${clover}</g><path d="M32 31c1 11 4 20 11 27" fill="none" stroke="#0a3a1a" stroke-width="7" stroke-linecap="round"/><path d="M32 31c1 11 4 20 11 27" fill="none" stroke="#58d873" stroke-width="3.500" stroke-linecap="round"/><g fill="#4fdc72" stroke="#0a3a1a" stroke-width="2" stroke-linejoin="round">${clover}</g>`),
     pingpong: draw('#1f0d02', '#9a4a0c', `<path d="M4 58L38 26M2 44l24-20M18 62l24-22" stroke="#ffd9a8" stroke-width="3" stroke-linecap="round" opacity=".6"/><circle cx="43" cy="22" r="15" fill="#ff8a1c" ${GLOW}/><circle cx="43" cy="22" r="13.500" fill="#ff8a1c" stroke="#5a2600" stroke-width="2"/><path d="M34 17c2-4 6-6 10-6" fill="none" stroke="#ffe3c2" stroke-width="3.500" stroke-linecap="round"/>`),
     smash: draw('#1c0407', '#94202b', `<polygon points="${star(46, 45, 9, 18, 7)}" fill="#ffd34d" ${GLOW}/><polygon points="${star(46, 45, 9, 15, 6)}" fill="#fff0c2"/><circle cx="46" cy="45" r="6" fill="#ff8a1c" stroke="#5a2600" stroke-width="1.500"/>`
       + '<g transform="rotate(-42 26 26)" stroke="#2a0a0c" stroke-width="2"><rect x="22" y="-4" width="8" height="18" rx="2" fill="#c99758"/><circle cx="26" cy="27" r="15" fill="#e0303c"/><path d="M14 18h24" stroke="#c99758" stroke-width="4"/></g>'),
     domain: draw('#7d8796', '#f4f6fa', `<circle cx="32" cy="34" r="22" fill="#ffd34d" ${GLOW} opacity=".8"/>${die(18, 24, 24, -14, 6)}${die(46, 23, 24, 12, 6)}${die(32, 45, 25, -4, 6)}`),
   };
   const COMMON_ART = {
+    skin: draw('#1c0a04', '#8a4a22', `<path d="M32 5l23 8v17c0 15-10 24-23 30C19 54 9 45 9 30V13z" fill="#ff9d4d" ${GLOW}/><path d="M32 5l23 8v17c0 15-10 24-23 30C19 54 9 45 9 30V13z" fill="#7a3f1c" stroke="#2a1206" stroke-width="2"/><path d="M32 11l17 6v13c0 11-7 18-17 23-10-5-17-12-17-23V17z" fill="url(#skin)"/>`
+        + '<path d="M32 44C17 34 20 22 26.500 22c3 0 4.700 2 5.500 4 .8-2 2.500-4 5.500-4C44 22 47 34 32 44z" fill="#e0303c" stroke="#6d0d17" stroke-width="1.500"/>'),
     charge: draw('#031029', '#1450a8', `<path d="M32 5c3 12 17 18 17 34a17 17 0 0 1-34 0c0-9 5-13 7-20 3 3 5 6 5 9 4-5 6-13 5-23z" fill="#2f8dff" ${GLOW}/><path d="M32 5c3 12 17 18 17 34a17 17 0 0 1-34 0c0-9 5-13 7-20 3 3 5 6 5 9 4-5 6-13 5-23z" fill="#3f9bff"/>`
       + '<path d="M33 25c2 7 9 10 9 18a10 10 0 0 1-20 0c0-5 3-7 4-11 2 1 3 3 3 5 3-3 4-7 4-12z" fill="#a5dbff"/><path d="M32 39c1 4 4 5 4 8.500a4 4 0 0 1-8 0c0-3.500 3-4.500 4-8.500z" fill="#fff"/>'),
     heal: draw('#03170b', '#127038', `<path d="M25 11h14v14h14v14H39v14H25V39H11V25h14z" fill="#3dff86" ${GLOW}/><path d="M25 11h14v14h14v14H39v14H25V39H11V25h14z" fill="#3fd977" stroke="#0a3a1c" stroke-width="2" stroke-linejoin="round"/><path d="M28 14h8v14h14v8H36v14h-8V36H14v-8h14z" fill="#e4ffee"/>`),

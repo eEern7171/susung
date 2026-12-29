@@ -85,7 +85,7 @@ const last = (x) => x.events[x.events.length - 1];
   let absorbs = true;
   for (let i = 0; i < 500; i++) {
     const y = bite(100, i * 7919), e = y.events[0];
-    absorbs = absorbs && !e.crit && e.damage === 20 && y.state.players[0].hp === 108;
+    absorbs = absorbs && !e.crit && e.damage === 20 && y.state.players[0].hp === 110;
   }
   const crits = (player, id) => {
     let n = 0;
@@ -102,9 +102,9 @@ const last = (x) => x.events[x.events.length - 1];
   }
   check('영역 안에서는 매콤 펀치만 치명타가 꼭 터진다 (피해 23)', sure === 500);
   check('청뢰의 치명타는 그대로 모든 공격에서 터진다', ['punch', 'spear', 'shock', 'thunder'].every((id) => often(crits(1, id))));
-  check('양형우의 최대 체력은 250, 다른 캐릭터는 200', [0, 1, 2, 3].map(R.maxHpOf).join() === '250,200,200,200' && R.createBattle(1, [0, 3]).players.map((p) => p.hp).join() === '250,200');
-  check('포식은 피해 20을 주고 잃은 체력의 5%를 회복한다', absorbs && bite(250, 1).events[0].damage === 20);
-  check('포식은 조금 다쳤으면 조금만, 안 다쳤으면 회복하지 않는다', bite(230, 1).state.players[0].hp === 231 && bite(250, 1).events[0].absorbed === 0);
+  check('두꺼운 피부가 있는 양형우와 임용현의 최대 체력은 300, 다른 캐릭터는 200', [0, 1, 2, 3, 4].map(R.maxHpOf).join() === '300,200,200,200,300' && [0, 1, 2, 3, 4].every((k) => !!R.FIGHTERS[k].passives?.skin === (R.maxHpOf(k) === 300)) && R.createBattle(1, [0, 3]).players.map((p) => p.hp).join() === '300,200');
+  check('포식은 피해 20을 주고 잃은 체력의 5%를 회복한다', absorbs && bite(300, 1).events[0].damage === 20);
+  check('포식은 조금 다쳤으면 조금만, 안 다쳤으면 회복하지 않는다', bite(280, 1).state.players[0].hp === 281 && bite(300, 1).events[0].absorbed === 0);
   let always = true;
   for (const p of [0, 1]) for (const id in R.FIGHTERS[p].skills) if (!['domain', 'cancel'].includes(id)) for (let i = 0; i < 500; i++) {
     const b = battle(p); b.players[p].energy = 100; b.rng = i * 104729;

@@ -40,7 +40,7 @@
   ];
 
   // regen: 내 차례가 올 때마다 회복하는 주력, gain: 주력 모으기로 얻는 주력 (없으면 모두와 같다)
-  // passive: 늘 켜져 있는 능력. 효과는 옆의 숫자(maxHp 등)로 낸다. 없으면 설명 화면에 '준비 중'으로 나온다
+  // passives: 늘 켜져 있는 능력. 효과는 옆의 값으로 낸다(skin은 maxHp, luck은 luck). 없으면 설명 화면에 '준비 중'으로 나온다
   // blocks: 배리어가 피해를 줄여 주는 공격 횟수. 연타는 한 대를 한 번으로 친다
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴
   // dice: 주사위 영역. 안에서 rolls 기술을 쓰면 고른 주사위도 굴린다. 3개가 같으면 영역이 깨지고 잭팟(fever)이 터진다
@@ -48,7 +48,7 @@
   // luck: true: 행운 게이지가 있는 캐릭터
   const FIGHTERS = [
     {
-      name: '양형우', maxHp: 250, passive: { name: '두꺼운 피부' },
+      name: '양형우', maxHp: 300, passives: { skin: { name: '두꺼운 피부' } },
       skills: {
         punch: { name: '매콤 펀치', kind: 'melee', cost: 0, power: 10, accuracy: 1, domainCrit: true, desc: '피해 10' },
         devour: { name: '포식', kind: 'bite', cost: 30, power: 20, accuracy: 1, absorb: 0.05, noCrit: true, desc: '피해 20, 잃은 체력의 5% 회복' },
@@ -82,7 +82,7 @@
       },
     },
     {
-      name: '임용현', maxHp: 300, luck: true, passive: { name: '행운' },
+      name: '임용현', maxHp: 300, luck: true, passives: { luck: { name: '행운' }, skin: { name: '두꺼운 피부' } },
       skills: {
         pingpong: { name: '탁구공', kind: 'ball', cost: 0, power: 6, accuracy: 1, rolls: true, balls: true, desc: '색깔에 따라 피해 6~22, 행운이 차요' },
         smash: { name: '스매시', kind: 'smash', cost: 30, power: 20, accuracy: 1, rolls: true, luck: 5, desc: '피해 20, 행운 +5%' },

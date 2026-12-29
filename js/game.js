@@ -1698,6 +1698,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '캐릭터 설명을 누르면 늘 양형우부터 나와요.',
       '노이즈 캔슬링이 턴과 상관없이 상대의 공격 2번을 막아요.',
       '양형우의 매콤 펀치와 영역 전개의 피해가 10으로 줄었어요.',
       '치명타가 모두 흑섬으로 바뀌었어요. 유경빈의 지건과 청뢰의 공격에서도 흑섬이 터져요.',
@@ -1929,7 +1930,7 @@
     $('sheet').hidden = true;
     $('guide').hidden = false;
     document.body.classList.add('guiding');
-    showFighter(picked);
+    showFighter(0); // 늘 첫 캐릭터(양형우)부터 보여 준다
     resize();
     $('closeGuide').focus({ preventScroll: true });
   }

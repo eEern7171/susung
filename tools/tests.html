@@ -137,6 +137,27 @@ const last = (x) => x.events[x.events.length - 1];
   check('유경빈의 지건은 피해 12, 주력 0', hit.damage === (hit.crit ? 18 : 12) && jab.state.players[1].energy === s.players[1].energy);
   check('유경빈의 지랄하기는 피해 30, 주력 30', wild.state.players[0].hp === R.CONFIG.maxHp - 30 && wild.state.players[1].energy === s.players[1].energy - 30);
   check('자리마다 캐릭터가 기록되고 다른 캐릭터의 기술은 쓸 수 없다', s.players.map((p) => p.fighter).join() === '0,2' && !R.canUse(s, 1, 'devour') && !R.canUse(s, 1, 'spear'));
+  {
+    let b = R.createBattle(1, [0, 2]); b.current = 1; b.players.forEach((p) => { p.energy = 100; });
+    b = R.takeTurn(b, 'frenzy').state;
+    check('지랄하기에 맞으면 2턴 동안 혼돈에 걸린다', b.players[0].confused === 2 && b.players[1].confused === 0);
+    let slips = 0, right = true;
+    for (let i = 0; i < 4000; i++) {
+      b.rng = i * 7919;
+      const { state, events } = R.takeTurn(b, 'devour'), e = events[0];
+      right = right && state.players[0].confused === 1;
+      if (e.type !== 'slip') { right = right && state.players[0].energy === 70; continue; }
+      slips++;
+      right = right && state.players[0].hp === b.players[0].hp - 10 && state.players[0].energy === 100 && state.players[1].hp === b.players[1].hp && state.current === 1;
+    }
+    check('혼돈일 때 공격하면 15%로 자기를 때리고 주력은 그대로다', right && slips > 510 && slips < 690);
+    check('주력 모으기, 회복, 노이즈 캔슬링은 혼돈의 영향을 받지 않는다', ['charge', 'heal', 'cancel'].every((id) => [...Array(200)].every((_, i) => { b.rng = i * 7919; return R.takeTurn(b, id).events[0].type !== 'slip'; })));
+    let c = R.takeTurn(b, 'charge').state; c = R.takeTurn(c, 'punch').state; c = R.takeTurn(c, 'charge').state;
+    check('혼돈은 2턴이 지나면 풀린다', c.players[0].confused === 0);
+    b.players[0].hp = 10;
+    let last; for (let i = 0; !last; i++) { b.rng = i * 7919; const r = R.takeTurn(b, 'punch'); if (r.events[0].type === 'slip') last = r; }
+    check('자기를 때려서 체력이 0이 되면 상대가 이긴다', last.state.winner === 1 && last.events[1].type === 'end');
+  }
   check('유경빈으로도 연습할 수 있다', R.createPractice(1, 5, [0, 2]).players[1].fighter === 2);
 }
 {

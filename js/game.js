@@ -129,6 +129,12 @@
     wear: { turn: 0.25, spine: 0.05, armL: -2.1, foreL: -2.0, armR: -2.1, foreR: -2.0, armLz: 0.28, armRz: 0.28, legL: -0.25, shinL: 0.35, legR: 0.18, shinR: 0.3, head: 0.16 },
     // 배리어 안에서 버티는 자세
     brace: { turn: 0.15, spine: 0.12, armL: -1.0, foreL: -1.7, armR: -0.8, foreR: -1.8, armLz: 0.3, armRz: 0.3, legL: -0.45, shinL: 0.6, legR: 0.35, shinR: 0.45, head: 0.1 },
+    // 혼돈: 좌우로 비틀거리다가 → 주먹을 들고 → 자기 얼굴을 때린다.
+    dazeL: { turn: 0.5, spine: 0.16, lean: 0.24, tip: 0.35, head: 0.25, armL: -0.15, foreL: -0.3, armR: 0.1, foreR: -0.25, armLz: 0.5, armRz: 0.3, legL: -0.3, shinL: 0.4, legR: 0.25, shinR: 0.35 },
+    dazeR: { turn: 0.5, spine: 0.1, lean: -0.24, tip: -0.35, head: 0.2, armL: 0.1, foreL: -0.25, armR: -0.15, foreR: -0.3, armLz: 0.3, armRz: 0.5, legL: -0.35, shinL: 0.5, legR: 0.2, shinR: 0.25 },
+    cock: { turn: 0.6, spine: 0, head: 0.05, armL: -0.1, foreL: -0.5, armR: -1.0, foreR: -0.9, armRz: 0.75, legL: -0.4, shinL: 0.45, legR: 0.3, shinR: 0.25 },
+    bonk: { turn: 0.6, spine: -0.1, head: -0.1, tip: 0.1, armL: 0.1, foreL: -0.5, armR: -1.75, foreR: -2.3, armRz: 0.15, legL: -0.4, shinL: 0.45, legR: 0.3, shinR: 0.25 },
+    bonked: { turn: 0.55, spine: -0.32, head: -0.45, tip: 0.35, lean: 0.12, armL: -0.5, foreL: -0.4, armR: -1.2, foreR: -1.9, armLz: 0.5, armRz: 0.35, legL: -0.6, shinL: 0.4, legR: 0.2, shinR: 0.45 },
     hurtBody: { turn: 0.12, spine: -0.3, armL: -1.0, foreL: -0.45, armR: -1.1, foreR: -0.45, armLz: 0.34, armRz: 0.34, legL: -0.6, shinL: 0.4, legR: 0.25, shinR: 0.5, head: 0.12, twist: 0.12 },
     hurtHead: { turn: 0.1, spine: -0.24, twist: -0.3, armL: -0.7, foreL: -0.9, armR: -0.5, foreR: -0.9, legL: -0.5, shinL: 0.4, legR: 0.3, shinR: 0.4, head: -0.3 },
   });
@@ -332,6 +338,7 @@
         man.headset.update();
         man.barrier.update(time, root.position.x);
       }
+      man.halo.update(time);
     };
     if (look.own) {
       const hands = [joints.foreL.children[1], joints.foreR.children[1]];
@@ -343,9 +350,11 @@
       man.finger = mesh(new THREE.CapsuleGeometry(0.033, 0.2, 6, 14), skin, joints.foreR, 0, -0.57, 0);
       man.finger.castShadow = true;
     }
+    man.halo = buildHalo(man);
     man.guarded = false; // 배리어가 펼쳐져 있는지
     man.reset = () => {
       man.resets++;
+      man.halo.clear();
       if (man.snack) man.snack.show(false);
       if (man.finger) man.finger.visible = false;
       if (man.headset) {
@@ -581,6 +590,50 @@
     const at = (d) => foe.homeX + away * d * far, end = 800;
     const move = flow(foe, [[0, from, at(0)], [85, hurt, at(0.22)], [260, hurt, at(0.45)], [430, hurt, at(0.47)], [end, alive ? 'idle' : hurt, at(0)]]);
     return tween(end * pace, (u) => move(u * end));
+  }
+
+  // 혼돈에 걸린 동안 머리 위에서 별이 돈다.
+  function buildHalo(man) {
+    const group = new THREE.Group(), shape = new THREE.Shape();
+    for (let i = 0; i < 10; i++) shape.lineTo(Math.sin(i * Math.PI / 5) * (i % 2 ? 0.058 : 0.13), Math.cos(i * Math.PI / 5) * (i % 2 ? 0.058 : 0.13));
+    const paint = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide });
+    const star = new THREE.ShapeGeometry(shape), gold = paint(0xffd83d, 1), violet = paint(0xb65cff, 1);
+    const stars = Array.from({ length: 4 }, (_, i) => new THREE.Mesh(star, i % 2 ? violet : gold));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.012, 6, 48), paint(0xb65cff, 0.6));
+    ring.rotation.x = Math.PI / 2;
+    group.add(ring, ...stars);
+    for (const o of group.children) o.renderOrder = FRONT;
+    group.visible = false;
+    scene.add(group);
+    const spot = new THREE.Vector3();
+    return {
+      on: false,
+      clear() { this.on = group.visible = false; }, // 자리에서 물러난 캐릭터는 update가 불리지 않으므로 바로 숨긴다
+      update(time) {
+        group.visible = this.on && man.root.visible;
+        if (!group.visible) return;
+        if (man.isDummy) spot.set(man.root.position.x, dummy.height + 0.12, 0);
+        else man.rig.head.getWorldPosition(spot).y += 0.46;
+        group.position.copy(spot);
+        group.rotation.set(Math.sin(time * 2.2) * 0.14, 0, Math.cos(time * 2.2) * 0.14);
+        stars.forEach((s, i) => {
+          const a = time * 3.6 + i * Math.PI / 2;
+          s.position.set(Math.cos(a) * 0.36, Math.sin(time * 5 + i * 2) * 0.03, Math.sin(a) * 0.36);
+          s.quaternion.copy(group.quaternion).invert().multiply(camera.quaternion); // 별은 늘 화면을 바라본다
+        });
+      },
+    };
+  }
+  // 혼돈에 빠져 비틀거리다가 자기를 때린다. 맞는 순간 onHit이 불린다.
+  function hitSelf(man, alive, onHit) {
+    const x = man.homeX, back = x - man.facing * 0.22, hit = 1130, end = alive ? 1950 : 1500, { resets } = man;
+    const move = flow(man, [[0, 'idle', x], [260, 'dazeL', x], [560, 'dazeR', x], [820, 'dazeL', x], [1000, 'cock', x], [hit, 'bonk', x], [1220, 'bonked', back], [1500, 'bonked', back], ...(alive ? [[end, 'idle', x]] : [])]);
+    let landed = false;
+    return tween(end, (u) => {
+      if (man.resets !== resets) return;
+      move(u * end);
+      if (!landed && u * end >= hit) { landed = true; onHit(); }
+    }, true);
   }
 
   // 헤드셋을 꺼내 쓰고 배리어를 펼친다. 쓰는 동작의 시각은 모두 WEAR_PACE배로 짧아진다.
@@ -1176,8 +1229,9 @@
       ui.energy.style.width = p.energy / CONFIG.maxEnergy * 100 + '%';
       ui.hpText.textContent = p.hp;
       ui.energyText.textContent = p.energy;
-      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.guard && `배리어 ${p.guard}턴`].filter(Boolean).join(' · ');
+      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.guard && `배리어 ${p.guard}턴`, p.confused && `혼돈 ${p.confused}턴`].filter(Boolean).join(' · ');
       if (!p.guard) dropGuard(men[i]);
+      men[i].halo.on = p.confused > 0 && p.hp > 0;
     });
   }
   const say = (text) => { $('message').textContent = text; };
@@ -1276,6 +1330,11 @@
       popup(e.player, `+${e.absorbed}`, '#7dffa0');
       say(`${josa(nameOf(e.player), '이', '가')} 체력을 ${e.absorbed} 흡수했다!`);
       await wait(350);
+    }
+    if (e.hit && action.confuse && e.players[e.target].hp > 0) {
+      if (!foe.isDummy) popup(e.target, '혼돈!', '#c77dff');
+      say(`${josa(nameOf(e.target), '이', '가')} 혼돈에 빠졌다!`);
+      await wait(500);
     }
     await wait(350);
   }
@@ -1446,6 +1505,18 @@
     if (man && !e.players[e.player].guard) dropGuard(man);
     if (e.type === 'attack') return playAttack(e);
     if (e.type === 'domain') return playDomain(e);
+    if (e.type === 'slip') {
+      say(`${josa(name, '은', '는')} 혼돈에 빠져 있다!`);
+      setShot(man.homeX, { weight: 0.5, in: 0.1, swing: 0.3, up: -0.6, tilt: 0.3, roll: 0.05 });
+      await hitSelf(man, e.players[e.player].hp > 0, () => {
+        showStatus(e.players);
+        popup(e.player, `-${e.damage}`, '#ffffff', e.damage);
+        say(`${josa(name, '이', '가')} 헷갈려서 자기를 때렸다!`);
+        shake = Math.max(shake, 0.2);
+        hitKick(1);
+      });
+      return wait(450);
+    }
     if (e.type === 'domainEnd') {
       say(`${name}의 영역이 사라졌다!`);
       showStatus(e.players);
@@ -1613,9 +1684,11 @@
       '회복: 체력을 25 채우고 차례를 넘겨요. 누구나 한 판에 3번 쓸 수 있어요.',
       '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
       '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 2턴 동안 받는 피해가 70% 줄어요.',
+      '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 15% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '유경빈의 지랄하기에 맞으면 2턴 동안 혼돈에 걸려요. 혼돈일 때 공격하면 가끔 자기를 때려요.',
       '영역 전개가 남아 있을 때 그 영역을 쓴 캐릭터가 지면, 영역이 깨지고 게임이 끝나요.',
       '어깨빵을 쓸 때 걸어가는 속도가 빨라졌어요.',
       '어깨빵을 걸어가서 어깨를 틀어 치는 동작으로 바꿨어요.',

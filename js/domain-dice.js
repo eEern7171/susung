@@ -194,6 +194,7 @@ function buildDiceDomain(THREE, scene) {
       if (on) settle();
     },
     settle,
+    peek(on) { root.visible = on; }, // 맞대결에서 화면을 나눠 그릴 때 잠깐 켜고 끈다
     // 펼쳐지는 장면의 한 순간. t: 흐른 시간(초), T: 장면마다의 시각 { coverTo, tilt, dive, land }, light: 느린 기기
     play(t, T, camera, light) {
       const s = t - T.coverTo, u = clamp(s / 0.6);

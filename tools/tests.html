@@ -216,6 +216,33 @@ const last = (x) => x.events[x.events.length - 1];
   check('유현민의 자동 대전 1500판이 정상 종료', ok);
   lines.push(`유현민 승률: 상대 양형우 / 청뢰 / 유경빈 = ${wins.map((n) => (n / 5).toFixed(0) + '%').join(' / ')}`);
 }
+{ // 영역 맞대결
+  // a가 영역을 펼친 바로 다음에 b의 차례가 온 판
+  const facing = (a, b, seed = 1) => {
+    const s = R.createBattle(seed, [a, b]); s.current = 0; s.turn = 5;
+    s.players.forEach((p) => Object.assign(p, { energy: 100, luck: 100 }));
+    const next = R.takeTurn(s, 'domain').state; next.players[1].energy = 100;
+    return next;
+  };
+  const s = facing(0, 4);
+  check('바로 앞 차례에 상대가 영역을 펼쳤으면 맞대결', R.isClash(s, 'domain') && !R.isClash(s, 'pingpong'));
+  const win = R.takeTurn(s, 'domain', null, [3, 7]), lose = R.takeTurn(s, 'domain', null, [7, 3]), even = R.takeTurn(s, 'domain', null, [5, 5]);
+  const kinds = (x) => x.events.map((e) => e.type).join();
+  check('맞선 쪽이 이기면 그 영역만 남는다', kinds(win) === 'clash,domain,turn' && win.events[0].winner === 1 && win.events[1].clash && win.state.players[0].domain === 0 && win.state.players[1].domain === 6 && win.state.players[1].dice.length === 3);
+  check('먼저 펼친 쪽이 이기면 상대 영역은 펼쳐지지 않는다', kinds(lose) === 'clash,turn' && lose.events[0].winner === 0 && lose.state.players[0].domain === 3 && lose.state.players[1].domain === 0 && lose.state.players[1].dice === null);
+  check('져도 주력과 행운은 쓴다', lose.state.players[1].energy === 40 && lose.state.players[1].luck === 0 && lose.state.current === 0);
+  check('점수가 똑같으면 먼저 펼친 쪽이 버틴다', even.events[0].winner === 0);
+  const back = R.takeTurn(facing(4, 0), 'domain', null, [2, 9]);
+  check('양형우가 이기면 주사위가 사라지고 피해 10을 준다', back.state.players[0].dice === null && back.state.players[0].domain === 0 && back.state.players[0].hp === 290 && back.state.players[1].domain === 3);
+  const again = R.takeTurn(win.state, 'charge').state;
+  check('이긴 영역에도 바로 다음 차례면 다시 맞설 수 있다', (() => { const t = JSON.parse(JSON.stringify(win.state)); t.players[0].energy = 100; return R.isClash(t, 'domain'); })() && !R.isClash(again, 'domain'));
+  const late = R.takeTurn(R.takeTurn(s, 'pingpong').state, 'punch').state; Object.assign(late.players[1], { energy: 100, luck: 100 });
+  check('한 차례라도 지나면 맞대결이 아니다', late.players[0].domain === 2 && !R.isClash(late, 'domain') && !R.takeTurn(late, 'domain').events.some((e) => e.type === 'clash'));
+  let mine = 0;
+  for (let i = 0; i < 2000; i++) { const t = facing(0, 0, i); t.rng = i * 7919; mine += R.takeTurn(t, 'domain').events[0].winner === 1; }
+  check('점수가 없으면 반반의 운으로 정한다', Math.abs(mine / 2000 - 0.5) < 0.04);
+  check('원래 상태는 바뀌지 않는다', s.players[0].domain === 3 && s.players[1].luck === 100);
+}
 { // 임용현: 행운
   const set = (luck, seed = 1, energy = 60) => { const s = R.createBattle(1, [4, 3]); Object.assign(s, { current: 0, rng: seed * 7919 }); Object.assign(s.players[0], { energy, luck }); return s; };
   const seen = {}, fills = {};

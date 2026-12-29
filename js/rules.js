@@ -100,7 +100,7 @@
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자, 'draw': 무승부
       rng: seed >>> 0,
-      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, domain: 0, dice: null, luck: 0, aid: 0, fever: 0, confused: 0, heals: CONFIG.healUses })),
+      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, domain: 0, dice: null, luck: 0, aid: 0, fever: 0, confused: 0, opened: 0, heals: CONFIG.healUses })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
@@ -121,6 +121,13 @@
       && state.players[player].energy >= actions[actionId].cost
       && (!actions[actionId].needLuck || state.players[player].luck >= actions[actionId].needLuck && !state.players[player].fever) // 잭팟 동안에는 다시 펼칠 수 없다
       && (actionId !== 'heal' || state.players[player].heals > 0);
+  }
+
+  // 영역 맞대결: 상대가 바로 앞 차례에 펼친 영역이 열려 있을 때 나도 영역을 펼치면, 둘이 겨뤄서 이긴 쪽의 영역만 남는다.
+  // opened: 마지막으로 영역을 펼친 턴
+  function isClash(state, actionId) {
+    const foe = state.players[1 - state.current], action = getActions(state.players[state.current].fighter)[actionId];
+    return !!action && action.kind === 'domain' && foe.domain > 0 && foe.opened === state.turn - 1;
   }
 
   // 시드 난수: 같은 시드와 같은 명령이면 항상 같은 결과가 나온다.
@@ -146,7 +153,8 @@
   // 지금 차례인 플레이어의 행동 하나를 계산하고 차례를 상대에게 넘긴다.
   // 원래 state는 바꾸지 않는다.
   // picks: 주사위 영역 안에서 굴릴 주사위의 번호들(0~2). 없으면 알아서 고른다.
-  function takeTurn(oldState, actionId, picks) {
+  // scores: 영역 맞대결에서 [0번 자리, 1번 자리]가 얻은 점수. 없으면 운으로 정한다.
+  function takeTurn(oldState, actionId, picks, scores) {
     const player = oldState.current;
     if (!canUse(oldState, player, actionId)) throw new Error('사용할 수 없는 행동: ' + actionId);
     const state = JSON.parse(JSON.stringify(oldState));
@@ -171,7 +179,8 @@
     // same: 나오면 좋은 숫자. 행운이 많을 때 펼친 영역에서는 이 숫자가 더 잘 나온다
     const throwDie = (same) => (same && random(state) < me.aid ? same : 1 + Math.floor(random(state) * 6));
     // 혼돈: 공격하려다 헷갈려서 자신을 때릴 수 있다. 그러면 기술은 나가지 않고 주력도 쓰지 않는다.
-    const slipped = me.confused > 0 && isAttack(action) && random(state) < CONFIG.confuseChance;
+    const clash = isClash(oldState, actionId);
+    const slipped = !clash && me.confused > 0 && isAttack(action) && random(state) < CONFIG.confuseChance;
     if (!slipped) me.energy -= action.cost;
     const weaken = (damage) => Math.max(1, Math.round(damage * (foe.guard > 0 ? 1 - CONFIG.guardBlock : 1))); // 상대의 배리어가 피해를 줄인다
 
@@ -191,16 +200,24 @@
       me.guard = action.blocks;
       emit({ type: 'guard', player });
     } else if (action.kind === 'domain') {
-      const damage = action.power ? weaken(action.power * (me.fever > 0 ? CONFIG.feverPower : 1)) : 0;
-      me.domain = action.turns;
-      if (action.dice) { // 두 개가 먼저 나오고, 세 번째는 처음 굴릴 때 나온다
+      let won = true;
+      if (clash) { // 점수가 똑같으면 먼저 펼친 쪽이 버틴다
+        const points = [0, 1].map((i) => (Number.isFinite(scores?.[i]) ? scores[i] : random(state)));
+        won = points[player] > points[target];
+        Object.assign(won ? foe : me, { domain: 0, dice: null });
+        if (!won && action.needLuck) me.luck = 0; // 진 쪽도 주력과 행운은 다 썼다
+        emit({ type: 'clash', player, target, scores: points, winner: won ? player : target });
+      }
+      const damage = won && action.power ? weaken(action.power * (me.fever > 0 ? CONFIG.feverPower : 1)) : 0;
+      if (won) Object.assign(me, { domain: action.turns, opened: state.turn });
+      if (won && action.dice) { // 두 개가 먼저 나오고, 세 번째는 처음 굴릴 때 나온다
         me.aid = CONFIG.luckyDice * (me.luck - action.needLuck) / (CONFIG.maxLuck - action.needLuck);
         me.luck = 0;
         const first = throwDie();
         me.dice = [first, throwDie(first), 0];
       }
       foe.hp = Math.max(0, foe.hp - damage);
-      emit({ type: 'domain', player, target, damage });
+      if (won) emit({ type: 'domain', player, target, damage, clash }); // clash: 맞대결에서 이겨서 펼쳐진 영역
     } else if (action.blows) {
       const hits = [], { energy } = me;
       for (let i = 0; i < action.blows; i++) {
@@ -319,7 +336,7 @@
       let weight;
       if (a.kind === 'charge') weight = me.energy >= 80 ? 0 : 3;
       else if (a.kind === 'heal') weight = maxHpOf(me.fighter) - me.hp < a.heal ? 0 : 5 * (1 - me.hp / maxHpOf(me.fighter)); // 많이 다쳤을수록 자주
-      else if (a.kind === 'domain') weight = me.domain > 0 ? 0 : a.needLuck && me.luck < 80 ? 2 : 8; // 행운이 많이 찰 때까지 되도록 기다린다
+      else if (a.kind === 'domain') weight = isClash(state, id) ? 14 : me.domain > 0 ? 0 : a.needLuck && me.luck < 80 ? 2 : 8; // 행운이 많이 찰 때까지 되도록 기다린다
       else if (a.kind === 'guard') weight = foe.energy >= 70 && me.guard === 0 ? 3 : 0; // 상대가 큰 기술을 쓸 수 있을 때만 막는다
       else {
         const blows = a.blows || 1, power = a.power * blows, blocked = Math.min(foe.guard, blows) / blows; // blocked: 배리어에 막히는 비율
@@ -336,7 +353,7 @@
     return options.find((o) => o.weight > 0).id;
   }
 
-  const Rules = { CONFIG, BALLS, FIGHTERS, maxHpOf, bestRoll, createBattle, getActions, canUse, takeTurn, createPractice, practiceTurn, chooseAi };
+  const Rules = { CONFIG, BALLS, FIGHTERS, maxHpOf, bestRoll, createBattle, getActions, canUse, isClash, takeTurn, createPractice, practiceTurn, chooseAi };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

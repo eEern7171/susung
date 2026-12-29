@@ -1,0 +1,67 @@
+/* 영역 맞대결. 전투 화면과 아래 버튼까지 모두 덮는다. --stage: 전투 화면의 높이 */
+#clash { --left: #5ecbff; --right: #ff4d5e; position: fixed; inset: 0; z-index: 5; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#clash[hidden] { display: none; }
+.clashing #hud, .clashing #dice, .clashing #popups, .clashing #damage { visibility: hidden; }
+#clash .base { position: absolute; inset: var(--stage) 0 0; background: #10131f; }
+.clash-white { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#clash .seam { position: absolute; top: 0; width: 160px; height: var(--stage); transform: translateX(-50%); pointer-events: none; }
+
+/* 비스듬한 배너 두 개 */
+#clash .bands { position: absolute; inset: 0; pointer-events: none; }
+#clash .band { position: absolute; left: 0; width: 100%; aspect-ratio: 5 / 2; transform: translate(0, -50%); }
+#clash .band.b0 { z-index: 1; }
+#clash .band div, #clash .band svg, #clash .band video, #clash .band img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#clash .edge { background: #fff; }
+#clash .inner { background: linear-gradient(100deg, #0a0f24, #35508c 45%, #0a0f24); }
+#clash .band svg { overflow: visible; }
+#clash .band line { stroke: #000; stroke-width: 2.5; }
+#clash .band text { font: 900 104px "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; text-anchor: middle; dominant-baseline: central; fill: #000; stroke: #fff; stroke-width: 19px; stroke-linejoin: round; paint-order: stroke; transform-box: fill-box; transform-origin: center; }
+
+/* 이름과 점수, 남은 시간 */
+#clash .board { position: absolute; top: 0; left: var(--from); width: var(--wide); height: var(--stage); opacity: 0; transition: opacity .25s; pointer-events: none; }
+#clash.playing .board { opacity: 1; }
+#clash .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 4% 0; }
+#clash .side { position: relative; display: flex; align-items: center; gap: 12px; text-shadow: 0 2px 4px #000; }
+#clash .s1 { flex-direction: row-reverse; }
+#clash .side b { padding: 3px 14px; border-radius: 6px; background: #10131fd9; border-bottom: 3px solid var(--left); font-size: clamp(14px, 2.6vh, 22px); white-space: nowrap; }
+#clash .s1 b { border-color: var(--right); }
+#clash .side strong { font-size: clamp(34px, 9vh, 72px); line-height: 1; color: var(--left); -webkit-text-stroke: 6px #10131f; paint-order: stroke fill; }
+#clash .s1 strong { color: var(--right); }
+#clash .side em { position: absolute; top: 100%; left: 0; margin-top: 4px; font-size: clamp(18px, 4.4vh, 34px); font-style: normal; font-weight: 900; white-space: nowrap; -webkit-text-stroke: 5px #10131f; paint-order: stroke fill; animation: clashWord .6s ease-out both; }
+#clash .s1 em { left: auto; right: 0; }
+#clash em.best { color: #ffe14d; }
+#clash em.nice { color: #fff; }
+#clash em.miss { color: #a4a9ba; }
+@keyframes clashWord { 0% { transform: scale(1.6); opacity: 0; } 18% { transform: none; opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
+#clash .timer { min-width: 92px; padding: 4px 12px; border-radius: 8px; background: #10131fd9; font-size: clamp(20px, 4.6vh, 34px); font-weight: 900; font-variant-numeric: tabular-nums; text-align: center; }
+
+/* 타이밍 바: 가운데가 밝고, 옆으로 갈수록 어둡다 */
+#clash .track { position: absolute; left: 50%; bottom: 7%; width: min(680px, 72%); height: clamp(36px, 9vh, 60px); transform: translateX(-50%); background: linear-gradient(90deg, #060a1c, #0b1740 30%, #12286b 50%, #0b1740 70%, #060a1c); border: 2px solid #dfe6f5; box-shadow: 0 0 0 2px #060a1c, 0 6px 22px #000a; }
+#clash .track i { position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); }
+#clash .track .good { width: var(--good); background: linear-gradient(90deg, #1b3f96, #2558c4 50%, #1b3f96); }
+#clash .track .perfect { width: var(--perfect); background: linear-gradient(#7ae6ff, #2fb4ea); box-shadow: 0 0 16px #48cdffb0; }
+#clash .track .cursor { top: -7px; bottom: -7px; width: 5px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1.5px #060a1c, 0 0 12px #fff; }
+#clash .track .mark { top: -4px; bottom: -4px; width: 4px; background: var(--left); box-shadow: 0 0 9px var(--left); animation: clashMark .7s ease-out both; }
+#clash .track .m1 { background: var(--right); box-shadow: 0 0 9px var(--right); }
+@keyframes clashMark { 60% { opacity: 1; } 100% { opacity: 0; } }
+#clash .note { position: absolute; left: 0; right: 0; bottom: calc(7% + clamp(36px, 9vh, 60px) + 14px); margin: 0; font-size: clamp(15px, 3.1vh, 24px); font-weight: 900; text-align: center; -webkit-text-stroke: 5px #10131f; paint-order: stroke fill; }
+#clash.won .note { bottom: 42%; font-size: clamp(26px, 7.5vh, 58px); color: #ffe14d; }
+#clash.won .track { visibility: hidden; }
+
+/* 누르는 곳: 화면 전체. 둘이 할 때는 반씩 */
+#clash .pad { position: absolute; inset: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; touch-action: none; -webkit-tap-highlight-color: transparent; outline: none; }
+#clash .pad[hidden] { display: none; }
+#clash.two .p0 { right: 50%; }
+#clash.two .p1 { left: 50%; }
+#clash .pad span { position: absolute; left: 50%; top: calc(var(--stage) + (100% - var(--stage)) / 2); width: min(340px, 86%); margin: 0; padding: clamp(9px, 2.4vh, 18px) 8px; transform: translate(-50%, -50%); background: linear-gradient(#8af3e4, #4fd6c4); border: 2px solid #d9fff9; font-size: clamp(16px, 3vh, 22px); font-weight: 900; color: #06302b; text-align: center; box-shadow: 0 5px 0 #1f8c7e; opacity: 0; transition: opacity .25s; }
+#clash.playing .pad span { opacity: 1; }
+#clash.two .p0 span { background: linear-gradient(#a7e4ff, #5ecbff); border-color: #e4f7ff; color: #062a3d; box-shadow: 0 5px 0 #2280ac; }
+#clash.two .p1 span { background: linear-gradient(#ff9aa4, #ff5a69); border-color: #ffe1e4; color: #3d060c; box-shadow: 0 5px 0 #a82330; }
+#clash .pad:active span { transform: translate(-50%, calc(-50% + 4px)); box-shadow: none; }
+#clash.won .pad span { opacity: 0; }
+
+/* 맞대결을 할 수 있는 차례의 영역 전개 버튼 */
+button.clash:not(:disabled) { border-color: #ffd83d; background: #4a3a10; animation: clashCall 1s ease-in-out infinite; }
+button.clash span { color: #ffe9a3; }
+@keyframes clashCall { 50% { box-shadow: 0 0 0 3px #ffd83d70; } }
+@media (prefers-reduced-motion: reduce) { button.clash:not(:disabled) { animation: none; } }

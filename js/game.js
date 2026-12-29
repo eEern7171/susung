@@ -1007,7 +1007,8 @@
 
   let lastNow = gameNow();
   renderer.setAnimationLoop(() => {
-    if (flash) { updateFlash(); settle = Math.max(settle, performance.now() + 500); } // 치명타 동안은 속도를 재지 않는다
+    if (flash) updateFlash();
+    if (flash || clash.active) settle = Math.max(settle, performance.now() + 500); // 치명타나 맞대결 동안은 속도를 재지 않는다
     const now = gameNow();
     const gap = Math.min(100, now - lastNow);
     lastNow = now;
@@ -1020,7 +1021,7 @@
     }
     men.forEach((m, i) => {
       m.update(now / 1000);
-      m.mark.visible = !homeOpen && !waiting && i === viewer; // 한 기기에서 둘이 할 때는 지금 차례인 쪽
+      m.mark.visible = !homeOpen && !waiting && !clash.active && i === viewer; // 한 기기에서 둘이 할 때는 지금 차례인 쪽
       m.mark.position.x = m.root.position.x;
       m.mark.material.color.setHex(world === 'dice' ? 0x59606e : 0xffffff); // 하얀 바닥에서도 보이게
     });
@@ -1055,13 +1056,55 @@
       }
     }
     if (cine) updateCine(now);
+    if (clash.active) clash.frame();
+    if (clash.split) placeClashCamera(now);
     camera.updateMatrixWorld();
     domain.update(now / 1000, camera);
     diceWorld.update(camera);
     updateDummy(gap);
-    renderer.render(scene, camera);
+    if (clash.split) renderClash(now);
+    else renderer.render(scene, camera);
     if (flash) drawFlash();
   });
+
+  // ── 영역 맞대결 ────────────────────────────────────────
+  // 옆에서 두 사람을 나란히 본다. 0번 자리가 왼쪽이다.
+  const clash = buildClash($('clash'), { stage: $('stage'), calm: reducedMotion, onHit(gain) {
+    if (!gain) return;
+    shake = Math.max(shake, gain === 3 ? 0.2 : 0.08);
+    hitKick(gain === 3 ? 0.9 : 0.4);
+  } });
+  function placeClashCamera(now) {
+    const still = reducedMotion, near = still ? 0 : Math.min(1, clash.age / 8000) * 0.5 + kick * 0.18, jitter = () => (still ? 0 : (Math.random() - 0.5) * shake);
+    front = 1;
+    camera.position.set((still ? 0 : Math.sin(now / 1900) * 0.25) + jitter(), 1.75 + jitter(), 5.7 - near);
+    camera.lookAt(0, 0.95, 0);
+    camera.updateMatrixWorld();
+  }
+  const peekWorlds = (kind) => { domain.peek(kind === 'space'); diceWorld.peek(kind === 'dice'); };
+  // 화면을 두 영역으로 나눠서 그린다. 느린 기기에서는 앞서는 쪽의 영역만 그린다.
+  function renderClash(now) {
+    const { kinds, seam } = clash, w = $('stage').clientWidth, h = $('stage').clientHeight, cut = Math.round(w * Math.max(0, Math.min(1, seam)));
+    const draw = (kind) => {
+      peekWorlds(kind);
+      domain.update(now / 1000, camera);
+      diceWorld.update(camera);
+      renderer.render(scene, camera);
+    };
+    if (kinds[0] === kinds[1] || lowMode || saver >= 3) draw(kinds[seam >= 0.5 ? 0 : 1]);
+    else {
+      renderer.setScissorTest(true);
+      [[0, cut], [cut, w - cut]].forEach(([x, wide], side) => {
+        if (wide <= 0) return;
+        renderer.setScissor(x, 0, wide, h);
+        draw(kinds[side]);
+        renderer.shadowMap.autoUpdate = false; // 그림자는 두 번 그릴 필요가 없다
+      });
+      renderer.shadowMap.autoUpdate = true;
+      renderer.setScissorTest(false);
+    }
+    peekWorlds(world);
+  }
 
   // 가운데를 축으로 돌아서 간다. 곧장 가면 두 사람을 뚫고 지나갈 수 있다. left: 1이면 떠나는 자리, 0이면 지금 자리
   const UP = new THREE.Vector3(0, 1, 0), spin = new THREE.Quaternion(), leaving = new THREE.Quaternion();
@@ -1772,10 +1815,31 @@
     }, true).then(() => balls.forEach(({ ball }) => { if (effects.has(ball)) removeEffect(ball); }));
   }
 
+  // 맞대결의 결과: 이긴 쪽의 영역이 화면을 덮고, 진 쪽은 비틀거린다.
+  async function playClash(e) {
+    const from = game, loser = 1 - e.winner, shown = clash.active;
+    await clash.finish(e.winner, e.scores);
+    document.body.classList.remove('clashing');
+    if (from !== game) return;
+    showDomain(worldOf(men[e.winner].who));
+    showStatus(e.players);
+    if (shown && !reducedMotion) glide = { from: camera.position.clone(), turn: camera.quaternion.clone(), orbit: true, start: gameNow(), time: 1200 }; // 옆에서 보던 자리에서 돌아온다
+    clash.stop();
+    say(`${nameOf(e.winner)}의 영역이 ${nameOf(loser)}의 영역을 눌렀다!`);
+    shake = 0.5;
+    hitKick(1.4);
+    men[e.winner].pose('idle', 500);
+    await men[loser].pose('hit', 110);
+    await wait(520);
+    await men[loser].pose('idle', 300);
+    await wait(250);
+  }
   async function playDomain(e) {
     const man = men[e.player], from = game;
-    say(`${nameOf(e.player)}의 영역 전개!`);
-    await runCine(man);
+    if (!e.clash) { // 맞대결에서 이겼으면 이미 펼쳐져 있다
+      say(`${nameOf(e.player)}의 영역 전개!`);
+      await runCine(man);
+    }
     if (from !== game) return;
     showStatus(e.players);
     if (!e.damage) return openDice(e);
@@ -1796,6 +1860,7 @@
     if (man && !e.players[e.player].guard) dropGuard(man);
     if (e.type === 'attack') return playAttack(e);
     if (e.type === 'domain') return playDomain(e);
+    if (e.type === 'clash') return playClash(e);
     if (e.type === 'dice') return playDice(e);
     if (e.type === 'jackpot') return playJackpot(e);
     if (e.type === 'slip') {
@@ -1888,6 +1953,7 @@
   let game = 0;            // 판이 바뀌거나 연결이 끊기면 증가한다.
   let playing = false, menuText = '';
   let inbox = [];           // 애니메이션 중에 도착한 온라인 메시지
+  let news = null;          // 온라인 맞대결에서 친구가 보내 온 점수 { turn, points, at, done }
   let net = null, isHost = false, ready = [false, false]; // ready: [방장, 참가자]
   let pair = [0, 1];        // 이번 대전의 [나, 상대] 캐릭터
   const others = () => FIGHTERS.map((_, i) => i).filter((i) => i !== picked);
@@ -1986,11 +2052,14 @@
       '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 공격 2번의 피해를 70% 줄여요. 연타는 한 대를 한 번으로 세요.',
       '행운(임용현): 탁구공을 던질 때마다 차요. 하얀 공은 피해 6에 행운 5%, 노란 공은 9에 10%, 빨간 공은 14에 20%, 초록 공은 22에 40%예요. 좋은 공일수록 드물게 나와요. 스매시는 행운이 5% 차요.',
       '주사위 영역(임용현): 행운이 50%부터 쓸 수 있고, 쓰면 행운은 0이 돼요. 100%에 가까울 때 쓸수록 같은 숫자가 잘 나와요. 6턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 4턴 동안 행운이 100%가 되고, 주력이 가득 차고, 공격이 1.5배가 되고, 탁구공의 흑섬 확률이 50%가 되고, 내 차례마다 체력을 30 회복해요.',
+      '영역 맞대결: 상대가 영역을 펼친 바로 다음 내 차례에 영역 전개를 쓰면 시작돼요. 5초 동안 표시가 바의 가운데에 올 때 누르세요. 딱 맞으면 3점, 가까우면 1점이고 한 번 지나갈 때 한 번만 누를 수 있어요. 점수가 같으면 더 정확한 쪽이 이겨요.',
+      '맞대결 누르기: 화면을 누르거나 스페이스바. 한 기기에서 둘이 할 때는 화면의 왼쪽과 오른쪽 반이나 A와 L 키를 써요.',
       '몰입(유현민): 흑섬을 터뜨릴 때마다 주력을 5 얻어요. 연타는 한 대마다 따로 얻어요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '영역 맞대결이 생겼어요. 상대가 영역을 펼친 바로 다음 차례에 나도 영역 전개를 쓰면, 5초 동안 바의 가운데에 맞춰 눌러서 겨뤄요. 이긴 사람의 영역만 남아요.',
       '유현민에게 몰입 패시브가 생겼어요. 흑섬을 터뜨릴 때마다 주력을 5 얻어요. 흑섬 확률도 5%씩 올라서 원 투와 어깨빵은 15%, 뎀프시롤은 20%예요.',
       '임용현에게도 두꺼운 피부 패시브가 생겼어요. 두꺼운 피부가 있는 양형우와 임용현의 최대 체력은 300이에요.',
       '탁구공은 색깔에 따라 더 아파요. 하양 6, 노랑 9, 빨강 14, 초록 22예요. 잭팟 동안에는 행운이 100%가 되고, 탁구공의 흑섬 확률이 50%가 돼요.',
@@ -2463,6 +2532,7 @@
     setShot();
     state = battle;
     inbox = [];
+    news = null;
     ready = [false, false];
     setLineup(state.players.map((p) => p.fighter));
     markMe(mode === 'local' ? BOTH : me);
@@ -2507,13 +2577,14 @@
     const practice = mode === 'practice';
     const mine = state.players[player].dice;
     if (mine) dice.pick(Rules.bestRoll(mine));
-    say(mine ? '굴릴 주사위를 고르고 1번이나 2번 스킬을 쓰세요!' : practice ? '연습 모드! 주력은 매번 가득 차요. 기술을 마음껏 써보세요.'
+    const facing = Object.keys(Rules.getActions(men[player].who)).find((id) => Rules.isClash(state, id) && Rules.canUse(state, player, id)); // 상대의 영역에 맞설 수 있다
+    say(facing ? '상대가 영역을 펼쳤다! 지금 영역 전개를 쓰면 맞대결을 할 수 있다!' : mine ? '굴릴 주사위를 고르고 1번이나 2번 스킬을 쓰세요!' : practice ? '연습 모드! 주력은 매번 가득 차요. 기술을 마음껏 써보세요.'
       : mode === 'local' ? `${nameOf(player)} 차례! 무엇을 할까?` : '내 차례! 무엇을 할까?');
     // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 회복과 주력 모으기를 빼고 보여 준다.
     showButtons(Object.entries(practice ? fighterOf(player).skills : Rules.getActions(men[player].who)).map(([id, a]) => ({
       title: a.name,
-      detail: a.needLuck && state.players[player].fever ? '잭팟이 끝난 뒤에 쓸 수 있어요' : `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
-      className: id === 'heal' ? 'heal' : mine && a.rolls ? 'rolls' : '',
+      detail: id === facing ? '상대 영역과 맞대결! 이긴 쪽의 영역만 남아요' : a.needLuck && state.players[player].fever ? '잭팟이 끝난 뒤에 쓸 수 있어요' : `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
+      className: id === facing ? 'clash' : id === 'heal' ? 'heal' : mine && a.rolls ? 'rolls' : '',
       disabled: !Rules.canUse(state, player, id),
       onClick: () => {
         const picks = dice.done();
@@ -2524,8 +2595,53 @@
     })));
   }
 
-  function act(id, picks) {
-    const result = mode === 'practice' ? Rules.practiceTurn(state, id, picks) : Rules.takeTurn(state, id, picks);
+  // 배너의 띠에 넣을 그림. 영역 전개 배너와 같은 그림을 쓴다.
+  function bandOf(who) {
+    if (worldOf(who) === 'dice') {
+      const bill = make('img'), face = make('img');
+      bill.src = 'images/cutin-bill.webp';
+      face.src = $('cutinStill').src;
+      bill.alt = face.alt = '';
+      return [bill, face];
+    }
+    const video = make('video');
+    Object.assign(video, { src: film.src, muted: true, playsInline: true });
+    video.play().catch(() => {}); // 영상이 막혀도 띠와 글자는 나온다
+    return [video];
+  }
+  // 영역 맞대결을 한다. [0번 자리, 1번 자리]의 점수를 돌려준다. 도중에 판이 끝나면 null
+  async function duel() {
+    const from = game, { turn } = state, first = 1 - state.current, two = mode === 'local', online = mode === 'online';
+    const kinds = men.map((man) => worldOf(man.who)), tellFriend = (points, at, over) => net?.send({ type: 'points', turn, points, at, done: over });
+    playing = true;
+    if (kinds.includes('space')) { domain.prepare(); domain.arrive(-99); }
+    if (kinds.includes('dice')) { diceWorld.prepare(); diceWorld.settle(); }
+    setShot();
+    document.body.classList.add('clashing');
+    men.forEach((man) => man.pose('sign', 420));
+    say('영역 맞대결!');
+    const scores = await clash.start({
+      names: [0, 1].map(nameOf), kinds, arts: [first, 1 - first].map((i) => bandOf(men[i].who)), two,
+      rival: online ? () => (news?.turn === turn ? news : null) : Clash.computer(),
+      patient: !online || isHost,
+      onPress: (points, at) => { if (online) tellFriend(points, at, false); },
+      onOver: (points) => { if (online) tellFriend(points, undefined, true); },
+    });
+    playing = false;
+    if (from === game) return scores;
+    openHome(menuText);
+    return null;
+  }
+
+  async function act(id, picks) {
+    let scores;
+    if (Rules.isClash(state, id)) {
+      if (mode === 'online') net.send({ type: 'clash', turn: state.turn });
+      scores = await duel();
+      if (!scores) return;
+    }
+    const result = mode === 'practice' ? Rules.practiceTurn(state, id, picks) : Rules.takeTurn(state, id, picks, scores);
+
     state = result.state;
     if (mode === 'online') net.send({ type: 'result', state: publicState(), events: result.events });
     playTurn(result.events);
@@ -2566,6 +2682,8 @@
     game += 1;
     leaveRoom();
     state = null;
+    clash.stop();
+    document.body.classList.remove('clashing');
     history.replaceState(null, '', location.pathname + location.search);
     menuText = text;
     markMe(-1);
@@ -2653,11 +2771,17 @@
   // 방장의 0번 자리는 참가자에게는 상대다. 상태나 사건의 두 자리를 서로 바꾼다.
   function swapSides(data) {
     const swapped = { ...data, players: [...data.players].reverse() };
+    if (data.scores) swapped.scores = [...data.scores].reverse();
     for (const key of ['current', 'player', 'target', 'winner']) if (typeof data[key] === 'number') swapped[key] = 1 - data[key];
     return swapped;
   }
 
   function onMessage(message) {
+    if (message.type === 'points') { // 맞대결 점수는 애니메이션 중에도 바로 받는다
+      const { turn, points, at } = message;
+      if (Number.isFinite(points)) news = { turn, points: Math.max(0, Math.min(Clash.MOST, points)), at, done: message.done === true };
+      return;
+    }
     if (playing) { inbox.push(message); return; }
     if (message.type === 'choose') {
       const { who } = message;
@@ -2677,6 +2801,8 @@
       }
     } else if (message.type === 'start') {
       beginOnline(swapSides(message.state));
+    } else if (message.type === 'clash') {
+      if (state && message.turn === state.turn) duel().then((scores) => { if (scores && inbox.length) onMessage(inbox.shift()); });
     } else if (message.type === 'result') {
       state = swapSides(message.state);
       playTurn(message.events.map(swapSides));

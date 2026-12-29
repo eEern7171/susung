@@ -164,6 +164,7 @@ function buildDomain(THREE, scene) {
       if (on && !hole) build();
       root.visible = on;
     },
+    peek(on) { root.visible = on; }, // 맞대결에서 화면을 나눠 그릴 때 잠깐 켜고 끈다
     // 블랙홀은 아주 멀리 있어서 카메라가 돌아도 늘 정면에 보인다.
     update(time, camera) {
       if (!root.visible) return;

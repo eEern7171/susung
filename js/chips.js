@@ -1,5 +1,5 @@
 'use strict';
-// 임용현이 회복할 때 먹는 치즈 감자칩: 왼손에 봉지, 오른손에 감자칩 한 조각.
+// 임용현이 회복할 때 먹는 황치즈 감자칩: 왼손에 봉지, 오른손에 감자칩 한 조각.
 function buildChips(THREE, spine, handL, handR) {
   const W = 0.31, H = 0.41, D = 0.15;
   const paint = (w, h, draw) => {

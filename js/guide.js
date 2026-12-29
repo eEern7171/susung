@@ -6,7 +6,7 @@ const Guide = (() => {
   const hurt = (n) => `피해 *${n}*${[2, 4, 5, 9].includes(n % 10) ? '를' : '을'}`;
 
   // 이름 아래에 금색으로 나오는 별명
-  const TITLES = { 양형우: '위고비를 이긴 자', 청뢰: '푸른 번개', 유경빈: '혼돈을 부르는 자', 유현민: '멈추지 않는 복서', 임용현: '잭팟을 노리는 자' };
+  const TITLES = { 양형우: '위고비를 이긴 자', 청뢰: '푸른 번개', 유경빈: '혼돈을 부르는 자', 유현민: '멈추지 않는 복서', 임용현: '야추를 노리는 자' };
 
   const TEXTS = {
     양형우: {
@@ -35,13 +35,13 @@ const Guide = (() => {
   };
   TEXTS.임용현 = {
     pingpong: () => `탁구공을 힘껏 던져요. 피해는 공 색깔에 따라 ${Rules.BALLS.map((b) => `${b.name} 공 *${b.power}*`).join(', ')}이에요. 영역 안에서 쓰면 주사위도 굴려요.`,
-    smash: (a) => `공을 띄우고 뛰어올라 탁구채로 내리쳐요. ${hurt(a.power)} 주고 행운이 *${a.luck}%* 차요. 영역 안에서 쓰면 주사위도 굴려요.`,
-    domain: (a) => `행운이 *${a.needLuck}%* 이상일 때 행운을 모두 쓰고 *${a.turns}턴* 동안 주사위 영역을 펼쳐요. 1번이나 2번 스킬을 쓸 때마다 내가 고른 주사위를 굴려요. 3개가 모두 같은 숫자면 영역이 깨지고 *잭팟*! `
-      + `*${CONFIG.feverTurns}턴* 동안 행운이 *${CONFIG.maxLuck}%*가 되고, 주력이 늘 가득 차고, 공격이 *${CONFIG.feverPower}배*가 되고, 탁구공의 흑섬 확률이 ${percent(CONFIG.feverCrit)}가 되고, 내 차례마다 체력을 *${CONFIG.feverHeal}* 회복해요.`,
+    axel: (a) => `빙판처럼 미끄러져 가서 뛰어올라요. 공중에서 *세 바퀴 반*을 돌고 그대로 발로 차요. ${hurt(a.power)} 주고 행운이 *${a.luck}%* 차요. 영역 안에서 쓰면 주사위도 굴려요.`,
+    domain: (a) => `행운이 *${a.needLuck}%* 이상일 때 *${a.turns}턴* 동안 주사위 영역을 펼쳐요. 1번이나 2번 스킬을 쓸 때마다 내가 고른 주사위를 굴려요. 3개가 모두 같은 숫자면 영역이 깨지고 *잭팟*! `
+      + `*${CONFIG.feverTurns}턴* 동안 행운이 *${CONFIG.maxLuck}%*가 되고, 주력이 늘 가득 차고, 공격이 *${CONFIG.feverPower}배*가 되고, 탁구공의 흑섬 확률이 ${percent(CONFIG.feverCrit)}가 되고, 내 차례마다 체력을 *${CONFIG.feverHeal}* 회복해요. 잭팟 없이 끝나면 행운이 *절반*만 남아요.`,
   };
   const COMMON = {
     charge: (a, { regen = CONFIG.energyPerTurn }) => `공격하지 않고 주력을 *${a.gain}* 모아요. 이것과 따로, 내 차례가 올 때마다 주력이 *${regen}*씩 저절로 차요.`,
-    heal: (a, { name }) => `${{ 양형우: '쫀드기를 먹고', 임용현: '치즈 감자칩을 먹고' }[name] ?? '한쪽 무릎을 꿇고 숨을 골라서'} 체력을 *${a.heal}* 회복해요. 한 판에 *${CONFIG.healUses}번*까지 쓸 수 있어요.`,
+    heal: (a, { name }) => `${{ 양형우: '쫀드기를 먹고', 임용현: '황치즈 감자칩을 먹고' }[name] ?? '한쪽 무릎을 꿇고 숨을 골라서'} 체력을 *${a.heal}* 회복해요. 한 판에 *${CONFIG.healUses}번*까지 쓸 수 있어요.`,
   };
   const PASSIVES = {
     skin: ({ maxHp }) => `두꺼운 피부 덕분에 최대 체력이 *${maxHp}*이에요.`,
@@ -135,8 +135,12 @@ const Guide = (() => {
   ART.임용현 = {
     luck: draw('#04180a', '#1c6a34', `<g fill="#5dff86" ${GLOW}>${clover}</g><path d="M32 31c1 11 4 20 11 27" fill="none" stroke="#0a3a1a" stroke-width="7" stroke-linecap="round"/><path d="M32 31c1 11 4 20 11 27" fill="none" stroke="#58d873" stroke-width="3.500" stroke-linecap="round"/><g fill="#4fdc72" stroke="#0a3a1a" stroke-width="2" stroke-linejoin="round">${clover}</g>`),
     pingpong: draw('#1f0d02', '#9a4a0c', `<path d="M4 58L38 26M2 44l24-20M18 62l24-22" stroke="#ffd9a8" stroke-width="3" stroke-linecap="round" opacity=".6"/><circle cx="43" cy="22" r="15" fill="#ff8a1c" ${GLOW}/><circle cx="43" cy="22" r="13.500" fill="#ff8a1c" stroke="#5a2600" stroke-width="2"/><path d="M34 17c2-4 6-6 10-6" fill="none" stroke="#ffe3c2" stroke-width="3.500" stroke-linecap="round"/>`),
-    smash: draw('#1c0407', '#94202b', `<polygon points="${star(46, 45, 9, 18, 7)}" fill="#ffd34d" ${GLOW}/><polygon points="${star(46, 45, 9, 15, 6)}" fill="#fff0c2"/><circle cx="46" cy="45" r="6" fill="#ff8a1c" stroke="#5a2600" stroke-width="1.500"/>`
-      + '<g transform="rotate(-42 26 26)" stroke="#2a0a0c" stroke-width="2"><rect x="22" y="-4" width="8" height="18" rx="2" fill="#c99758"/><circle cx="26" cy="27" r="15" fill="#e0303c"/><path d="M14 18h24" stroke="#c99758" stroke-width="4"/></g>'),
+    axel: draw('#04182a', '#2a86b8', `<g fill="none" stroke-linecap="round"><path d="M8 47c3 9 45 10 49-1M7 33c8 9 42 9 50-3M12 20c8 6 33 6 40-2" stroke="#7fdcff" stroke-width="7" ${GLOW}/></g>`
+      + '<path d="M52 18c-5-5-30-6-40 2M57 30c-7-7-44-8-50 3M57 46c-6-6-45-7-49 1" fill="none" stroke="#5cc6f2" stroke-width="3" stroke-linecap="round" opacity=".75"/>'
+      + '<g fill="none" stroke="#062033" stroke-linecap="round" stroke-linejoin="round"><path d="M33 23l-1 14" stroke-width="15"/><path d="M34 38l-1 20M30 38l5 19" stroke-width="8"/><circle cx="34" cy="11" r="7.500" fill="#062033" stroke-width="3"/></g>'
+      + '<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M33 23l-1 14" stroke-width="11"/><path d="M34 38l-1 20M30 38l5 19" stroke-width="4.500"/><path d="M27 24l9 5M39 23l-9 7" stroke="#e0a67c" stroke-width="4"/><circle cx="34" cy="11" r="7" fill="#e0a67c" stroke="none"/></g>'
+      + '<path d="M8 47c3 9 45 10 49-1M7 33c8 9 42 9 50-3M12 20c8 6 33 6 40-2" fill="none" stroke="#eafaff" stroke-width="3" stroke-linecap="round"/>'
+      + sparkle(10, 11, 6, '#fff') + sparkle(56, 57, 5, '#dff6ff')),
     domain: draw('#7d8796', '#f4f6fa', `<circle cx="32" cy="34" r="22" fill="#ffd34d" ${GLOW} opacity=".8"/>${die(18, 24, 24, -14, 6)}${die(46, 23, 24, 12, 6)}${die(32, 45, 25, -4, 6)}`),
   };
   const COMMON_ART = {

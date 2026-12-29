@@ -44,7 +44,7 @@
   // blocks: 배리어가 피해를 줄여 주는 공격 횟수. 연타는 한 대를 한 번으로 친다
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴
   // dice: 주사위 영역. 안에서 rolls 기술을 쓰면 고른 주사위도 굴린다. 3개가 같으면 영역이 깨지고 잭팟(fever)이 터진다
-  // balls: 던질 때마다 BALLS에서 하나를 뽑아 행운이 찬다, luck: 쓰면 차는 행운, needLuck: 이만큼 행운이 있어야 쓸 수 있다. 영역을 펼치면 행운을 다 쓴다
+  // balls: 던질 때마다 BALLS에서 하나를 뽑아 행운이 찬다, luck: 쓰면 차는 행운, needLuck: 이만큼 행운이 있어야 쓸 수 있다. 영역이 잭팟 없이 사라지면 행운이 절반이 된다
   // luck: true: 행운 게이지가 있는 캐릭터, focus: 흑섬(치명타)을 터뜨릴 때마다 얻는 주력. 연타는 한 대마다 따로 얻는다
   const FIGHTERS = [
     {
@@ -85,7 +85,7 @@
       name: '임용현', maxHp: 300, luck: true, passives: { luck: { name: '행운' }, skin: { name: '두꺼운 피부' } },
       skills: {
         pingpong: { name: '탁구공', kind: 'ball', cost: 0, power: 6, accuracy: 1, rolls: true, balls: true, desc: '색깔에 따라 피해 6~22, 행운이 차요' },
-        smash: { name: '스매시', kind: 'smash', cost: 30, power: 20, accuracy: 1, rolls: true, luck: 5, desc: '피해 20, 행운 +5%' },
+        axel: { name: '트리플악셀', kind: 'axel', cost: 30, power: 20, accuracy: 1, rolls: true, luck: 5, desc: '피해 20, 행운 +5%' },
         domain: { name: '영역 전개', kind: 'domain', cost: 60, dice: true, turns: 6, needLuck: 50, desc: '행운 50%부터, 6턴간 주사위 영역' },
       },
     },
@@ -119,7 +119,7 @@
       && state.current === player
       && Object.prototype.hasOwnProperty.call(actions, actionId)
       && state.players[player].energy >= actions[actionId].cost
-      && (!actions[actionId].needLuck || state.players[player].luck >= actions[actionId].needLuck && !state.players[player].fever) // 잭팟 동안에는 다시 펼칠 수 없다
+      && (!actions[actionId].needLuck || state.players[player].luck >= actions[actionId].needLuck && !state.players[player].fever && !state.players[player].dice) // 주사위 영역이 열려 있거나 잭팟 동안에는 다시 펼칠 수 없다
       && (actionId !== 'heal' || state.players[player].heals > 0);
   }
 
@@ -162,6 +162,7 @@
     const emit = (event) => events.push(Object.assign(event, {
       players: JSON.parse(JSON.stringify(state.players)),
     }));
+    const halve = (who) => { who.luck = Math.floor(who.luck / 2); }; // 잭팟 없이 주사위 영역이 사라지면 행운이 절반만 남는다
     const focusUp = () => { me.energy = Math.min(CONFIG.maxEnergy, me.energy + (FIGHTERS[me.fighter].focus ?? 0)); };
     const finish = () => {
       const [a, b] = state.players;
@@ -204,15 +205,15 @@
       if (clash) { // 점수가 똑같으면 먼저 펼친 쪽이 버틴다
         const points = [0, 1].map((i) => (Number.isFinite(scores?.[i]) ? scores[i] : random(state)));
         won = points[player] > points[target];
-        Object.assign(won ? foe : me, { domain: 0, dice: null });
-        if (!won && action.needLuck) me.luck = 0; // 진 쪽도 주력과 행운은 다 썼다
+        const loser = won ? foe : me;
+        if (won ? foe.dice : action.dice) halve(loser);
+        Object.assign(loser, { domain: 0, dice: null });
         emit({ type: 'clash', player, target, scores: points, winner: won ? player : target });
       }
       const damage = won && action.power ? weaken(action.power * (me.fever > 0 ? CONFIG.feverPower : 1)) : 0;
       if (won) Object.assign(me, { domain: action.turns, opened: state.turn });
       if (won && action.dice) { // 두 개가 먼저 나오고, 세 번째는 처음 굴릴 때 나온다
         me.aid = CONFIG.luckyDice * (me.luck - action.needLuck) / (CONFIG.maxLuck - action.needLuck);
-        me.luck = 0;
         const first = throwDie();
         me.dice = [first, throwDie(first), 0];
       }
@@ -277,6 +278,7 @@
       if (inDomain && (slipped || action.kind !== 'domain')) {
         me.domain -= 1;
         if (me.domain === 0) {
+          if (me.dice) halve(me);
           me.dice = null;
           emit({ type: 'domainEnd', player });
         }

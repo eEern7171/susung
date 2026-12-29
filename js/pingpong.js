@@ -1,36 +1,6 @@
 'use strict';
-// 임용현의 탁구채와 탁구공.
-// 탁구채는 오른손에 붙어서 팔이 뻗는 쪽(아래팔의 -Y)으로 길게 나온다.
-function buildRacket(THREE, fore, hand) {
-  const group = new THREE.Group();
-  const paint = (color, roughness = 0.6) => new THREE.MeshStandardMaterial({ color, roughness });
-  const add = (geometry, material, y, z = 0) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(0, y, z);
-    mesh.castShadow = true;
-    group.add(mesh);
-    return mesh;
-  };
-  const wood = paint(0xc99758), blade = new THREE.CylinderGeometry(0.17, 0.17, 0.016, 32).rotateX(Math.PI / 2), rubber = new THREE.CylinderGeometry(0.163, 0.163, 0.012, 32).rotateX(Math.PI / 2);
-  add(new THREE.BoxGeometry(0.052, 0.24, 0.036), wood, -0.05);
-  add(blade, wood, -0.3);
-  add(rubber, paint(0xd8262f, 0.75), -0.3, -0.014); // 치는 쪽
-  add(rubber, paint(0x1a1b20, 0.75), -0.3, 0.014);
-  group.position.copy(hand.position);
-  group.visible = false;
-  fore.add(group);
-  return {
-    // size: 0이면 숨긴다
-    show(size) {
-      group.visible = size > 0.01;
-      group.scale.setScalar(Math.max(0.01, size));
-    },
-    center: (out) => group.localToWorld(out.set(0, -0.3, 0)),
-  };
-}
-
-// 탁구공의 색. orange는 스매시에 쓰는 공
-const BALL_COLORS = { orange: 0xff8a1c, white: 0xffffff, yellow: 0xffd21f, red: 0xf0303a, green: 0x2fd65a };
+// 임용현의 탁구공.
+const BALL_COLORS = { white: 0xffffff, yellow: 0xffd21f, red: 0xf0303a, green: 0x2fd65a };
 // 탁구공과 뒤따르는 잔상
 function buildBall(THREE, scene, order) {
   const RADIUS = 0.095, geometry = new THREE.SphereGeometry(RADIUS, 20, 14);

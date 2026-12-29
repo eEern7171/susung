@@ -12,7 +12,7 @@ const Guide = (() => {
     양형우: {
       punch: (a) => `단숨에 파고들어 스트레이트를 꽂아서 ${hurt(a.power)} 줘요.`,
       devour: (a) => `커다란 이빨로 물어뜯어서 ${hurt(a.power)} 줘요. 그리고 내가 잃은 체력의 ${percent(a.absorb)}만큼 회복해요. 많이 다쳤을수록 많이 회복해요.`,
-      cancel: (a) => `헤드셋을 쓰고 동그란 배리어를 둘러요. 상대의 다음 공격 *${a.blocks}번*의 피해를 ${percent(CONFIG.guardBlock)} 줄여요. 턴이 지나도 공격을 막기 전에는 사라지지 않아요.`,
+      cancel: (a) => `헤드셋을 쓰고 동그란 배리어를 둘러요. 상대의 다음 공격 *${a.blocks}번*의 피해를 ${percent(CONFIG.guardBlock)} 줄여요. 연타는 한 대를 한 번으로 세고, 턴이 지나도 공격을 막기 전에는 사라지지 않아요.`,
       blast: (a) => `머리 위에 주력을 커다랗게 뭉쳐서 던져요. ${hurt(a.power)} 줘요.`,
       domain: (a) => `교실을 우주로 바꾸면서 ${hurt(a.power)} 줘요. *${a.turns}턴* 동안 내 공격이 *${CONFIG.domainPower}배*로 세지고, 매콤 펀치에서는 흑섬이 꼭 터져요.`,
     },
@@ -38,7 +38,7 @@ const Guide = (() => {
     heal: (a, { name }) => `${name === '양형우' ? '쫀드기를 먹고' : '한쪽 무릎을 꿇고 숨을 골라서'} 체력을 *${a.heal}* 회복해요. 한 판에 *${CONFIG.healUses}번*까지 쓸 수 있어요.`,
   };
   const PASSIVES = {
-    양형우: ({ maxHp }) => `두꺼운 피부 덕분에 최대 체력이 *${maxHp}*이에요. 다른 캐릭터는 *${CONFIG.maxHp}*이에요.`,
+    양형우: ({ maxHp }) => `두꺼운 피부 덕분에 최대 체력이 *${maxHp}*이에요.`,
   };
   const passive = (who) => PASSIVES[FIGHTERS[who].name]?.(FIGHTERS[who]) ?? '패시브가 생기면 여기에서 설명을 볼 수 있어요.';
 

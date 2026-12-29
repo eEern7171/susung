@@ -460,7 +460,7 @@
     if (wall) wall.strike(-me.facing, 0.25);
     impact.stop();
     if (blow) {
-      showStatus(e.players.map((p, k) => (k === e.target ? { ...p, hp: blow.hp } : p)));
+      showStatus(e.players.map((p, k) => (k === e.target ? { ...p, hp: blow.hp, guard: blow.guard } : p)));
       popupBlow(e.target, blow, shift);
     }
     return blow;
@@ -469,9 +469,10 @@
   // 유현민의 원 투. 왼손을 뻗고 곧바로 오른손을 꽂는다. 오른손이 닿는 순간 onHit이 불린다.
   function oneTwo(me, foe, wall, e, onHit) {
     const { resets } = me, hurtResets = foe.resets, far = wall ? wall.radius - 0.24 : 0, high = faceOf(foe, wall);
-    const at = (d) => foe.homeX - me.facing * (d + far), one = 540, two = 770, end = 1520;
-    const move = flow(me, [[0, 'idle', me.homeX], [190, 'stride', at(2.8)], [370, 'guard', at(1.62)], [460, { ...POSES.guard, twist: 0.12, armL: -0.8, foreL: -1.95 }, at(1.5)],
-      [one, 'one', at(1.3)], [590, { ...POSES.one, twist: -0.7 }, at(1.27)], [685, 'load', at(1.28)], [two, 'straight', at(1.26)], [850, 'straightEnd', at(1.17)],
+    const then = e.hits.at(-1).blocked ? far : 0; // 왼손에 배리어가 깨지면 더 다가가서 오른손을 꽂는다
+    const at = (d, gap = then) => foe.homeX - me.facing * (d + gap), one = 540, two = 770, end = 1520;
+    const move = flow(me, [[0, 'idle', me.homeX], [190, 'stride', at(2.8, far)], [370, 'guard', at(1.62, far)], [460, { ...POSES.guard, twist: 0.12, armL: -0.8, foreL: -1.95 }, at(1.5, far)],
+      [one, 'one', at(1.3, far)], [590, { ...POSES.one, twist: -0.7 }, at(1.27, (far * 2 + then) / 3)], [685, 'load', at(1.28)], [two, 'straight', at(1.26)], [850, 'straightEnd', at(1.17)],
       [1060, 'guard', at(1.42)], [1280, 'back', at(2.9)], [end, 'idle', me.homeX]]);
     const { clock, total } = hitStop([[one, 25, 70], [two, 80, 180]]);
     const pain = curve([one, one + 45, two], [0, 1, 0.55]);
@@ -1002,10 +1003,14 @@
   // 좌우로 흔들며 파고든 뒤 훅을 번갈아 여섯 번 꽂는다. 마지막 훅이 닿는 순간 onHit이 불린다. 돌아온 것이 끝나면 약속이 풀린다.
   function dempseyRoll(me, foe, wall, e, onHit) {
     const { resets } = me, hurtResets = foe.resets, { hits, FIRST, END } = roll, last = hits.length - 1;
-    const gap = Math.abs(foe.homeX - me.homeX), edge = wall ? wall.radius : foe.isDummy ? 0.34 : 0.24; // edge: 상대의 가운데에서 주먹이 닿는 곳까지
-    const root = roll.approach(gap - edge - 1.08), x = (t) => me.homeX + me.facing * root(t);
-    const high = faceOf(foe, wall);
-    const spots = hits.map((_, i) => ({ x: gap - edge, y: high + (i === last ? 0.04 : 0) }));
+    const gap = Math.abs(foe.homeX - me.homeX), edge = foe.isDummy ? 0.34 : 0.24; // edge: 상대의 가운데에서 주먹이 닿는 곳까지
+    const blocks = wall ? e.hits.filter((hit) => hit.blocked).length : 0; // 배리어에 막히는 앞쪽 주먹의 수
+    const [near, far] = [edge, wall ? wall.radius : edge].map((d) => roll.approach(gap - d - 1.08));
+    // 배리어가 깨지면 다음 주먹까지 한 발 더 파고든다.
+    const closer = !blocks ? () => 1 : blocks > last ? () => 0 : (t) => THREE.MathUtils.smoothstep(t, hits[blocks - 1] + 30, hits[blocks] - 25);
+    const root = (t) => far(t) + (near(t) - far(t)) * closer(t), x = (t) => me.homeX + me.facing * root(t);
+    const high = faceOf(foe, null);
+    const spots = hits.map((_, i) => ({ x: gap - (i < blocks ? wall.radius : edge), y: (i < blocks ? faceOf(foe, wall) : high) + (i === last ? 0.04 : 0) }));
     const under = flow(me, [[0, 'idle', 0], [roll.START, 'guard', 0], [hits[last] + 230, 'guard', 0], [hits[last] + 440, 'back', 0], [END, 'idle', 0]]);
     const place = (man, t) => { // t때의 모습으로 세운다
       if (man === me) under(t);
@@ -1064,14 +1069,14 @@
           foe.sway = d;
           onHit();
         } else {
-          const blow = landBlow(e, struck, me, wall, d * 46); // 주먹 한 대마다 피해가 들어간다
+          const blow = landBlow(e, struck, me, struck < blocks ? wall : null, d * 46); // 주먹 한 대마다 피해가 들어간다
           if (blow?.crit) blackFlash(me, foe, true, true);
-          else if (!wall) impact.start(me.facing * d, 0.4);
+          else if (struck >= blocks) impact.start(me.facing * d, 0.4);
         }
       }
       if (struck < 0 || struck === last || foe.resets !== hurtResets) return;
       const since = (t - hits[struck]) / 240;
-      if (wall) return;
+      if (struck < blocks) return;
       impact.draw(Math.min(1, since), foe.homeX - me.facing * edge, high, camera);
       const [side, pain] = roll.react.map((at) => at(t));
       if (!foe.isDummy) foe.setPose(hurtMix(side, pain));
@@ -1304,26 +1309,27 @@
     // 치명타는 모두 흑섬이다. 매콤 펀치만 화면을 가리는 장면이 처음부터 다 나온다.
     if (e.crit) await blackFlash(me, foe, false, action.kind !== 'melee' || lightning, ['jab', 'tackle', 'projectile'].includes(action.kind) ? 1.5 : undefined);
     showStatus(e.players);
+    const held = e.hits?.at(-1).blocked === false ? null : wall; // 연타 도중에 배리어가 깨졌으면 마지막 한 대는 몸에 맞는다
     if (e.hit) {
       popupBlow(e.target, e.hits?.at(-1) ?? e, action.kind === 'onetwo' ? 60 : 0);
       const rolling = action.kind === 'dempsey', ram = action.kind === 'tackle', onetwo = action.kind === 'onetwo';
       shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : ram ? 0.42 : rolling ? 0.36 : 0.15);
       hitKick(action.kind === 'ultimate' || e.crit || rolling || ram ? 1.6 : 1);
-      if (wall) wall.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
+      if (held) held.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
       const big = action.kind === 'ultimate';
-      const effects = wall ? wait(420) : action.kind === 'bite' || e.crit ? null : lightning ? burst(foe.homeX, BOLT, big ? 2 : 0.7)
+      const effects = held ? wait(420) : action.kind === 'bite' || e.crit ? null : lightning ? burst(foe.homeX, BOLT, big ? 2 : 0.7)
         : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' ? 0.45 : 0.65, (rolling || onetwo) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
-      if (returning && !foe.isDummy && !wall) {
+      if (returning && !foe.isDummy && !held) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         const alive = e.players[e.target].hp > 0;
         await Promise.all([ram ? flyBack(foe, me.facing, alive) : onetwo ? reel(foe, me.facing, alive, 'hurtHead', 1, 1, hurtMix(0, 0.55)) : rolling ? reel(foe, me.facing, alive, hooked(HOOK_END, 1.3), 1.15, 1.5, hurtMix(-HOOK_END * 0.3, 0.6)) : reel(foe, me.facing, alive, bite || action.kind === 'jab' ? 'hurtBody' : 'hurtHead', pace), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
       } else {
-        const recoil = foe.homeX + me.facing * (wall ? 0.12 : 0.35);
+        const recoil = foe.homeX + me.facing * (held ? 0.12 : 0.35);
         const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
-        if (!wall) await foe.pose('hit', 100);
+        if (!held) await foe.pose('hit', 100);
         await Promise.all([knock, effects]);
       }
-      if (wall) say('배리어가 피해를 70% 줄였다!');
+      if (wall) say(`배리어가 ${e.hits ? `${e.hits.filter((hit) => hit.blocked).length}대의 ` : ''}피해를 70% 줄였다!`);
       if (action.drain) say(`${nameOf(e.target)}의 주력이 줄었다!`);
     } else {
       popup(e.target, '빗나감', '#c3c6d4');
@@ -1693,13 +1699,15 @@
       '회복: 체력을 25 채우고 차례를 넘겨요. 누구나 한 판에 3번 쓸 수 있어요.',
       '체력은 200이에요. 양형우는 두꺼운 피부 덕분에 250이에요.',
       '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
-      '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 공격 2번의 피해를 70% 줄여요.',
+      '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 공격 2번의 피해를 70% 줄여요. 연타는 한 대를 한 번으로 세요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '캐릭터 설명을 누르면 캐릭터 목록이 먼저 나와요. 카드를 누르면 설명이 열려요.',
+      '노이즈 캔슬링은 연타를 한 대씩 세요. 뎀프시롤 6대 가운데 앞의 2대만 막아요.',
+      '양형우의 포식은 이제 내가 잃은 체력의 5%를 회복해요.',
       '1대1 전투는 친구가 방에 들어온 다음에 같이 캐릭터를 골라요. 둘 다 준비 완료를 누르면 시작해요.',
-      '캐릭터 설명을 누르면 늘 양형우부터 나와요.',
       '노이즈 캔슬링이 턴과 상관없이 상대의 공격 2번을 막아요.',
       '양형우의 매콤 펀치와 영역 전개의 피해가 10으로 줄었어요.',
       '치명타가 모두 흑섬으로 바뀌었어요. 유경빈의 지건과 청뢰의 공격에서도 흑섬이 터져요.',
@@ -1926,16 +1934,37 @@
     $('guideSkills').replaceChildren(...Object.entries({ passive: ROSTER[who].passive ?? { name: '패시브 준비 중' }, charge, heal }).map(button), make('i'), ...Object.entries(skills).map(button));
     showSkill(Object.keys(skills)[0]);
   }
-  function openGuide() {
-    if (guide !== null) return closeGuide(); // 다시 누르면 닫는다
+  // 캐릭터 설명을 누르면 먼저 나오는 화면. 카드를 누르면 그 캐릭터의 설명이 열린다.
+  function drawCards() {
+    $('cards').replaceChildren(...ROSTER.map(({ name, skills }, i) => {
+      const card = make('button', 'card'), frame = make('span', 'frame');
+      card.type = 'button';
+      frame.append(portrait(i, 'back'), portrait(i), make('small', '', skills ? Guide.title(name) : '스킬 준비 중'));
+      card.append(frame, make('b', '', name));
+      card.onclick = () => openGuide(i);
+      return card;
+    }));
+  }
+  function openGallery(from = 0) {
     $('sheet').hidden = true;
+    $('gallery').hidden = false;
+    drawCards();
+    $('cards').children[from].focus({ preventScroll: true });
+  }
+  function closeGallery() {
+    $('gallery').hidden = true;
+    $('openGuide').focus();
+  }
+  function openGuide(who) {
+    $('gallery').hidden = true;
     $('guide').hidden = false;
     document.body.classList.add('guiding');
-    showFighter(0); // 늘 첫 캐릭터(양형우)부터 보여 준다
+    showFighter(who);
     resize();
     $('closeGuide').focus({ preventScroll: true });
   }
   function hideGuide() {
+    $('gallery').hidden = true;
     if (guide === null) return;
     cutScene();
     guide = null;
@@ -1943,11 +1972,12 @@
     document.body.classList.remove('guiding');
     resize();
   }
-  function closeGuide() {
+  function closeGuide() { // 설명을 닫으면 캐릭터 목록으로 돌아간다
+    const seen = guide;
     hideGuide();
     showWithRival(picked);
     homeSince = gameNow();
-    $('openGuide').focus();
+    openGallery(seen);
   }
   function setUpGuide() {
     $('guideTabs').replaceChildren(...ROSTER.map(({ name }, i) => {
@@ -1961,7 +1991,8 @@
     try { saved = localStorage.getItem('fighter'); } catch { /* 저장이 막힌 브라우저 */ }
     saved = ['양형우', '청뢰', '임용현', '천재영', '유경빈', '유현민'][saved] ?? saved; // 예전에는 번호로 저장했다
     pickFighter(Math.max(0, FIGHTERS.findIndex((fighter) => fighter.name === saved)));
-    $('openGuide').onclick = openGuide;
+    $('openGuide').onclick = () => openGallery();
+    $('closeGallery').onclick = closeGallery;
     $('closeGuide').onclick = closeGuide;
   }
 
@@ -2076,6 +2107,7 @@
     window.addEventListener('keydown', (event) => { 
       if (event.key !== 'Escape') return;
       if (guide !== null) closeGuide();
+      else if (!$('gallery').hidden) closeGallery();
       else if (!$('sheet').hidden) closeSheet();
       else if (!$('versus').hidden) closeVersus();
       else if (!$('modes').hidden) closeModes();
@@ -2090,7 +2122,7 @@
     };
     // 켜둔 채로 둔 창도 홈에서 쉬고 있을 때 스스로 새 버전으로 바뀐다.
     const updateIfIdle = () => {
-      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden && guide === null && $('modes').hidden && $('versus').hidden) checkUpdate();
+      if (homeOpen && !net && !document.hidden && !$('joinLink').value && $('sheet').hidden && guide === null && $('gallery').hidden && $('modes').hidden && $('versus').hidden) checkUpdate();
     };
     setInterval(updateIfIdle, 10000);
     window.addEventListener('focus', updateIfIdle);
@@ -2390,6 +2422,7 @@
     const usePhoto = (i, url) => {
       portraits[i] = url;
       if (guide === i) $('guideFace').src = url;
+      if (!$('gallery').hidden) drawCards();
       dressStatus();
     };
     unlocked.face.then((url) => { if (url) usePhoto(0, url); });

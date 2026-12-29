@@ -167,18 +167,35 @@ body { position: relative; }
   padding: 0 max(3.1cqw, env(safe-area-inset-right)) 0 max(3.1cqw, env(safe-area-inset-left)); background: #0d1017; color: #f5f3ec;
   font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
 }
-#home:has(#versus:not([hidden])) :is(.logo, .home-menu, .join, .home-side, .corner) { visibility: hidden; }
+#home:has(:is(#versus, #gallery):not([hidden])) :is(.logo, .home-menu, .join, .home-side, .corner) { visibility: hidden; }
 /* 선택 화면의 제목과 둥근 버튼 */
-#versus h2 { position: relative; place-self: center; margin: 0; padding-bottom: 1.4cqh; font: 700 min(4cqh, 4cqw)/1.3 "Noto Sans KR", "Malgun Gothic", sans-serif; }
-#versus h2::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 16cqh; height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, #8a7a55 39%, transparent 39% 61%, #8a7a55 61%); }
-#versus h2::after { content: ''; position: absolute; left: 50%; bottom: 0; width: .9cqh; height: .9cqh; transform: translate(-50%, 50%) rotate(45deg); background: #e9c46a; }
-#home #closeVersus { left: max(3.1cqw, env(safe-area-inset-left)); }
-#home #closeVersus {
+:is(#versus, #gallery) h2 { position: relative; place-self: center; margin: 0; padding-bottom: 1.4cqh; font: 700 min(4cqh, 4cqw)/1.3 "Noto Sans KR", "Malgun Gothic", sans-serif; }
+:is(#versus, #gallery) h2::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 16cqh; height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, #8a7a55 39%, transparent 39% 61%, #8a7a55 61%); }
+:is(#versus, #gallery) h2::after { content: ''; position: absolute; left: 50%; bottom: 0; width: .9cqh; height: .9cqh; transform: translate(-50%, 50%) rotate(45deg); background: #e9c46a; }
+#home :is(#closeVersus, #closeGallery) { left: max(3.1cqw, env(safe-area-inset-left)); }
+#home :is(#closeVersus, #closeGallery) {
   position: absolute; top: 3.2cqh; display: flex; align-items: center; gap: 1.4cqh; min-height: 34px; padding: 1.3cqh 2.4cqh; border-radius: 99px;
   font: 500 max(13px, 1.9cqh)/1.2 "Noto Sans KR", "Malgun Gothic", sans-serif; background: #161a24; border: 1px solid #2f3442;
 }
-#closeVersus::before { content: ''; width: .5em; height: .5em; border: solid; border-width: 0 0 2px 2px; transform: rotate(45deg); }
-#home #closeVersus:hover { background: #232938; }
+:is(#closeVersus, #closeGallery)::before { content: ''; width: .5em; height: .5em; border: solid; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+#home :is(#closeVersus, #closeGallery):hover { background: #232938; }
+
+/* 캐릭터 설명의 첫 화면: 캐릭터 카드 목록 */
+#gallery {
+  position: absolute; inset: 0; z-index: 1; display: grid; grid-template-rows: 12.4cqh minmax(0, 1fr);
+  padding: 0 max(3.1cqw, env(safe-area-inset-right)) 0 max(3.1cqw, env(safe-area-inset-left)); color: #f5f3ec;
+  background: radial-gradient(90% 80% at 100% 100%, #0d3a4a, transparent), linear-gradient(#050a12, #071a26); font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+}
+#cards { display: grid; grid-template-columns: repeat(3, min(27cqw, 27cqh)); place-content: safe center; gap: 2.5cqh 5cqh; min-height: 0; padding: 4px 4px 1.5cqh; overflow-y: auto; }
+#home .card { padding: 0; text-align: center; color: #d8d3c4; }
+.card .frame { position: relative; display: block; aspect-ratio: 5 / 6; margin: 0; overflow: hidden; background: #0a0f18; border: 1px solid #5b5136; box-shadow: 0 6px 18px #0008; }
+.card img { position: absolute; left: 0; top: 0; width: 100%; height: 83.4%; object-fit: contain; filter: brightness(.88); }
+.card .back { inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(12px) brightness(.45); }
+.card small { position: absolute; inset: auto 0 0; height: 16.6%; display: grid; place-items: center; font-size: max(9.5px, 2.1cqh); font-weight: 500; line-height: 1; letter-spacing: -.02em; white-space: nowrap; color: #e9c46a; background: #070c14e6; border-top: 1px solid #5b5136; }
+.card b { display: block; margin-top: .8cqh; font: 500 max(13px, 2.6cqh)/1.35 "Noto Sans KR", "Malgun Gothic", sans-serif; }
+#home .card:is(:hover, :focus-visible) { color: #fff; }
+.card:is(:hover, :focus-visible) .frame { border-color: #e9c46a; box-shadow: 0 0 0 1px #e9c46a, 0 0 18px #e9c46a55; }
+.card:is(:hover, :focus-visible) img:not(.back) { filter: none; }
 
 #roster { display: grid; grid-template-columns: repeat(8, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 1.4cqh; min-height: 0; padding: 0 .5cqw 3cqh; }
 #home .tile { position: relative; grid-column: span 2; min-width: 0; min-height: 0; overflow: hidden; padding: 0; color: #fff; background: #1a1d28; border: 1px solid #2f3442; border-radius: 6px; box-shadow: 0 6px 16px #0006; }

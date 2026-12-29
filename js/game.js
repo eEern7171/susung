@@ -482,7 +482,7 @@
     if (wall) wall.strike(-me.facing, 0.25);
     impact.stop();
     if (blow) {
-      showStatus(e.players.map((p, k) => (k === e.target ? { ...p, hp: blow.hp, guard: blow.guard } : p)));
+      showStatus(e.players.map((p, k) => (k === e.target ? { ...p, hp: blow.hp, guard: blow.guard } : { ...p, energy: blow.energy })));
       popupBlow(e.target, blow, shift);
     }
     return blow;
@@ -1513,6 +1513,11 @@
       say(`${josa(nameOf(e.player), '이', '가')} 체력을 ${e.absorbed} 흡수했다!`);
       await wait(350);
     }
+    if (e.energy) { // 몰입: 흑섬을 터뜨려서 주력을 얻었다
+      popup(e.player, `주력 +${e.energy}`, '#7cc8ff');
+      say(`몰입! 흑섬으로 주력을 ${e.energy} 얻었다!`);
+      await wait(350);
+    }
     if (e.hit && action.confuse && e.players[e.target].hp > 0) {
       if (!foe.isDummy) popup(e.target, '혼돈!', '#c77dff');
       say(`${josa(nameOf(e.target), '이', '가')} 혼돈에 빠졌다!`);
@@ -1981,10 +1986,12 @@
       '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 공격 2번의 피해를 70% 줄여요. 연타는 한 대를 한 번으로 세요.',
       '행운(임용현): 탁구공을 던질 때마다 차요. 하얀 공은 피해 6에 행운 5%, 노란 공은 9에 10%, 빨간 공은 14에 20%, 초록 공은 22에 40%예요. 좋은 공일수록 드물게 나와요. 스매시는 행운이 5% 차요.',
       '주사위 영역(임용현): 행운이 50%부터 쓸 수 있고, 쓰면 행운은 0이 돼요. 100%에 가까울 때 쓸수록 같은 숫자가 잘 나와요. 6턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 4턴 동안 행운이 100%가 되고, 주력이 가득 차고, 공격이 1.5배가 되고, 탁구공의 흑섬 확률이 50%가 되고, 내 차례마다 체력을 30 회복해요.',
+      '몰입(유현민): 흑섬을 터뜨릴 때마다 주력을 5 얻어요. 연타는 한 대마다 따로 얻어요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '유현민에게 몰입 패시브가 생겼어요. 흑섬을 터뜨릴 때마다 주력을 5 얻어요. 흑섬 확률도 5%씩 올라서 원 투와 어깨빵은 15%, 뎀프시롤은 20%예요.',
       '임용현에게도 두꺼운 피부 패시브가 생겼어요. 두꺼운 피부가 있는 양형우와 임용현의 최대 체력은 300이에요.',
       '탁구공은 색깔에 따라 더 아파요. 하양 6, 노랑 9, 빨강 14, 초록 22예요. 잭팟 동안에는 행운이 100%가 되고, 탁구공의 흑섬 확률이 50%가 돼요.',
       '임용현의 영역 전개가 원래 느낌으로 돌아왔고, 기계와 속도선, 카메라가 더 부드럽고 또렷해졌어요. 임용현은 가만히 서 있어요.',
@@ -2146,7 +2153,7 @@
     // 바라는 결과(good)가 나올 때까지 운을 바꿔 가며 해 본다.
     const act = (player, name, good = (e) => !e.crit) => {
       battle.current = player;
-      battle.players[player].energy = CONFIG.maxEnergy;
+      battle.players[player].energy = id === 'focus' ? 40 : CONFIG.maxEnergy; // 몰입은 주력이 차는 것이 보이게
       let result;
       for (let i = 0; i < 500; i++) {
         battle.rng = take * 7919 + i;
@@ -2160,6 +2167,12 @@
     if (action?.needLuck) battle.players[0].luck = CONFIG.maxLuck;
     if (id === 'luck') { // 네 가지 색의 공을 차례대로 던지는 모습
       for (const ball of Rules.BALLS) act(0, Object.keys(FIGHTERS[who].skills)[0], (e) => e.ball === ball.id && !e.crit);
+      return events;
+    }
+    if (id === 'focus') { // 흑섬이 터져서 주력이 차는 모습
+      const [quick, combo] = Object.keys(FIGHTERS[who].skills);
+      act(0, quick, (e) => e.crit);
+      act(0, combo, (e) => e.hits.filter((hit) => hit.crit).length === 3);
       return events;
     }
     if (id === 'skin') { act(1, first); act(1, second); return events; } // 맞고 버티는 모습

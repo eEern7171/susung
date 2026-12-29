@@ -171,12 +171,13 @@ const last = (x) => x.events[x.events.length - 1];
     s.rng = i * 7919;
     const x = R.takeTurn(s, 'dempsey'), e = x.events[0];
     let hp = R.maxHpOf(0);
-    right = right && e.hits.length === 6 && x.state.players[0].energy === 60;
+    const flashes = e.hits.filter((h) => h.crit).length;
+    right = right && e.hits.length === 6 && e.energy === flashes * 5 && x.state.players[0].energy === 60 + flashes * 5 && e.hits.at(-1).energy === 60 + flashes * 5;
     for (const h of e.hits) { hp -= h.crit ? 11 : 7; count += h.crit; right = right && h.damage === (h.crit ? 11 : 7) && h.hp === hp; }
     right = right && x.state.players[1].hp === hp && e.damage === R.maxHpOf(0) - hp;
   }
   check('뎀프시롤은 주력 40, 한 대마다 피해 7(흑섬 11)씩 여섯 번', right);
-  check('뎀프시롤의 흑섬은 한 대마다 15%로 터진다', count > 1660 && count < 1940);
+  check('뎀프시롤의 흑섬은 한 대마다 20%로 터진다', count > 2250 && count < 2550);
   s.players[1].guard = 2;
   const rolled = R.takeTurn(s, 'dempsey');
   check('배리어는 뎀프시롤 6대 가운데 앞의 2대만 줄이고 사라진다', rolled.events[0].hits.every((h, i) => h.blocked === i < 2 && h.damage === (i < 2 ? (h.crit ? 3 : 2) : h.crit ? 11 : 7)) && rolled.state.players[1].guard === 0);
@@ -201,9 +202,15 @@ const last = (x) => x.events[x.events.length - 1];
     check('상대는 그대로 40을 얻고 차례마다 10씩 회복한다', charged.state.players[1].energy === 50 && R.getActions(0).charge.gain === 40);
     check('유현민은 차례마다 주력을 5 회복한다', R.takeTurn(charged.state, 'punch').state.players[0].energy === 65);
     const both = R.takeTurn(s, 'onetwo').events[0];
-    check('원 투는 주력 없이 두 번 때린다', both.hits.length === 2 && both.players[0].energy === 40 && both.hits.every((h) => h.damage === (h.crit ? 9 : 6)));
+    check('원 투는 주력 없이 두 번 때린다', both.hits.length === 2 && both.players[0].energy === 40 + 5 * both.hits.filter((h) => h.crit).length && both.hits.every((h) => h.damage === (h.crit ? 9 : 6)));
     const ram = R.takeTurn(s, 'tackle').events[0];
-    check('어깨빵은 주력 20으로 28의 피해를 준다', ram.players[0].energy === 20 && ram.damage === (ram.crit ? 42 : 28));
+    check('어깨빵은 주력 20으로 28의 피해를 준다', ram.players[0].energy === (ram.crit ? 25 : 20) && ram.damage === (ram.crit ? 42 : 28));
+    const tries = (who, id, energy, look) => { let n = 0; for (let i = 0; i < 4000; i++) { const b = R.createBattle(1, [who, 0]); b.current = 0; b.players[0].energy = energy; b.rng = i * 7919; n += look(R.takeTurn(b, id).events[0]); } return n; };
+    const near = (n, p) => Math.abs(n / 4000 - p) < 0.025;
+    check('원 투와 어깨빵의 흑섬 확률은 15%', near(tries(3, 'onetwo', 40, (e) => e.hits[0].crit), 0.15) && near(tries(3, 'onetwo', 40, (e) => e.hits[1].crit), 0.15) && near(tries(3, 'tackle', 40, (e) => e.crit), 0.15));
+    check('몰입: 흑섬을 터뜨리면 주력 5, 아니면 0', tries(3, 'tackle', 40, (e) => e.energy !== (e.crit ? 5 : 0)) === 0);
+    check('몰입으로 주력이 100을 넘지 않는다', tries(3, 'onetwo', 98, (e) => e.players[0].energy > 100 || e.energy !== e.players[0].energy - 98) === 0);
+    check('다른 캐릭터는 흑섬으로 주력을 얻지 않는다', [[0, 'punch'], [1, 'punch'], [2, 'punch'], [4, 'pingpong']].every(([who, id]) => tries(who, id, 40, (e) => e.energy !== 0 || e.players[0].energy !== 40) === 0));
     check('기술 순서: 원 투, 뎀프시롤, 어깨빵', Object.values(R.FIGHTERS[3].skills).map((a) => a.name).join() === '원 투,뎀프시롤,어깨빵');
   }
   check('유현민의 자동 대전 1500판이 정상 종료', ok);

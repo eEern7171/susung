@@ -40,12 +40,12 @@
   ];
 
   // regen: 내 차례가 올 때마다 회복하는 주력, gain: 주력 모으기로 얻는 주력 (없으면 모두와 같다)
-  // passives: 늘 켜져 있는 능력. 효과는 옆의 값으로 낸다(skin은 maxHp, luck은 luck). 없으면 설명 화면에 '준비 중'으로 나온다
+  // passives: 늘 켜져 있는 능력. 효과는 옆의 값으로 낸다(skin은 maxHp, luck은 luck, focus는 focus). 없으면 설명 화면에 '준비 중'으로 나온다
   // blocks: 배리어가 피해를 줄여 주는 공격 횟수. 연타는 한 대를 한 번으로 친다
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴
   // dice: 주사위 영역. 안에서 rolls 기술을 쓰면 고른 주사위도 굴린다. 3개가 같으면 영역이 깨지고 잭팟(fever)이 터진다
   // balls: 던질 때마다 BALLS에서 하나를 뽑아 행운이 찬다, luck: 쓰면 차는 행운, needLuck: 이만큼 행운이 있어야 쓸 수 있다. 영역을 펼치면 행운을 다 쓴다
-  // luck: true: 행운 게이지가 있는 캐릭터
+  // luck: true: 행운 게이지가 있는 캐릭터, focus: 흑섬(치명타)을 터뜨릴 때마다 얻는 주력. 연타는 한 대마다 따로 얻는다
   const FIGHTERS = [
     {
       name: '양형우', maxHp: 300, passives: { skin: { name: '두꺼운 피부' } },
@@ -74,11 +74,11 @@
       },
     },
     {
-      name: '유현민', regen: 5, gain: 20,
+      name: '유현민', regen: 5, gain: 20, focus: 5, passives: { focus: { name: '몰입' } },
       skills: {
-        onetwo: { name: '원 투', kind: 'onetwo', cost: 0, power: 6, blows: 2, accuracy: 1, desc: '피해 6씩 2번' },
-        dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 40, power: 7, blows: 6, critChance: 0.15, accuracy: 1, desc: '피해 7씩 6번' },
-        tackle: { name: '어깨빵', kind: 'tackle', cost: 20, power: 28, accuracy: 1, desc: '피해 28' },
+        onetwo: { name: '원 투', kind: 'onetwo', cost: 0, power: 6, blows: 2, critChance: 0.15, accuracy: 1, desc: '피해 6씩 2번' },
+        dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 40, power: 7, blows: 6, critChance: 0.2, accuracy: 1, desc: '피해 7씩 6번' },
+        tackle: { name: '어깨빵', kind: 'tackle', cost: 20, power: 28, critChance: 0.15, accuracy: 1, desc: '피해 28' },
       },
     },
     {
@@ -154,6 +154,7 @@
     const emit = (event) => events.push(Object.assign(event, {
       players: JSON.parse(JSON.stringify(state.players)),
     }));
+    const focusUp = () => { me.energy = Math.min(CONFIG.maxEnergy, me.energy + (FIGHTERS[me.fighter].focus ?? 0)); };
     const finish = () => {
       const [a, b] = state.players;
       state.winner = a.hp === b.hp ? 'draw' : a.hp > b.hp ? 0 : 1;
@@ -201,23 +202,24 @@
       foe.hp = Math.max(0, foe.hp - damage);
       emit({ type: 'domain', player, target, damage });
     } else if (action.blows) {
-      const hits = [];
+      const hits = [], { energy } = me;
       for (let i = 0; i < action.blows; i++) {
         const crit = random(state) < (action.critChance ?? CONFIG.critChance);
         const damage = weaken(action.power * (crit ? CONFIG.critMultiplier : 1) * boost);
         const blocked = foe.guard > 0;
         if (blocked) foe.guard -= 1; // 배리어는 한 대마다 한 번씩 줄어든다
         foe.hp = Math.max(0, foe.hp - damage);
-        hits.push({ damage, crit, blocked, hp: foe.hp, guard: foe.guard }); // hp, guard: 이 한 대를 맞은 뒤 상대의 체력과 배리어
+        if (crit) focusUp();
+        hits.push({ damage, crit, blocked, hp: foe.hp, guard: foe.guard, energy: me.energy }); // hp, guard, energy: 이 한 대 뒤 상대의 체력과 배리어, 내 주력
       }
       const damage = hits.reduce((sum, h) => sum + h.damage, 0);
-      emit({ type: 'attack', player, target, actionId, hit: true, crit: hits[hits.length - 1].crit, damage, absorbed: 0, hits });
+      emit({ type: 'attack', player, target, actionId, hit: true, crit: hits[hits.length - 1].crit, damage, absorbed: 0, hits, energy: me.energy - energy }); // energy: 몰입으로 얻은 주력
     } else {
       const pull = action.balls ? random(state) : 0;
       let sum = 0;
       const ball = action.balls && (BALLS.find((b) => pull < (sum += b.chance)) ?? BALLS[0]); // 이번에 나온 공
       const hit = random(state) < action.accuracy || inDomain;
-      const lucky = hit && random(state) < (ball && me.fever > 0 ? CONFIG.feverCrit : CONFIG.critChance);
+      const lucky = hit && random(state) < (ball && me.fever > 0 ? CONFIG.feverCrit : action.critChance ?? CONFIG.critChance);
       const crit = lucky && !action.noCrit || inDomain && !!action.domainCrit;
       let damage = 0, absorbed = 0;
       if (hit) {
@@ -231,9 +233,10 @@
         if (action.confuse) foe.confused = action.confuse;
         if (action.drain) foe.energy = Math.max(0, foe.energy - action.drain);
       }
-      const { luck } = me;
+      const { luck, energy } = me;
+      if (crit) focusUp();
       me.luck = Math.min(CONFIG.maxLuck, luck + (ball ? ball.luck : action.luck ?? 0));
-      emit({ type: 'attack', player, target, actionId, hit, crit, damage, absorbed, ball: ball ? ball.id : undefined, luck: me.luck - luck }); // luck: 이번에 찬 행운
+      emit({ type: 'attack', player, target, actionId, hit, crit, damage, absorbed, ball: ball ? ball.id : undefined, luck: me.luck - luck, energy: me.energy - energy }); // luck, energy: 이번에 찬 행운과 몰입으로 얻은 주력
     }
     if (foe.hp <= 0 || me.hp <= 0 || state.turn >= CONFIG.maxTurns) return finish();
     if (me.confused > 0) me.confused -= 1;

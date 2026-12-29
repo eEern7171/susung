@@ -23,7 +23,6 @@
     feverPower: 1.5,    // 잭팟 동안 공격이 세지는 배수
     feverCrit: 0.5,     // 잭팟 동안 탁구공의 흑섬 확률
     feverHeal: 30,      // 잭팟 동안 내 차례가 올 때마다 회복하는 체력
-    maxTurns: 60,       // 넘으면 체력이 많은 쪽 승리
   };
 
   const COMMON = {
@@ -58,15 +57,6 @@
       },
     },
     {
-      name: '청뢰',
-      skills: {
-        punch: { name: '주력 주먹', kind: 'melee', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
-        spear: { name: '번개창', kind: 'projectile', cost: 30, power: 26, accuracy: 1, desc: '피해 26' },
-        shock: { name: '감전', kind: 'projectile', cost: 40, power: 18, accuracy: 1, drain: 30, desc: '피해 18, 상대 주력 -30' },
-        thunder: { name: '낙뢰', kind: 'ultimate', cost: 80, power: 52, accuracy: 1, desc: '피해 52' },
-      },
-    },
-    {
       name: '유경빈', gain: 30,
       skills: {
         punch: { name: '지건', kind: 'jab', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
@@ -98,7 +88,7 @@
     const state = {
       turn: 1,
       current: 0,   // 지금 행동할 플레이어
-      winner: null, // null: 진행 중, 0 또는 1: 승자, 'draw': 무승부
+      winner: null, // null: 진행 중, 0 또는 1: 승자
       rng: seed >>> 0,
       players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, domain: 0, dice: null, luck: 0, aid: 0, fever: 0, confused: 0, opened: 0, heals: CONFIG.healUses })),
     };
@@ -165,8 +155,7 @@
     const halve = (who) => { who.luck = Math.floor(who.luck / 2); }; // 잭팟 없이 주사위 영역이 사라지면 행운이 절반만 남는다
     const focusUp = () => { me.energy = Math.min(CONFIG.maxEnergy, me.energy + (FIGHTERS[me.fighter].focus ?? 0)); };
     const finish = () => {
-      const [a, b] = state.players;
-      state.winner = a.hp === b.hp ? 'draw' : a.hp > b.hp ? 0 : 1;
+      state.winner = foe.hp <= 0 ? player : target;
       emit({ type: 'end', winner: state.winner });
       return { state, events };
     };
@@ -249,14 +238,13 @@
           me.hp += absorbed;
         }
         if (action.confuse) foe.confused = action.confuse;
-        if (action.drain) foe.energy = Math.max(0, foe.energy - action.drain);
       }
       const { luck, energy } = me;
       if (crit) focusUp();
       me.luck = Math.min(CONFIG.maxLuck, luck + (ball ? ball.luck : action.luck ?? 0));
       emit({ type: 'attack', player, target, actionId, hit, crit, damage, absorbed, ball: ball ? ball.id : undefined, luck: me.luck - luck, energy: me.energy - energy }); // luck, energy: 이번에 찬 행운과 몰입으로 얻은 주력
     }
-    if (foe.hp <= 0 || me.hp <= 0 || state.turn >= CONFIG.maxTurns) return finish();
+    if (foe.hp <= 0 || me.hp <= 0) return finish();
     if (me.confused > 0) me.confused -= 1;
     let won = false;
     if (me.dice && action.rolls && !slipped) {

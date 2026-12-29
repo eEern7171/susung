@@ -6,7 +6,7 @@ const Guide = (() => {
   const hurt = (n) => `피해 *${n}*${[2, 4, 5, 9].includes(n % 10) ? '를' : '을'}`;
 
   // 이름 아래에 금색으로 나오는 별명
-  const TITLES = { 양형우: '위고비를 이긴 자', 청뢰: '푸른 번개', 유경빈: '혼돈을 부르는 자', 유현민: '멈추지 않는 복서', 임용현: '야추를 노리는 자' };
+  const TITLES = { 양형우: '위고비를 이긴 자', 유경빈: '혼돈을 부르는 자', 유현민: '멈추지 않는 복서', 임용현: '야추를 노리는 자' };
 
   const TEXTS = {
     양형우: {
@@ -15,12 +15,6 @@ const Guide = (() => {
       cancel: (a) => `헤드셋을 쓰고 동그란 배리어를 둘러요. 상대의 다음 공격 *${a.blocks}번*의 피해를 ${percent(CONFIG.guardBlock)} 줄여요. 연타는 한 대를 한 번으로 세고, 턴이 지나도 공격을 막기 전에는 사라지지 않아요.`,
       blast: (a) => `머리 위에 주력을 커다랗게 뭉쳐서 던져요. ${hurt(a.power)} 줘요.`,
       domain: (a) => `교실을 우주로 바꾸면서 ${hurt(a.power)} 줘요. *${a.turns}턴* 동안 내 공격이 *${CONFIG.domainPower}배*로 세지고, 매콤 펀치에서는 흑섬이 꼭 터져요.`,
-    },
-    청뢰: {
-      punch: (a) => `번개를 두른 주먹으로 때려서 ${hurt(a.power)} 줘요.`,
-      spear: (a) => `번개를 창처럼 던져서 ${hurt(a.power)} 줘요.`,
-      shock: (a) => `전기를 쏘아서 ${hurt(a.power)} 주고, 상대의 주력을 *${a.drain}* 줄여요.`,
-      thunder: (a) => `하늘에서 커다란 번개를 떨어뜨려서 ${hurt(a.power)} 줘요.`,
     },
     유경빈: {
       punch: (a) => `손가락 하나를 곧게 세우고 파고들어 찔러서 ${hurt(a.power)} 줘요.`,
@@ -67,7 +61,6 @@ const Guide = (() => {
   const draw = (dark, light, art) => `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64"><defs>
     <radialGradient id="b" cy=".48" r=".72"><stop stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></radialGradient>
     <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#ffe0bd"/><stop offset="1" stop-color="#d98c55"/></linearGradient>
-    <linearGradient id="bolt" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#7cc8ff"/></linearGradient>
     <linearGradient id="fire" x2="0" y2="1"><stop stop-color="#ffd34d"/><stop offset="1" stop-color="#f0401f"/></linearGradient>
     <filter id="g" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>
     </defs><rect width="64" height="64" fill="url(#b)"/>${art}</svg>`;
@@ -79,8 +72,6 @@ const Guide = (() => {
   const fist = (color, line) => `<g fill="${color}" stroke="${line}" stroke-width="2" stroke-linejoin="round"><path d="M22 44h21v14H22z"/>`
     + [14.5, 23.3, 32.1, 40.9].map((x, i) => `<rect x="${x}" y="${[21, 18.5, 18.5, 21][i]}" width="8.8" height="${[21, 24, 24, 21][i]}" rx="4.2"/>`).join('')
     + '<path d="M13 37c0-4 3-5.500 6.500-5l15 2.500c5 1 5 8.500-.500 8.500H26c-1 3-3.500 5-7 4-4-1-6-5-6-10z"/></g>';
-  const zigzag = (points, width = 3) => `<polyline points="${points}" fill="none" stroke="#38a8ff" stroke-width="${width + 3}" stroke-linejoin="round" ${GLOW}/>`
-    + `<polyline points="${points}" fill="none" stroke="#e8f6ff" stroke-width="${width}" stroke-linejoin="miter"/>`;
   const sparkle = (x, y, r, color) => `<polygon points="${star(x, y, 5, r, r * 0.45)}" fill="${color}"/>`;
 
   const ART = {
@@ -96,14 +87,6 @@ const Guide = (() => {
       domain: draw('#02030a', '#131b3d', `<g fill="#fff"><circle cx="9" cy="12" r="1.200"/><circle cx="53" cy="9" r="1.500"/><circle cx="57" cy="47" r="1.200"/><circle cx="12" cy="53" r="1.500"/><circle cx="30" cy="5" r=".9"/><circle cx="37" cy="59" r=".9"/></g>`
         + `<circle cx="32" cy="32" r="19" fill="none" stroke="#f6c80a" stroke-width="8" ${GLOW}/><circle cx="32" cy="32" r="19" fill="#000" stroke="#ffe94d" stroke-width="4.500"/><circle cx="32" cy="32" r="19" fill="none" stroke="#fffbd0" stroke-width="1.500"/>`
         + '<path d="M21 34a11 11 0 0 1 17-10M43 30a11 11 0 0 1-17 10" fill="none" stroke="#9fb0c4" stroke-width="2" stroke-linecap="round" opacity=".8"/>'),
-    },
-    청뢰: {
-      punch: draw('#04102a', '#15519f', `<polygon points="${star(32, 32, 11, 33, 19)}" fill="#38a8ff" ${GLOW}/>${zigzag('3,14 14,19 9,27 19,31', 2.5)}${zigzag('61,12 50,18 56,26 46,30', 2.5)}${fist('#cfe9ff', '#0b2a55')}`),
-      spear: draw('#030d24', '#0f3f85', `<path d="M7 57L36 28" stroke="#38a8ff" stroke-width="10" stroke-linecap="round" ${GLOW}/><path d="M58 6L46 34 41 29 7 57 34 22 29 17z" fill="#38a8ff" ${GLOW}/>`
-        + '<path d="M59 5L46.500 34.500 40.500 28.500 6 58 33.500 22 28 16.500z" fill="url(#bolt)"/><path d="M12 22l8 3-3 5 8 3M42 58l-3-8 6-2-3-8" fill="none" stroke="#9fd8ff" stroke-width="2"/>'),
-      shock: draw('#030d24', '#0f3f85', `<circle cx="32" cy="32" r="13" fill="#38a8ff" ${GLOW}/>${zigzag('32,32 22,23 25,17 10,8', 2.5)}${zigzag('32,32 43,25 40,18 55,9', 2.5)}${zigzag('32,32 23,42 27,47 11,57', 2.5)}${zigzag('32,32 42,41 39,47 54,56', 2.5)}<circle cx="32" cy="32" r="9" fill="#fff"/>`),
-      thunder: draw('#030a1c', '#163a78', `<path d="M39 8L17 36h12l-7 20 26-29H35l9-19z" fill="#38a8ff" ${GLOW}/><ellipse cx="24" cy="57" rx="21" ry="5" fill="#38a8ff" ${GLOW}/><ellipse cx="24" cy="57.500" rx="15" ry="2.500" fill="#d8f0ff"/>`
-        + '<path d="M40 6L17 36h12l-7 21 27-30H35l10-21z" fill="url(#bolt)"/><g fill="#5d6f92"><circle cx="10" cy="8" r="10"/><circle cx="25" cy="4" r="11"/><circle cx="42" cy="4" r="11"/><circle cx="56" cy="8" r="10"/></g><g fill="#7f92b8"><circle cx="17" cy="1" r="9"/><circle cx="34" cy="-2" r="10"/><circle cx="50" cy="0" r="9"/></g>'),
     },
     유경빈: {
       punch: draw('#150d06', '#6b4a1c', `<polygon points="${star(57, 29, 8, 15, 5)}" fill="#ffd34d" ${GLOW}/>`

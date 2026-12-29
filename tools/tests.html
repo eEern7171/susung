@@ -4,6 +4,7 @@
 <title>규칙 테스트</title>
 <pre id="out"></pre>
 <script src="../js/rules.js"></script>
+<script src="../js/clash.js"></script>
 <script>
 const lines = [];
 const check = (name, ok) => lines.push((ok ? '통과  ' : '실패  ') + name);
@@ -31,7 +32,7 @@ const last = (x) => x.events[x.events.length - 1];
   let threw = false;
   try { R.takeTurn(s, 'blast'); } catch { threw = true; }
   check('주력이 부족한 기술은 거부', threw);
-  check('없는 기술은 거부', !R.canUse(s, 0, 'toString') && !R.canUse(s, 0, 'thunder'));
+  check('없는 기술은 거부', !R.canUse(s, 0, 'toString') && !R.canUse(s, 0, 'axel'));
 }
 {
   for (const player of [0, 1]) {
@@ -53,12 +54,12 @@ const last = (x) => x.events[x.events.length - 1];
   const x = R.takeTurn(s, 'cancel').state;
   check('노이즈 캔슬링은 주력 40을 쓰고 차례를 넘긴다', x.current === 1 && x.players[0].energy === 60 && x.players[0].guard === 2 && x.players[1].hp === R.CONFIG.maxHp);
   const damage = (state, id) => { for (let i = 0; ; i++) { const e = R.takeTurn({ ...state, rng: i * 7919 }, id).events[0]; if (!e.crit) return e.damage; } };
-  check('배리어가 피해를 70% 줄인다', damage(x, 'punch') === 4 && damage(x, 'spear') === 8 && damage(x, 'shock') === 5 && damage(x, 'thunder') === 16);
+  check('배리어가 피해를 70% 줄인다', damage(x, 'punch') === 4 && damage(x, 'frenzy') === 9);
   const wait = R.takeTurn(R.takeTurn(x, 'charge').state, 'charge').state; // 서로 한 번씩 주력을 모은다
   check('공격하지 않으면 배리어가 줄지 않는다', wait.players[0].guard === 2 && R.takeTurn({ ...wait, players: [wait.players[0], { ...wait.players[1], hp: 100 }] }, 'heal').state.players[0].guard === 2);
   const y = R.takeTurn(R.takeTurn(wait, 'punch').state, 'charge').state, z = R.takeTurn(R.takeTurn(y, 'punch').state, 'charge').state;
-  check('배리어는 상대의 두 번째 공격까지 막고 사라진다', y.players[0].guard === 1 && damage(y, 'spear') === 8 && z.players[0].guard === 0 && damage(z, 'spear') === 26);
-  const hit = R.takeTurn(y, 'spear');
+  check('배리어는 상대의 두 번째 공격까지 막고 사라진다', y.players[0].guard === 1 && damage(y, 'frenzy') === 9 && z.players[0].guard === 0 && damage(z, 'frenzy') === 30);
+  const hit = R.takeTurn(y, 'frenzy');
   check('맞는 순간에는 배리어가 있고 차례가 넘어가면 없다', hit.events[0].players[0].guard === 1 && last(hit).players[0].guard === 0);
   check('배리어 안에서 다시 쓰면 2번으로 채워진다', R.takeTurn({ ...R.takeTurn(x, 'charge').state }, 'cancel').state.players[0].guard === 2);
   let p = R.practiceTurn(R.createPractice(0, 5), 'cancel');
@@ -101,8 +102,7 @@ const last = (x) => x.events[x.events.length - 1];
     b.players[0].energy = 100; sure -= R.takeTurn(b, 'devour').events[0].crit || R.takeTurn(b, 'blast').events[0].crit;
   }
   check('영역 안에서는 매콤 펀치만 치명타가 꼭 터진다 (피해 23)', sure === 500);
-  check('청뢰의 치명타는 그대로 모든 공격에서 터진다', ['punch', 'spear', 'shock', 'thunder'].every((id) => often(crits(1, id))));
-  check('두꺼운 피부가 있는 양형우와 임용현의 최대 체력은 300, 다른 캐릭터는 200', [0, 1, 2, 3, 4].map(R.maxHpOf).join() === '300,200,200,200,300' && [0, 1, 2, 3, 4].every((k) => !!R.FIGHTERS[k].passives?.skin === (R.maxHpOf(k) === 300)) && R.createBattle(1, [0, 3]).players.map((p) => p.hp).join() === '300,200');
+  check('두꺼운 피부가 있는 양형우와 임용현의 최대 체력은 300, 다른 캐릭터는 200', [0, 1, 2, 3].map(R.maxHpOf).join() === '300,200,200,300' && [0, 1, 2, 3].every((k) => !!R.FIGHTERS[k].passives?.skin === (R.maxHpOf(k) === 300)) && R.createBattle(1, [0, 2]).players.map((p) => p.hp).join() === '300,200');
   check('포식은 피해 20을 주고 잃은 체력의 5%를 회복한다', absorbs && bite(300, 1).events[0].damage === 20);
   check('포식은 조금 다쳤으면 조금만, 안 다쳤으면 회복하지 않는다', bite(280, 1).state.players[0].hp === 281 && bite(300, 1).events[0].absorbed === 0);
   let always = true;
@@ -111,11 +111,11 @@ const last = (x) => x.events[x.events.length - 1];
     always = always && R.takeTurn(b, id).events[0].hit;
   }
   check('모든 기술은 꼭 맞는다', always);
-  check('청뢰는 영역 전개를 쓸 수 없다', !('domain' in R.getActions(1)));
+  check('유경빈은 영역 전개를 쓸 수 없다', !('domain' in R.getActions(1)));
 }
 {
   const N = 6000, wins = [0, 0];
-  let first = 0, draws = 0, turns = 0, valid = true;
+  let first = 0, turns = 0, valid = true;
   for (let i = 0; i < N; i++) {
     let s = R.createBattle(i * 7919);
     const starter = s.current;
@@ -123,24 +123,24 @@ const last = (x) => x.events[x.events.length - 1];
       s = R.takeTurn(s, R.chooseAi(s, s.current)).state;
       valid = valid && s.players.every((p) => p.hp >= 0 && p.energy >= 0 && p.energy <= 100);
     }
-    if (s.winner === 'draw') draws++;
-    else { wins[s.winner]++; if (s.winner === starter) first++; }
+    wins[s.winner]++;
+    if (s.winner === starter) first++;
     turns += s.turn;
   }
   check('자동 대전 6000판이 정상 종료', valid);
   const pct = (n) => (n / N * 100).toFixed(1) + '%';
-  lines.push('', `승률: 양형우 ${pct(wins[0])} / 청뢰 ${pct(wins[1])} / 무승부 ${pct(draws)}`,
+  lines.push('', `승률: 양형우 ${pct(wins[0])} / 유경빈 ${pct(wins[1])}`,
     `먼저 시작한 쪽 승률: ${pct(first)}`, `평균 ${(turns / N).toFixed(1)}턴`);
 }
 {
   let s, seed = 0;
-  do s = R.createBattle(seed++, [0, 2]); while (s.current !== 1);
+  do s = R.createBattle(seed++, [0, 1]); while (s.current !== 1);
   const jab = R.takeTurn(s, 'punch'), wild = R.takeTurn(s, 'frenzy'), hit = jab.events[0];
   check('유경빈의 지건은 피해 12, 주력 0', hit.damage === (hit.crit ? 18 : 12) && jab.state.players[1].energy === s.players[1].energy);
   check('유경빈의 지랄하기는 피해 30, 주력 30', wild.state.players[0].hp === R.maxHpOf(0) - 30 && wild.state.players[1].energy === s.players[1].energy - 30);
-  check('자리마다 캐릭터가 기록되고 다른 캐릭터의 기술은 쓸 수 없다', s.players.map((p) => p.fighter).join() === '0,2' && !R.canUse(s, 1, 'devour') && !R.canUse(s, 1, 'spear'));
+  check('자리마다 캐릭터가 기록되고 다른 캐릭터의 기술은 쓸 수 없다', s.players.map((p) => p.fighter).join() === '0,1' && !R.canUse(s, 1, 'devour') && !R.canUse(s, 1, 'axel'));
   {
-    let b = R.createBattle(1, [0, 2]); b.current = 1; b.players.forEach((p) => { p.energy = 100; });
+    let b = R.createBattle(1, [0, 1]); b.current = 1; b.players.forEach((p) => { p.energy = 100; });
     b = R.takeTurn(b, 'frenzy').state;
     check('지랄하기에 맞으면 2턴 동안 혼돈에 걸린다', b.players[0].confused === 2 && b.players[1].confused === 0);
     let slips = 0, right = true;
@@ -160,11 +160,11 @@ const last = (x) => x.events[x.events.length - 1];
     let last; for (let i = 0; !last; i++) { b.rng = i * 7919; const r = R.takeTurn(b, 'punch'); if (r.events[0].type === 'slip') last = r; }
     check('자기를 때려서 체력이 0이 되면 상대가 이긴다', last.state.winner === 1 && last.events[1].type === 'end');
   }
-  check('유경빈으로도 연습할 수 있다', R.createPractice(1, 5, [0, 2]).players[1].fighter === 2);
+  check('유경빈으로도 연습할 수 있다', R.createPractice(1, 5, [0, 1]).players[1].fighter === 1);
 }
 {
   let s, seed = 0;
-  do s = R.createBattle(seed++, [3, 0]); while (s.current !== 0);
+  do s = R.createBattle(seed++, [2, 0]); while (s.current !== 0);
   s.players[0].energy = 100;
   let count = 0, right = true;
   for (let i = 0; i < 2000; i++) {
@@ -187,18 +187,18 @@ const last = (x) => x.events[x.events.length - 1];
   s.players[0].energy = 39;
   check('주력이 모자라면 뎀프시롤을 쓸 수 없다', !R.canUse(s, 0, 'dempsey'));
   let ok = true;
-  const wins = [0, 0, 0];
+  const wins = [0, 0];
   for (let i = 0; i < 1500; i++) {
-    let b = R.createBattle(i * 7919, [3, i % 3]), n = 0;
+    let b = R.createBattle(i * 7919, [2, i % 2]), n = 0;
     while (b.winner === null && n++ < 500) b = R.takeTurn(b, R.chooseAi(b, b.current)).state;
     ok = ok && b.winner !== null;
-    if (b.winner === 0) wins[i % 3]++;
+    if (b.winner === 0) wins[i % 2]++;
   }
   {
-    const s = R.createBattle(3, [3, 0]); s.current = 0; s.players[0].energy = 40; s.players[1].energy = 40;
+    const s = R.createBattle(3, [2, 0]); s.current = 0; s.players[0].energy = 40; s.players[1].energy = 40;
     const charged = R.takeTurn(s, 'charge');
-    check('유현민은 주력 모으기로 20을 얻는다', charged.state.players[0].energy === 60 && R.getActions(3).charge.desc === '주력 +20');
-    check('유경빈은 주력 모으기로 30을 얻는다', R.getActions(2).charge.gain === 30 && R.getActions(2).charge.desc === '주력 +30');
+    check('유현민은 주력 모으기로 20을 얻는다', charged.state.players[0].energy === 60 && R.getActions(2).charge.desc === '주력 +20');
+    check('유경빈은 주력 모으기로 30을 얻는다', R.getActions(1).charge.gain === 30 && R.getActions(1).charge.desc === '주력 +30');
     check('상대는 그대로 40을 얻고 차례마다 10씩 회복한다', charged.state.players[1].energy === 50 && R.getActions(0).charge.gain === 40);
     check('유현민은 차례마다 주력을 5 회복한다', R.takeTurn(charged.state, 'punch').state.players[0].energy === 65);
     const both = R.takeTurn(s, 'onetwo').events[0];
@@ -207,14 +207,14 @@ const last = (x) => x.events[x.events.length - 1];
     check('어깨빵은 주력 20으로 28의 피해를 준다', ram.players[0].energy === (ram.crit ? 25 : 20) && ram.damage === (ram.crit ? 42 : 28));
     const tries = (who, id, energy, look) => { let n = 0; for (let i = 0; i < 4000; i++) { const b = R.createBattle(1, [who, 0]); b.current = 0; b.players[0].energy = energy; b.rng = i * 7919; n += look(R.takeTurn(b, id).events[0]); } return n; };
     const near = (n, p) => Math.abs(n / 4000 - p) < 0.025;
-    check('원 투와 어깨빵의 흑섬 확률은 15%', near(tries(3, 'onetwo', 40, (e) => e.hits[0].crit), 0.15) && near(tries(3, 'onetwo', 40, (e) => e.hits[1].crit), 0.15) && near(tries(3, 'tackle', 40, (e) => e.crit), 0.15));
-    check('몰입: 흑섬을 터뜨리면 주력 5, 아니면 0', tries(3, 'tackle', 40, (e) => e.energy !== (e.crit ? 5 : 0)) === 0);
-    check('몰입으로 주력이 100을 넘지 않는다', tries(3, 'onetwo', 98, (e) => e.players[0].energy > 100 || e.energy !== e.players[0].energy - 98) === 0);
-    check('다른 캐릭터는 흑섬으로 주력을 얻지 않는다', [[0, 'punch'], [1, 'punch'], [2, 'punch'], [4, 'pingpong']].every(([who, id]) => tries(who, id, 40, (e) => e.energy !== 0 || e.players[0].energy !== 40) === 0));
-    check('기술 순서: 원 투, 뎀프시롤, 어깨빵', Object.values(R.FIGHTERS[3].skills).map((a) => a.name).join() === '원 투,뎀프시롤,어깨빵');
+    check('원 투와 어깨빵의 흑섬 확률은 15%', near(tries(2, 'onetwo', 40, (e) => e.hits[0].crit), 0.15) && near(tries(2, 'onetwo', 40, (e) => e.hits[1].crit), 0.15) && near(tries(2, 'tackle', 40, (e) => e.crit), 0.15));
+    check('몰입: 흑섬을 터뜨리면 주력 5, 아니면 0', tries(2, 'tackle', 40, (e) => e.energy !== (e.crit ? 5 : 0)) === 0);
+    check('몰입으로 주력이 100을 넘지 않는다', tries(2, 'onetwo', 98, (e) => e.players[0].energy > 100 || e.energy !== e.players[0].energy - 98) === 0);
+    check('다른 캐릭터는 흑섬으로 주력을 얻지 않는다', [[0, 'punch'], [1, 'punch'], [3, 'pingpong']].every(([who, id]) => tries(who, id, 40, (e) => e.energy !== 0 || e.players[0].energy !== 40) === 0));
+    check('기술 순서: 원 투, 뎀프시롤, 어깨빵', Object.values(R.FIGHTERS[2].skills).map((a) => a.name).join() === '원 투,뎀프시롤,어깨빵');
   }
   check('유현민의 자동 대전 1500판이 정상 종료', ok);
-  lines.push(`유현민 승률: 상대 양형우 / 청뢰 / 유경빈 = ${wins.map((n) => (n / 5).toFixed(0) + '%').join(' / ')}`);
+  lines.push(`유현민 승률: 상대 양형우 / 유경빈 = ${wins.map((n) => (n / 7.5).toFixed(0) + '%').join(' / ')}`);
 }
 { // 영역 맞대결
   // a가 영역을 펼친 바로 다음에 b의 차례가 온 판
@@ -224,7 +224,7 @@ const last = (x) => x.events[x.events.length - 1];
     const next = R.takeTurn(s, 'domain').state; next.players[1].energy = 100;
     return next;
   };
-  const s = facing(0, 4);
+  const s = facing(0, 3);
   check('바로 앞 차례에 상대가 영역을 펼쳤으면 맞대결', R.isClash(s, 'domain') && !R.isClash(s, 'pingpong'));
   const win = R.takeTurn(s, 'domain', null, [3, 7]), lose = R.takeTurn(s, 'domain', null, [7, 3]), even = R.takeTurn(s, 'domain', null, [5, 5]);
   const kinds = (x) => x.events.map((e) => e.type).join();
@@ -232,7 +232,7 @@ const last = (x) => x.events[x.events.length - 1];
   check('먼저 펼친 쪽이 이기면 상대 영역은 펼쳐지지 않는다', kinds(lose) === 'clash,turn' && lose.events[0].winner === 0 && lose.state.players[0].domain === 3 && lose.state.players[1].domain === 0 && lose.state.players[1].dice === null);
   check('지면 주력을 쓰고 행운이 절반이 된다', lose.state.players[1].energy === 40 && lose.state.players[1].luck === 50 && win.state.players[1].luck === 100 && win.state.players[0].luck === 100 && lose.state.current === 0);
   check('점수가 똑같으면 먼저 펼친 쪽이 버틴다', even.events[0].winner === 0);
-  const back = R.takeTurn(facing(4, 0), 'domain', null, [2, 9]);
+  const back = R.takeTurn(facing(3, 0), 'domain', null, [2, 9]);
   check('양형우가 이기면 주사위가 사라지고 행운이 절반이 되고 피해 10을 준다', back.state.players[0].luck === 50 && back.state.players[0].dice === null && back.state.players[0].domain === 0 && back.state.players[0].hp === 290 && back.state.players[1].domain === 3);
   const again = R.takeTurn(win.state, 'charge').state;
   check('이긴 영역에도 바로 다음 차례면 다시 맞설 수 있다', (() => { const t = JSON.parse(JSON.stringify(win.state)); t.players[0].energy = 100; return R.isClash(t, 'domain'); })() && !R.isClash(again, 'domain'));
@@ -244,7 +244,7 @@ const last = (x) => x.events[x.events.length - 1];
   check('원래 상태는 바뀌지 않는다', s.players[0].domain === 3 && s.players[1].luck === 100);
 }
 { // 임용현: 행운
-  const set = (luck, seed = 1, energy = 60) => { const s = R.createBattle(1, [4, 3]); Object.assign(s, { current: 0, rng: seed * 7919 }); Object.assign(s.players[0], { energy, luck }); return s; };
+  const set = (luck, seed = 1, energy = 60) => { const s = R.createBattle(1, [3, 2]); Object.assign(s, { current: 0, rng: seed * 7919 }); Object.assign(s.players[0], { energy, luck }); return s; };
   const seen = {}, fills = {};
   let plain = true;
   for (let i = 0; i < 20000; i++) {
@@ -254,7 +254,7 @@ const last = (x) => x.events[x.events.length - 1];
     plain = plain && e.damage === Math.round({ white: 6, yellow: 9, red: 14, green: 22 }[e.ball] * (e.crit ? 1.5 : 1)) && e.luck === x.state.players[0].luck;
   }
   const order = ['white', 'yellow', 'red', 'green'];
-  check('임용현의 체력은 300이고 탁구공 피해는 색깔에 따라 6, 9, 14, 22', R.maxHpOf(4) === 300 && plain);
+  check('임용현의 체력은 300이고 탁구공 피해는 색깔에 따라 6, 9, 14, 22', R.maxHpOf(3) === 300 && plain);
   check('하양, 노랑, 빨강, 초록 순으로 드물고 행운이 많이 찬다', order.every((c, i) => !i || seen[c] < seen[order[i - 1]] && fills[c] > fills[order[i - 1]]));
   check('공의 확률은 50, 30, 15, 5%', order.every((c, i) => Math.abs(seen[c] / 20000 - [0.5, 0.3, 0.15, 0.05][i]) < 0.015));
   check('행운은 100을 넘지 않는다', R.takeTurn(set(98), 'pingpong').state.players[0].luck === 100 && R.takeTurn(set(100), 'pingpong').events[0].luck === 0);
@@ -266,10 +266,10 @@ const last = (x) => x.events[x.events.length - 1];
   check('행운이 100%에 가까울수록 같은 숫자가 잘 나온다', Math.abs(low - 1 / 6) < 0.03 && mid > low + 0.12 && high > mid + 0.12 && often > seldom + 0.1);
   lines.push(`행운 50%와 100%에서 잭팟이 터질 확률: ${(seldom * 100).toFixed(0)}% / ${(often * 100).toFixed(0)}%`);
   check('다른 캐릭터는 행운이 차지 않는다', R.takeTurn(battle(0), 'punch').state.players.every((p) => p.luck === 0));
-  check('연습은 행운 50%에서 시작한다', R.canUse(R.createPractice(0, 1, [4, 0]), 0, 'domain'));
+  check('연습은 행운 50%에서 시작한다', R.canUse(R.createPractice(0, 1, [3, 0]), 0, 'domain'));
 }
 { // 임용현: 주사위 영역과 잭팟
-  const { CONFIG } = R, start = () => { const s = R.createBattle(1, [4, 3]); s.current = 0; Object.assign(s.players[0], { energy: 60, luck: 50 }); return s; };
+  const { CONFIG } = R, start = () => { const s = R.createBattle(1, [3, 2]); s.current = 0; Object.assign(s.players[0], { energy: 60, luck: 50 }); return s; };
   const open = R.takeTurn(start(), 'domain'), dice = open.state.players[0].dice;
   check('주사위 영역은 피해 없이 6턴 열리고 주사위 두 개가 먼저 나온다', open.events[0].damage === 0 && open.state.players[0].domain === 6 && open.state.players[1].hp === 200
     && dice[0] >= 1 && dice[0] <= 6 && dice[1] >= 1 && dice[1] <= 6 && dice[2] === 0 && open.state.players[0].energy === 0);
@@ -326,20 +326,39 @@ const last = (x) => x.events[x.events.length - 1];
   for (let k = 0; k < 300; k++) { const x = again([1, 2, 0], k, 'pingpong', [0], { confused: 2 }); if (x.events[0].type === 'slip') { slips++; still = still && x.state.players[0].dice.join() === '1,2,0' && x.state.players[0].domain === 5; } }
   check('헷갈려서 자기를 때리면 주사위를 굴리지 못한다', slips > 0 && still);
   let ok = true;
-  const won = [0, 0, 0, 0];
+  const won = [0, 0, 0];
   for (let n = 0; n < 1200; n++) {
-    let b = R.createBattle(n * 7919, [4, n % 4]), k = 0;
+    let b = R.createBattle(n * 7919, [3, n % 3]), k = 0;
     while (b.winner === null && k++ < 500) b = R.takeTurn(b, R.chooseAi(b, b.current)).state;
     ok = ok && b.winner !== null;
-    won[n % 4] += b.winner === 0;
+    won[n % 3] += b.winner === 0;
   }
   check('임용현의 자동 대전 1200판이 정상 종료', ok);
-  lines.push(`임용현 승률: 상대 양형우 / 청뢰 / 유경빈 / 유현민 = ${won.map((n) => (n / 3).toFixed(0) + '%').join(' / ')}`);
+  lines.push(`임용현 승률: 상대 양형우 / 유경빈 / 유현민 = ${won.map((n) => (n / 4).toFixed(0) + '%').join(' / ')}`);
+}
+{ // 턴이 많이 지나도 끝나지 않는다
+  let s = battle(0);
+  for (let i = 0; i < 200; i++) s = R.takeTurn(s, 'charge').state;
+  check('200턴이 지나도 게임이 끝나지 않는다', s.winner === null && s.turn === 201);
+}
+{ // 맞대결의 파란 칸
+  let fine = true, same = true, spots = new Set(), few = 99, most = 0;
+  for (let seed = 0; seed < 1500; seed++) {
+    const list = Clash.aims(seed * 7919);
+    same = same && JSON.stringify(list) === JSON.stringify(Clash.aims(seed * 7919));
+    few = Math.min(few, list.length); most = Math.max(most, list.length);
+    list.forEach((a, i) => {
+      spots.add(Math.round(a.x * 20));
+      fine = fine && a.x >= Clash.GOOD && a.x <= 1 - Clash.GOOD && a.until <= Clash.TIME && Math.abs(Clash.place(a.when).x - a.x) < 1e-9
+        && (!i || Math.abs(a.x - list[i - 1].x) >= 0.16 && a.when - a.cross - list[i - 1].until > 200);
+    });
+  }
+  check(`파란 칸은 아무 데나 나오고 누를 시간이 있다 (${few}~${most}칸)`, fine && same && few >= 5 && most * 3.01 <= Clash.MOST && spots.size > 10);
 }
 for (const player of [0, 1]) {
   let s = R.createPractice(player, 5), total = 0, ok = true;
   for (let i = 0; i < 200; i++) {
-    const id = Object.keys(R.FIGHTERS[player].skills)[i % 4];
+    const ids = Object.keys(R.FIGHTERS[player].skills), id = ids[i % Math.min(4, ids.length)];
     const x = R.practiceTurn(s, id);
     s = x.state;
     const shown = last(x).players;

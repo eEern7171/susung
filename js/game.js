@@ -146,17 +146,6 @@
     smashUp: { ...GUARD, spine: -0.24, twist: -0.8, armL: -2.6, foreL: -0.15, armR: -2.7, foreR: -1.65, armRz: 0.3, legL: -0.5, shinL: 1.0, legR: 0.45, shinR: 1.1, head: -0.35, hop: 0.3 },
     smashHit: { ...GUARD, spine: 0.14, twist: 0.35, armL: -0.6, foreL: -1.4, armR: -2.55, foreR: -0.1, armRz: 0.05, legL: -0.7, shinL: 0.6, legR: 0.5, shinR: 0.6, head: -0.1, hop: 0.26 },
     smashEnd: { ...GUARD, spine: 0.5, twist: 1.0, armL: 0.4, foreL: -1.0, armR: -0.7, foreR: -0.4, armRz: -0.15, legL: -0.95, shinL: 0.95, legR: 0.75, shinR: 0.3, head: -0.3 },
-    // 주사위 영역 전개: 몸을 낮췄다가 손을 세우고 → 몸을 숙여 날아가다가 → 두 팔이 들리며 떨어지고 → 다리를 뻗어 내려앉았다가 일어난다.
-    gather: { turn: 0.36, spine: 0.2, twist: -0.2, armL: -0.5, foreL: -0.95, armR: -0.5, foreR: -1.5, armRz: 0.35, legL: -0.62, shinL: 0.92, legR: 0.3, shinR: 0.62, head: 0.16 },
-    signDeep: { turn: 0.3, spine: 0.12, twist: -0.14, armL: 0.34, foreL: -0.68, armR: -1.43, foreR: -1.93, legL: -0.54, shinL: 0.78, legR: 0.33, shinR: 0.5, head: 0.1 },
-    glideA: { turn: 0.1, spine: 0.34, twist: -0.32, lean: 0.07, armL: 0.35, foreL: -0.55, armR: 0.95, foreR: -0.35, armLz: 0.5, armRz: 0.4, legL: -0.75, shinL: 1.15, legR: 0.55, shinR: 0.75, head: -0.28, hop: 0.16 },
-    glideB: { turn: 0.1, spine: 0.28, twist: 0.26, lean: -0.07, armL: 0.9, foreL: -0.3, armR: 0.4, foreR: -0.6, armLz: 0.4, armRz: 0.55, legL: -0.45, shinL: 0.95, legR: 0.25, shinR: 0.95, head: -0.22, hop: 0.26 },
-    tuck: { turn: 0.12, spine: 0.5, twist: -0.1, armL: -0.7, foreL: -1.1, armR: -0.4, foreR: -1.1, armLz: 0.6, armRz: 0.65, legL: -1.15, shinL: 1.5, legR: -0.2, shinR: 1.45, head: -0.1, hop: 0.36 },
-    drop: { turn: 0.12, spine: 0.06, twist: 0.08, armL: -2.3, foreL: -0.55, armR: -2.05, foreR: -0.65, armLz: 0.6, armRz: 0.65, legL: -0.75, shinL: 1.05, legR: 0.1, shinR: 0.9, head: 0.2, hop: 0.4 },
-    reach: { turn: 0.13, spine: 0.12, armL: -1.7, foreL: -0.45, armR: -1.45, foreR: -0.5, armLz: 0.6, armRz: 0.6, legL: -0.42, shinL: 0.4, legR: 0.12, shinR: 0.35, head: 0.15, hop: 0.12 },
-    land: { turn: 0.15, spine: 0.4, armL: -0.85, foreL: -0.55, armR: -0.4, foreR: -0.6, armLz: 0.5, armRz: 0.5, legL: -0.95, shinL: 1.25, legR: 0.2, shinR: 1.15, head: -0.2 },
-    landLow: { turn: 0.18, spine: 0.56, twist: -0.1, armL: -0.45, foreL: -0.7, armR: 0.4, foreR: -0.6, armLz: 0.42, armRz: 0.48, legL: -1.2, shinL: 1.6, legR: 0.2, shinR: 1.52, head: -0.36 },
-    rise: { turn: 0.38, spine: 0.24, twist: -0.04, armL: -0.42, foreL: -0.8, armR: 0.25, foreR: -0.75, armLz: 0.3, armRz: 0.32, legL: -0.78, shinL: 1.0, legR: 0.3, shinR: 0.72, head: -0.14 },
     // 배리어 안에서 버티는 자세
     brace: { turn: 0.15, spine: 0.12, armL: -1.0, foreL: -1.7, armR: -0.8, foreR: -1.8, armLz: 0.3, armRz: 0.3, legL: -0.45, shinL: 0.6, legR: 0.35, shinR: 0.45, head: 0.1 },
     // 혼돈: 좌우로 비틀거리다가 → 주먹을 들고 → 자기 얼굴을 때린다.
@@ -1395,7 +1384,7 @@
       ui.energyText.textContent = p.energy;
       ui.luckLine.hidden = !FIGHTERS[p.fighter].luck;
       ui.luck.style.width = p.luck / CONFIG.maxLuck * 100 + '%';
-      ui.luck.classList.toggle('ready', p.luck >= CONFIG.maxLuck / 2); // 영역을 펼칠 수 있다
+      ui.luck.classList.toggle('jackpot', p.fever > 0);
       ui.luckText.textContent = `행운 ${p.luck}%`;
       ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.fever && `잭팟 ${p.fever}턴`, p.guard && `배리어 ${p.guard}번`, p.confused && `혼돈 ${p.confused}턴`].filter(Boolean).join(' · ');
       if (!p.guard) dropGuard(men[i]);
@@ -1568,7 +1557,8 @@
     $('burstLight').style.opacity = reducedMotion ? 0 : 1 - clamp01(sinceStart / 0.35);
     // 띠가 길게 나오면 그만큼 뒤 장면을 늦춘다.
     const t = sinceStart - (banner.end - CHARACTER_BANNER.end);
-    if (t >= (cine.dice ? DICE_CINE : CINE).end || cine.game !== game) return endCine();
+    const { end } = !cine.dice ? CINE : reducedMotion ? { end: DICE_CINE.coverTo + 0.6 } : DICE_CINE;
+    if (t >= end || cine.game !== game) return endCine();
     if (cine.dice) return updateDiceCine(t);
     const rise = reducedMotion ? 0.4 : 0.07;
     $('whiteOut').style.opacity = t < CINE.arrive ? clamp01((t - CINE.flash) / rise) : 1 - clamp01((t - CINE.arrive) / 0.16);
@@ -1584,19 +1574,26 @@
     }
     if (cine.arrived) zoomTo(1.3 - 0.3 * (1 - Math.pow(1 - clamp01((t - CINE.arrive) / 0.6), 3)));
   }
-  // 임용현의 영역: 하얗게 덮인 뒤 → 양옆에 기계가 늘어선 길을 달리고 → 아래로 떨어져서 → 기계들이 둘러선 곳에 내려선다.
-  const DICE_CINE = { coverFrom: 1.2, coverTo: 1.95, tilt: 3.0, dive: 3.45, land: 3.95, end: 5.05 };
-  // 그동안 임용현의 움직임. [시각(ms), 자세]
-  const DICE_MOVE = [[0, 'idle'], [190, 'gather'], [480, 'sign'], [900, 'signDeep'], [1330, 'sign'], [1900, 'glideA'], [2430, 'glideB'], [2960, 'glideA'], [3400, 'tuck'], [3780, 'drop'], [4060, 'reach'], [4180, 'land'], [4310, 'landLow'], [4690, 'rise'], [5050, 'idle']];
-  const TOUCH = 4.16; // 발이 바닥에 닿는 때
+  // 임용현의 영역: 쓰는 사람은 가만히 서 있고 공간만 펼쳐진다. 하얗게 덮임 → 기계 사이를 지남 → 빙글 돌며 떨어짐 → 기계들이 떠오름
+  const DICE_CINE = { coverFrom: 1.2, coverTo: 1.95, dive: 2.85, fall: 3.7, rise: 4.2, orbit: 4.2, end: 5.65 };
+  const battleAt = new THREE.Vector3(), battleTurn = new THREE.Quaternion(), look = new THREE.Vector3();
   function updateDiceCine(t) {
-    const { man } = cine, D = DICE_CINE, smooth = (a, b) => { const k = clamp01((t - a) / (b - a)); return k * k * (3 - 2 * k); };
-    cine.move(t * 1000);
-    if (t < D.coverFrom) showCineCamera();
-    else { // 쓰는 캐릭터의 등 뒤에서 본다
-      camera.position.set(man.homeX - man.facing * 3.1, 2.15, 1.15 * front);
-      camera.lookAt(man.homeX + man.facing * 3, 1.45, 0.1 * front);
-      head.set(man.homeX, 1.75, 0);
+    const { man } = cine, D = DICE_CINE, smooth = (a, b) => { const k = clamp01((t - a) / (b - a)); return k * k * k * (k * (k * 6 - 15) + 10); };
+    battleAt.copy(camera.position); // 싸울 때의 카메라 자리. 마지막에 그리로 돌아간다
+    battleTurn.copy(camera.quaternion);
+    showCineCamera();
+    if (!reducedMotion) {
+      // 사람 둘레를 아주 천천히 돌다가, 공간이 자리 잡을 때 크게 돌아 싸우는 자리로 간다.
+      const side = front < 0 ? -1 : 1, polar = (p) => [Math.atan2(p.z * side, (p.x - man.homeX) * man.facing), Math.hypot(p.x - man.homeX, p.z), p.y];
+      const from = polar(camera.position), to = polar(battleAt), k = smooth(D.orbit, D.end), rush = smooth(D.coverTo, D.dive);
+      from[0] += 0.24 * smooth(D.coverFrom, D.rise);
+      from[2] -= 0.2 * rush;
+      const [a, r, y] = from.map((v, i) => v + (to[i] - v) * k);
+      const far = r + Math.sin(k * Math.PI) * 0.7;
+      camera.position.set(man.homeX + Math.cos(a) * far * man.facing, y, Math.sin(a) * far * side);
+      camera.lookAt(look.set(man.homeX, 1.5, 0).lerp(aim, k));
+      camera.quaternion.slerp(battleTurn, k ** 3);
+      zoomTo(1 - 0.2 * rush + 0.2 * smooth(D.rise, D.end));
     }
     if (t < D.coverTo) return domain.showIntro(clamp01((t - D.coverFrom) / (D.coverTo - D.coverFrom)), camera, head);
     if (!cine.arrived) {
@@ -1604,14 +1601,12 @@
       showDomain('dice');
       cine.arrived = true;
     }
-    if (t < D.land && !reducedMotion) {
-      diceWorld.fly(t - D.coverTo, smooth(D.tilt, D.dive), t < D.dive, camera);
-      return;
-    }
-    diceWorld.land(reducedMotion ? 1 : clamp01((t - D.land) / 0.55));
-    if (!cine.landed && t >= TOUCH) {
+    if (reducedMotion) return;
+    if (t < D.rise + 0.3) for (const m of men) m.mark.visible = false; // 아직 바닥이 없다
+    diceWorld.play(t, D, camera, man.homeX, lowMode || saver >= 2);
+    if (!cine.landed && t >= D.rise + 0.45) {
       cine.landed = true;
-      shake = 0.2;
+      man.pose('idle', 800); // 손을 천천히 내린다
     }
   }
   function zoomTo(zoom) {
@@ -1634,10 +1629,9 @@
     domain.hideIntro();
     const kind = onDice ? 'dice' : 'space';
     if (!arrived || from !== game) showDomain(from === game && kind);
-    if (world === 'dice') diceWorld.land(1);
+    if (world === 'dice') diceWorld.settle();
     room.visible = !world;
     zoomTo(1);
-    if (onDice && from === game && !reducedMotion) glide = { from: camera.position.clone(), turn: camera.quaternion.clone(), start: gameNow() }; // 싸우는 자리로 부드럽게 돌아간다
     fx.hidden = true;
     resolve();
   }
@@ -1654,9 +1648,8 @@
     }
     $('whiteOut').style.opacity = 0;
     fx.hidden = false;
-    if (!onDice) man.pose('sign', 260);
-    const move = onDice && flow(man, DICE_MOVE.map(([t, pose]) => [t, pose, man.homeX]));
-    return new Promise((resolve) => { cine = { man, move, start: gameNow(), game, arrived: false, dice: onDice, resolve }; });
+    man.pose('sign', onDice ? 420 : 260);
+    return new Promise((resolve) => { cine = { man, start: gameNow(), game, arrived: false, dice: onDice, resolve }; });
   }
 
   // 영역이 끝나면 하얀 유리 조각처럼 깨진다.
@@ -1742,7 +1735,7 @@
     scatter(man);
     await breakDomain(worldLeft(e.players));
     if (from !== game) return;
-    say(`${josa(nameOf(e.player), '은', '는')} ${CONFIG.feverTurns}턴 동안 주력이 가득 차고 공격이 ${CONFIG.feverPower}배로 세진다!`);
+    say(`${josa(nameOf(e.player), '은', '는')} ${CONFIG.feverTurns}턴 동안 주력과 행운이 가득 차고, 공격이 ${CONFIG.feverPower}배로 세진다!`);
     await wait(900);
     await man.pose('idle', 240);
   }
@@ -1768,10 +1761,7 @@
     await runCine(man);
     if (from !== game) return;
     showStatus(e.players);
-    if (!e.damage) {
-      man.pose('idle', 120);
-      return openDice(e);
-    }
+    if (!e.damage) return openDice(e);
     setShot(men[e.target].homeX, { weight: 0.55, in: 0.25, swing: 0.25, up: -0.5 });
     popup(e.target, `-${e.damage}`, '#ffffff', e.damage);
     shake = 0.5;
@@ -1977,14 +1967,16 @@
       '체력은 200이에요. 양형우는 두꺼운 피부 덕분에 250이고, 임용현은 300이에요.',
       '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
       '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 공격 2번의 피해를 70% 줄여요. 연타는 한 대를 한 번으로 세요.',
-      '행운(임용현): 탁구공을 던질 때마다 차요. 하얀 공 5%, 노란 공 10%, 빨간 공 20%, 초록 공 40%이고, 많이 차는 공일수록 드물게 나와요. 스매시는 5%예요.',
-      '주사위 영역(임용현): 행운이 50%부터 쓸 수 있고, 쓰면 행운은 0이 돼요. 100%에 가까울 때 쓸수록 같은 숫자가 잘 나와요. 6턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 4턴 동안 주력이 가득 차고, 공격이 1.5배가 되고, 내 차례마다 체력을 30 회복해요.',
+      '행운(임용현): 탁구공을 던질 때마다 차요. 하얀 공은 피해 6에 행운 5%, 노란 공은 9에 10%, 빨간 공은 14에 20%, 초록 공은 22에 40%예요. 좋은 공일수록 드물게 나와요. 스매시는 행운이 5% 차요.',
+      '주사위 영역(임용현): 행운이 50%부터 쓸 수 있고, 쓰면 행운은 0이 돼요. 100%에 가까울 때 쓸수록 같은 숫자가 잘 나와요. 6턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 4턴 동안 행운이 100%가 되고, 주력이 가득 차고, 공격이 1.5배가 되고, 탁구공의 흑섬 확률이 50%가 되고, 내 차례마다 체력을 30 회복해요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '탁구공은 색깔에 따라 더 아파요. 하양 6, 노랑 9, 빨강 14, 초록 22예요. 잭팟 동안에는 행운이 100%가 되고, 탁구공의 흑섬 확률이 50%가 돼요.',
+      '임용현이 영역 전개를 쓰면 임용현은 가만히 서 있고, 영역이 펼쳐지는 장면이 더 멋져졌어요.',
       '임용현에게 행운이 생겼어요. 탁구공 색깔에 따라 행운이 차고, 50%부터 영역 전개를 쓸 수 있어요.',
-      '임용현의 체력은 300, 탁구공 피해는 6, 스매시 피해는 20이 되었어요. 회복할 때는 감자칩을 먹고, 영역 전개 모션도 부드러워졌어요.',
+      '임용현의 체력은 300, 탁구공 피해는 6, 스매시 피해는 20이 되었어요. 회복할 때는 감자칩을 먹어요.',
       '비밀번호를 열면 임용현의 프로필과 영역 전개 배너에 사진이 나와요.',
       '임용현에게 탁구공, 스매시, 주사위 영역이 생겨서 이제 임용현으로 대전할 수 있어요.',
       '캐릭터 설명을 누르면 늘 양형우부터 나와요.',
@@ -2492,7 +2484,7 @@
     // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 회복과 주력 모으기를 빼고 보여 준다.
     showButtons(Object.entries(practice ? fighterOf(player).skills : Rules.getActions(men[player].who)).map(([id, a]) => ({
       title: a.name,
-      detail: `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
+      detail: a.needLuck && state.players[player].fever ? '잭팟이 끝난 뒤에 쓸 수 있어요' : `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
       className: id === 'heal' ? 'heal' : mine && a.rolls ? 'rolls' : '',
       disabled: !Rules.canUse(state, player, id),
       onClick: () => {

@@ -21,6 +21,7 @@
     luckyDice: 0.5,     // 행운이 가득할 때 영역을 펼치면, 굴린 주사위가 이 확률로 남겨 둔 주사위와 같은 숫자로 나온다
     feverTurns: 4,      // 잭팟이 이어지는 내 차례의 수
     feverPower: 1.5,    // 잭팟 동안 공격이 세지는 배수
+    feverCrit: 0.5,     // 잭팟 동안 탁구공의 흑섬 확률
     feverHeal: 30,      // 잭팟 동안 내 차례가 올 때마다 회복하는 체력
     maxTurns: 60,       // 넘으면 체력이 많은 쪽 승리
   };
@@ -30,12 +31,12 @@
     heal: { name: '회복', kind: 'heal', cost: 0, heal: 25, desc: '체력 +25' },
   };
 
-  // 행운이 있는 캐릭터가 던지는 탁구공. 색마다 나올 확률과 차는 행운. 뒤로 갈수록 드물고 많이 찬다
+  // 행운이 있는 캐릭터가 던지는 탁구공. 색마다 나올 확률, 차는 행운, 피해. 뒤로 갈수록 드물고 세다
   const BALLS = [
-    { id: 'white', name: '하얀', chance: 0.5, luck: 5 },
-    { id: 'yellow', name: '노란', chance: 0.3, luck: 10 },
-    { id: 'red', name: '빨간', chance: 0.15, luck: 20 },
-    { id: 'green', name: '초록', chance: 0.05, luck: 40 },
+    { id: 'white', name: '하얀', chance: 0.5, luck: 5, power: 6 },
+    { id: 'yellow', name: '노란', chance: 0.3, luck: 10, power: 9 },
+    { id: 'red', name: '빨간', chance: 0.15, luck: 20, power: 14 },
+    { id: 'green', name: '초록', chance: 0.05, luck: 40, power: 22 },
   ];
 
   // regen: 내 차례가 올 때마다 회복하는 주력, gain: 주력 모으기로 얻는 주력 (없으면 모두와 같다)
@@ -83,7 +84,7 @@
     {
       name: '임용현', maxHp: 300, luck: true, passive: { name: '행운' },
       skills: {
-        pingpong: { name: '탁구공', kind: 'ball', cost: 0, power: 6, accuracy: 1, rolls: true, balls: true, desc: '피해 6, 행운이 차요' },
+        pingpong: { name: '탁구공', kind: 'ball', cost: 0, power: 6, accuracy: 1, rolls: true, balls: true, desc: '색깔에 따라 피해 6~22, 행운이 차요' },
         smash: { name: '스매시', kind: 'smash', cost: 30, power: 20, accuracy: 1, rolls: true, luck: 5, desc: '피해 20, 행운 +5%' },
         domain: { name: '영역 전개', kind: 'domain', cost: 60, dice: true, turns: 6, needLuck: 50, desc: '행운 50%부터, 6턴간 주사위 영역' },
       },
@@ -118,7 +119,7 @@
       && state.current === player
       && Object.prototype.hasOwnProperty.call(actions, actionId)
       && state.players[player].energy >= actions[actionId].cost
-      && state.players[player].luck >= (actions[actionId].needLuck ?? 0)
+      && (!actions[actionId].needLuck || state.players[player].luck >= actions[actionId].needLuck && !state.players[player].fever) // 잭팟 동안에는 다시 펼칠 수 없다
       && (actionId !== 'heal' || state.players[player].heals > 0);
   }
 
@@ -212,12 +213,15 @@
       const damage = hits.reduce((sum, h) => sum + h.damage, 0);
       emit({ type: 'attack', player, target, actionId, hit: true, crit: hits[hits.length - 1].crit, damage, absorbed: 0, hits });
     } else {
+      const pull = action.balls ? random(state) : 0;
+      let sum = 0;
+      const ball = action.balls && (BALLS.find((b) => pull < (sum += b.chance)) ?? BALLS[0]); // 이번에 나온 공
       const hit = random(state) < action.accuracy || inDomain;
-      const lucky = hit && random(state) < CONFIG.critChance;
+      const lucky = hit && random(state) < (ball && me.fever > 0 ? CONFIG.feverCrit : CONFIG.critChance);
       const crit = lucky && !action.noCrit || inDomain && !!action.domainCrit;
       let damage = 0, absorbed = 0;
       if (hit) {
-        damage = action.power * (crit ? CONFIG.critMultiplier : 1) * boost;
+        damage = (ball || action).power * (crit ? CONFIG.critMultiplier : 1) * boost;
         damage = weaken(damage);
         foe.hp = Math.max(0, foe.hp - damage);
         if (action.absorb) {
@@ -227,9 +231,7 @@
         if (action.confuse) foe.confused = action.confuse;
         if (action.drain) foe.energy = Math.max(0, foe.energy - action.drain);
       }
-      const pull = action.balls ? random(state) : 0, luck = me.luck;
-      let sum = 0;
-      const ball = action.balls && (BALLS.find((b) => pull < (sum += b.chance)) ?? BALLS[0]); // 이번에 나온 공
+      const { luck } = me;
       me.luck = Math.min(CONFIG.maxLuck, luck + (ball ? ball.luck : action.luck ?? 0));
       emit({ type: 'attack', player, target, actionId, hit, crit, damage, absorbed, ball: ball ? ball.id : undefined, luck: me.luck - luck }); // luck: 이번에 찬 행운
     }
@@ -249,7 +251,7 @@
     }
     if (won) {
       const number = me.dice[0];
-      Object.assign(me, { domain: 0, dice: null, fever: CONFIG.feverTurns, energy: CONFIG.maxEnergy });
+      Object.assign(me, { domain: 0, dice: null, fever: CONFIG.feverTurns, energy: CONFIG.maxEnergy, luck: CONFIG.maxLuck });
       emit({ type: 'jackpot', player, number });
     } else {
       if (inDomain && (slipped || action.kind !== 'domain')) {
@@ -259,7 +261,7 @@
           emit({ type: 'domainEnd', player });
         }
       }
-      if (me.fever > 0) me.fever -= 1;
+      if (me.fever > 0 && --me.fever === 0) me.luck = 0; // 잭팟이 끝나면 행운도 다 쓴 것이다
     }
 
     // 상대 차례 시작: 내 공격을 막은 배리어의 횟수가 줄고(연타는 위에서 이미 줄었다), 상대가 주력을 회복한다.

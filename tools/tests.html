@@ -217,10 +217,10 @@ const last = (x) => x.events[x.events.length - 1];
     const x = R.takeTurn(set(0, i), 'pingpong'), e = x.events[0];
     seen[e.ball] = (seen[e.ball] || 0) + 1;
     fills[e.ball] = x.state.players[0].luck;
-    plain = plain && e.damage === (e.crit ? 9 : 6) && e.luck === x.state.players[0].luck;
+    plain = plain && e.damage === Math.round({ white: 6, yellow: 9, red: 14, green: 22 }[e.ball] * (e.crit ? 1.5 : 1)) && e.luck === x.state.players[0].luck;
   }
   const order = ['white', 'yellow', 'red', 'green'];
-  check('임용현의 체력은 300이고 탁구공은 피해 6', R.maxHpOf(4) === 300 && plain);
+  check('임용현의 체력은 300이고 탁구공 피해는 색깔에 따라 6, 9, 14, 22', R.maxHpOf(4) === 300 && plain);
   check('하양, 노랑, 빨강, 초록 순으로 드물고 행운이 많이 찬다', order.every((c, i) => !i || seen[c] < seen[order[i - 1]] && fills[c] > fills[order[i - 1]]));
   check('공의 확률은 50, 30, 15, 5%', order.every((c, i) => Math.abs(seen[c] / 20000 - [0.5, 0.3, 0.15, 0.05][i]) < 0.015));
   check('행운은 100을 넘지 않는다', R.takeTurn(set(98), 'pingpong').state.players[0].luck === 100 && R.takeTurn(set(100), 'pingpong').events[0].luck === 0);
@@ -263,20 +263,22 @@ const last = (x) => x.events[x.events.length - 1];
   let i = 0, win;
   do win = again([4, 4, 0], i++); while (!win.events.some((k) => k.type === 'jackpot'));
   const lucky = win.state.players[0];
-  check('잭팟이면 영역이 깨지고 4턴 동안 강해진다', lucky.domain === 0 && lucky.dice === null && lucky.fever === 4 && lucky.energy === CONFIG.maxEnergy
+  check('잭팟이면 영역이 깨지고 4턴 동안 강해진다', lucky.luck === 100 && lucky.domain === 0 && lucky.dice === null && lucky.fever === 4 && lucky.energy === CONFIG.maxEnergy
     && win.events.map((k) => k.type).join() === 'attack,dice,jackpot,turn');
   let s = win.state, strong = true;
   s.players[0].hp = 50;
   for (let turn = 0; turn < 4; turn++) {
     s = R.takeTurn(s, 'charge').state;
-    strong = strong && s.players[0].fever === 4 - turn && s.players[0].energy === 100 && s.players[0].hp === 80 + turn * 30;
+    strong = strong && !R.canUse(s, 0, 'domain') && s.players[0].luck === 100 && s.players[0].fever === 4 - turn && s.players[0].energy === 100 && s.players[0].hp === 80 + turn * 30;
     const e = R.takeTurn(s, 'smash');
     strong = strong && e.events[0].damage === (e.events[0].crit ? 45 : 30);
     s = e.state;
     s.players[1].hp = 200;
   }
   const over = R.takeTurn(s, 'charge').state.players[0];
-  check('잭팟 동안 주력이 가득 차고 체력을 30씩 회복하고 1.5배로 때린다', strong && over.fever === 0 && over.hp === 170);
+  check('잭팟 동안 주력이 가득 차고 체력을 30씩 회복하고 1.5배로 때린다', strong && over.fever === 0 && over.luck === 0 && over.hp === 170);
+  const flashes = (fever) => { let n = 0; for (let k = 0; k < 4000; k++) n += again([1, 2, 0], k, 'pingpong', [], { fever, dice: null, domain: 0 }).events[0].crit; return n / 4000; };
+  check('잭팟 동안 탁구공의 흑섬 확률은 50%', Math.abs(flashes(3) - 0.5) < 0.03 && Math.abs(flashes(0) - 0.1) < 0.02);
   let dull = structuredClone(open.state), ends = 0;
   for (let turn = 0; turn < 6; turn++) { dull.current = 0; const x = R.takeTurn(dull, 'charge'); dull = x.state; ends += x.events.some((k) => k.type === 'domainEnd'); }
   check('6턴이 지나면 주사위가 사라진다', ends === 1 && dull.players[0].domain === 0 && dull.players[0].dice === null);

@@ -33,7 +33,7 @@ body {
 .bar.energy i { background: linear-gradient(#6cc4ff, #2478e0); }
 .bar.luck { flex: 0 0 46%; height: 11px; margin-top: 3px; }
 .bar.luck i { background: linear-gradient(#8be89b, #2a9a4b); }
-.bar.luck i.ready { background: linear-gradient(#ffe96b, #e8a512); }
+.bar.luck i.jackpot { background: linear-gradient(#ffe96b, #e8a512); }
 .bar.luck::after { content: ''; position: absolute; top: 2px; bottom: 2px; left: 50%; width: 2px; background: #ffffffb0; }
 .gauge { display: flex; align-items: center; gap: 4px; }
 #status1 .gauge { flex-direction: row-reverse; }

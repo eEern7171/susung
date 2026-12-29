@@ -34,10 +34,10 @@ const Guide = (() => {
     },
   };
   TEXTS.임용현 = {
-    pingpong: (a) => `탁구공을 힘껏 던져서 ${hurt(a.power)} 줘요. 공 색깔에 따라 행운이 차고, 영역 안에서 쓰면 주사위도 굴려요.`,
+    pingpong: () => `탁구공을 힘껏 던져요. 피해는 공 색깔에 따라 ${Rules.BALLS.map((b) => `${b.name} 공 *${b.power}*`).join(', ')}이에요. 영역 안에서 쓰면 주사위도 굴려요.`,
     smash: (a) => `공을 띄우고 뛰어올라 탁구채로 내리쳐요. ${hurt(a.power)} 주고 행운이 *${a.luck}%* 차요. 영역 안에서 쓰면 주사위도 굴려요.`,
     domain: (a) => `행운이 *${a.needLuck}%* 이상일 때 행운을 모두 쓰고 *${a.turns}턴* 동안 주사위 영역을 펼쳐요. 1번이나 2번 스킬을 쓸 때마다 내가 고른 주사위를 굴려요. 3개가 모두 같은 숫자면 영역이 깨지고 *잭팟*! `
-      + `*${CONFIG.feverTurns}턴* 동안 주력이 늘 가득 차고, 공격이 *${CONFIG.feverPower}배*가 되고, 내 차례마다 체력을 *${CONFIG.feverHeal}* 회복해요.`,
+      + `*${CONFIG.feverTurns}턴* 동안 행운이 *${CONFIG.maxLuck}%*가 되고, 주력이 늘 가득 차고, 공격이 *${CONFIG.feverPower}배*가 되고, 탁구공의 흑섬 확률이 ${percent(CONFIG.feverCrit)}가 되고, 내 차례마다 체력을 *${CONFIG.feverHeal}* 회복해요.`,
   };
   const COMMON = {
     charge: (a, { regen = CONFIG.energyPerTurn }) => `공격하지 않고 주력을 *${a.gain}* 모아요. 이것과 따로, 내 차례가 올 때마다 주력이 *${regen}*씩 저절로 차요.`,

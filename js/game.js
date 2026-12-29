@@ -105,13 +105,15 @@
     jabEnd: { ...GUARD, spine: 0.3, twist: 0.92, armR: -1.84, foreR: 0, armRz: 0, armL: -0.7, foreL: -2.1, legL: -0.95, shinL: 0.82, legR: 0.95, shinR: 0.04, head: -0.12 },
     // 원 투: 앞손(왼손)을 가볍게 뻗고, 그 손을 거두며 뒷손을 꽂는다.
     one: { ...GUARD, spine: 0.2, twist: -0.62, armL: -2.12, foreL: -0.03, armLz: 0, armR: -0.7, foreR: -2.15, legL: -0.85, shinL: 0.72, legR: 0.62, shinR: 0.3, head: -0.08 },
-    // 어깨빵: 뒤로 웅크렸다가 → 달려가서 → 몸을 낮춰 오른쪽 어깨를 앞세우고 → 온몸으로 들이받는다.
-    coil: { turn: 0.25, spine: 0.34, twist: -0.6, armL: -1.0, foreL: -1.5, armR: 0.55, foreR: -1.45, legL: -0.95, shinL: 1.15, legR: 0.2, shinR: 1.05, head: -0.16 },
-    dashR: { turn: 0.05, spine: 0.46, twist: -0.3, armL: -1.0, foreL: -1.6, armR: 0.75, foreR: -1.5, legL: 0.75, shinL: 0.75, legR: -1.05, shinR: 1.05, head: -0.26, hop: 0.05 },
-    dashL: { turn: 0.05, spine: 0.5, twist: 0.3, armL: 0.75, foreL: -1.5, armR: -1.0, foreR: -1.6, legL: -1.05, shinL: 1.05, legR: 0.75, shinR: 0.75, head: -0.28, hop: 0.05 },
-    dip: { turn: 0, spine: 0.66, twist: 0.75, armL: 0.35, foreL: -1.4, armR: -0.45, foreR: -2.0, armRz: 0.05, legL: -0.35, shinL: 1.15, legR: -0.75, shinR: 1.35, head: -0.32 },
-    ram: { turn: 0, spine: 0.5, twist: 1.3, armL: 0.7, foreL: -1.0, armLz: 0.35, armR: -0.5, foreR: -2.05, armRz: 0, legL: 0.85, shinL: 0.12, legR: -1.0, shinR: 0.85, head: -0.2 },
-    ramEnd: { turn: 0, spine: 0.4, twist: 1.42, armL: 0.95, foreL: -0.8, armLz: 0.45, armR: -0.45, foreR: -2.05, armRz: 0, legL: 1.0, shinL: 0.05, legR: -1.02, shinR: 0.72, head: -0.16 },
+    // 어깨빵: 평범하게 걸어가 코앞에 서서 → 어깨를 뒤로 뺐다가 → 몸을 확 틀어 오른쪽 어깨로 친다.
+    stepR: { turn: 0.12, spine: 0.05, twist: -0.12, armL: -0.42, foreL: -0.4, armR: 0.34, foreR: -0.25, legL: 0.4, shinL: 0.2, legR: -0.44, shinR: 0.1 },
+    stepL: { turn: 0.12, spine: 0.05, twist: 0.12, armL: 0.34, foreL: -0.25, armR: -0.42, foreR: -0.4, legL: -0.44, shinL: 0.1, legR: 0.4, shinR: 0.2 },
+    passR: { turn: 0.12, spine: 0.04, armL: -0.04, foreL: -0.32, armR: -0.04, foreR: -0.32, legL: 0, shinL: 0.05, legR: -0.28, shinR: 0.8 },
+    passL: { turn: 0.12, spine: 0.04, armL: -0.04, foreL: -0.32, armR: -0.04, foreR: -0.32, legL: -0.28, shinL: 0.8, legR: 0, shinR: 0.05 },
+    near: { turn: 0.05, spine: 0.03, armL: -0.12, foreL: -0.4, armR: 0.05, foreR: -0.4, legL: -0.28, shinL: 0.22, legR: 0.2, shinR: 0.14 },
+    wind: { turn: 0.05, spine: 0.12, twist: -0.75, armL: -0.45, foreL: -0.9, armR: 0.3, foreR: -1.1, legL: -0.5, shinL: 0.72, legR: 0.12, shinR: 0.62, head: -0.05 },
+    ram: { turn: 0, spine: 0.26, twist: 1.3, armL: 0.55, foreL: -0.8, armLz: 0.35, armR: -0.32, foreR: -1.75, armRz: 0, legL: 0.6, shinL: 0.16, legR: -0.72, shinR: 0.62, head: -0.12 },
+    ramEnd: { turn: 0, spine: 0.3, twist: 1.5, armL: 0.75, foreL: -0.7, armLz: 0.45, armR: -0.28, foreR: -1.75, armRz: 0, legL: 0.72, shinL: 0.1, legR: -0.8, shinR: 0.6, head: -0.12 },
     // 어깨빵에 맞고 날아갔다가 발로 버티며 미끄러진다.
     blown: { turn: 0.1, spine: -0.42, twist: -0.15, armL: -1.55, foreL: -0.3, armR: -1.7, foreR: -0.35, armLz: 0.3, armRz: 0.3, legL: -0.95, shinL: 0.45, legR: -0.4, shinR: 0.75, head: 0.4, hop: 0.13 },
     skid: { turn: 0.15, spine: 0.42, armL: -0.9, foreL: -0.7, armR: -0.5, foreR: -0.9, armLz: 0.5, armRz: 0.5, legL: -1.0, shinL: 0.95, legR: 0.6, shinR: 0.55, head: -0.3 },
@@ -471,8 +473,8 @@
       move(t);
       if (landed === 0 && t >= one) {
         landed = 1;
-        landBlow(e, 0, me, wall, -70);
-        if (!wall) impact.start(me.facing, 0.36);
+        if (landBlow(e, 0, me, wall, -70)?.crit) blackFlash(me, foe, true, true);
+        else if (!wall) impact.start(me.facing, 0.36);
       }
       if (landed === 1 && t >= two) {
         landed = 2;
@@ -487,28 +489,27 @@
       foe.root.position.x = foe.homeX + me.facing * 0.1 * Math.sin(since * Math.PI);
     }, true);
   }
-  // 유현민의 어깨빵. 웅크렸다가 달려가 오른쪽 어깨로 들이받는다. 닿는 순간 onHit이 불린다.
+  // 유현민의 어깨빵. 걸어가서 가까이 붙은 다음 어깨를 틀어 친다. 닿는 순간 onHit이 불린다.
+  const RAM_NEAR = 1240; // 코앞에 다 걸어온 시각
   function shoulderRam(me, foe, wall, onHit) {
     const { resets } = me, far = wall ? wall.radius - 0.2 : foe.isDummy ? 0.12 : 0;
-    const at = (d) => foe.homeX - me.facing * (d + far), hit = 760, end = 1720;
-    const keys = [[0, 'idle', me.homeX], [250, 'coil', me.homeX - me.facing * 0.16], [330, 'coil', me.homeX - me.facing * 0.18], [460, 'dashR', at(3.3)], [580, 'dashL', at(2.2)], [680, 'dip', at(1.55)],
-      [hit, 'ram', at(1.06)], [850, 'ramEnd', at(0.74)], [1010, 'ramEnd', at(0.66)], [1210, 'guard', at(1.15)], [1440, 'back', at(2.9)], [end, 'idle', me.homeX]];
-    const move = flow(me, keys), x = curve(keys.map((k) => k[0]), keys.map((k) => k[2]));
+    const at = (d) => foe.homeX - me.facing * (d + far), hit = RAM_NEAR + 330, end = hit + 890;
+    const walk = ['passR', 'stepR', 'passL', 'stepL', 'passR', 'stepR', 'passL', 'near'];
+    const steps = walk.map((name, i) => { const u = (i + 1) / walk.length; return [RAM_NEAR * u, name, me.homeX + (at(1.14) - me.homeX) * u]; });
+    const move = flow(me, [[0, 'idle', me.homeX], ...steps, [hit - 160, 'wind', at(1.18)], [hit - 100, 'wind', at(1.18)], [hit, 'ram', at(0.94)], [hit + 70, 'ramEnd', at(0.78)],
+      [hit + 210, 'ramEnd', at(0.76)], [hit + 400, 'guard', at(1.1)], [hit + 630, 'back', at(2.9)], [end, 'idle', me.homeX]]);
     const { clock, total } = hitStop([[hit, 110, 200]]);
     let landed = false;
     return tween(end + total, (u) => {
-      if (me.resets !== resets) return streaks.forEach((streak) => streak.stop());
+      if (me.resets !== resets) return;
       const t = clock(u * (end + total));
       move(t);
-      // 달려가는 몸을 따라가는 하얀 궤적
-      const shown = Math.min(1, Math.max(0, Math.min((t - 380) / 120, (hit + 150 - t) / 130)));
-      [[1.5, 0.12, 0.1], [1.12, -0.16, 0.13], [0.62, 0.06, 0.08]].forEach(([y, z, width], i) => streaks[i].draw((k, out) => { out.set(x(t - 190 * (1 - k)) - me.facing * 0.16, y, z); }, width, shown * 0.85, camera));
       if (!landed && t >= hit) { landed = true; onHit(); }
-    }, true).then(() => streaks.forEach((streak) => streak.stop()));
+    }, true);
   }
   // 어깨빵에 맞고 뒤로 날아가 미끄러졌다가 돌아온다.
   function flyBack(foe, away, alive) {
-    const at = (d) => foe.homeX + away * d, end = 1180;
+    const at = (d) => foe.homeX + away * d * 0.8, end = 1180;
     const move = flow(foe, [[0, 'idle', at(0)], [60, 'blown', at(0.32)], [200, 'blown', at(0.92)], [340, 'skid', at(1.24)], [540, 'skid', at(1.36)], [820, alive ? 'stride' : 'hurtBody', at(0.75)], [end, alive ? 'idle' : 'hurtBody', at(0)]]);
     return tween(end, (u) => move(u * end), true);
   }
@@ -812,7 +813,7 @@
   let flash = null; // { start, me, foe, release }
   // 화면을 가리는 그림이 끝나면 약속이 풀린다. 그동안 게임 시간은 멈춘다.
   // quick: 연타 도중이라 짧게 멈추고 바로 이어진다
-  function blackFlash(me, foe, quick = false, brief = false) {
+  function blackFlash(me, foe, quick = false, brief = false, high = 2.02) { // high: 번개가 터지는 높이
     stopFlash();
     const { width, height } = renderer.domElement;
     const size = Math.min(1, (lowMode || saver >= 2 ? 800 : 1600) / Math.max(width, height));
@@ -821,7 +822,7 @@
     flashCanvas.hidden = false;
     return new Promise((release) => {
       const skip = reducedMotion ? BlackFlash.HOLD : brief ? 210 : 0; // brief: 화면을 가리는 장면의 앞쪽 절반을 건너뛴다
-      flash = { start: performance.now() - skip / (quick ? 1.5 : 1), me, foe, release, quick };
+      flash = { start: performance.now() - skip / (quick ? 1.5 : 1), me, foe, release, quick, high };
       setPace(BlackFlash.paceAt(reducedMotion ? BlackFlash.HOLD : 0));
     });
   }
@@ -840,7 +841,7 @@
     if (T >= BlackFlash.HOLD) flash.release();
   }
   function drawFlash() {
-    const { me, foe } = flash, spot = (x) => { const v = new THREE.Vector3(x, 2.02, 0).project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };
+    const { me, foe, high } = flash, spot = (x) => { const v = new THREE.Vector3(x, high, 0).project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };
     const at = spot(foe.homeX - me.facing * 0.2);
     BlackFlash.draw(flashInk, flashTime(), at, spot(foe.homeX)[0] > spot(me.homeX)[0], renderer.domElement, reducedMotion ? 0 : lowMode || saver >= 2 ? 4 : 9);
   }
@@ -1208,10 +1209,12 @@
     } else if (action.kind === 'onetwo') {
       setShot(foe.homeX, { weight: 0.58, in: 0.34, swing: 0.8, up: -0.75, roll: 0.03 });
       await new Promise((landed) => { returning = oneTwo(me, foe, wall, e, landed); });
+      if (e.crit) await blackFlash(me, foe, false, true);
     } else if (action.kind === 'tackle') {
-      setShot(me.homeX, { weight: 0.5, in: 0.3, swing: 0.35, up: -0.95, roll: -0.03 });
-      wait(400).then(() => setShot(foe.homeX, { weight: 0.62, in: 0.36, swing: 0.7, up: -0.95, roll: 0.05 }));
+      setShot(me.homeX, { weight: 0.35, in: 0.2, swing: 0.3, up: -0.7 });
+      wait(RAM_NEAR * 0.6).then(() => setShot(foe.homeX, { weight: 0.62, in: 0.36, swing: 0.7, up: -0.95, roll: 0.05 }));
       await new Promise((landed) => { returning = shoulderRam(me, foe, wall, landed); });
+      if (e.crit) await blackFlash(me, foe, false, true, 1.5);
     } else if (action.kind === 'melee' && !lightning) {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await new Promise((landed) => { returning = straightPunch(me, foe, landed); });
@@ -1247,7 +1250,7 @@
       if (wall) wall.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
       const big = action.kind === 'ultimate';
       const effects = wall ? wait(420) : lightning ? burst(foe.homeX, BOLT, big ? 2 : 0.7)
-        : action.kind === 'bite' || (e.crit && (action.kind === 'melee' || rolling)) ? null : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' ? 0.45 : 0.65, (rolling || onetwo) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 매콤 펀치의 치명타는 검은 번개만 보인다
+        : action.kind === 'bite' || (e.crit && (action.kind === 'melee' || rolling || ram || onetwo)) ? null : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' ? 0.45 : 0.65, (rolling || onetwo) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
       if (returning && !foe.isDummy && !wall) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         const alive = e.players[e.target].hp > 0;
@@ -1596,6 +1599,8 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '어깨빵을 걸어가서 어깨를 틀어 치는 동작으로 바꿨어요.',
+      '원 투와 어깨빵에서도 흑섬이 터져요.',
       '유현민에게 기본 공격 원 투와 세 번째 스킬 어깨빵이 생겼어요.',
       '유현민이 턴마다 회복하는 주력은 5로, 주력 모으기는 20으로 줄었어요.',
       '캐릭터 선택 화면을 새로 꾸몄어요.',

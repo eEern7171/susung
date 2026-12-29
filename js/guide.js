@@ -13,7 +13,7 @@ const Guide = (() => {
       punch: (a) => `단숨에 파고들어 스트레이트를 꽂아서 ${hurt(a.power)} 줘요.`,
       devour: (a) => `커다란 이빨로 물어뜯어서 ${hurt(a.power)} 줘요. 그리고 내가 잃은 체력의 ${percent(a.absorb)}만큼 회복해요. 많이 다쳤을수록 많이 회복해요.`,
       cancel: (a) => `헤드셋을 쓰고 동그란 배리어를 둘러요. 상대의 다음 공격 *${a.blocks}번*의 피해를 ${percent(CONFIG.guardBlock)} 줄여요. 연타는 한 대를 한 번으로 세고, 턴이 지나도 공격을 막기 전에는 사라지지 않아요.`,
-      blast: (a) => `머리 위에 주력을 커다랗게 뭉쳐서 던져요. ${hurt(a.power)} 줘요.`,
+      blast: (a) => `맞을 때마다 받은 피해를 몸에 모아 뒀다가, 커다란 구슬로 뭉쳐서 돌려줘요. 모은 피해의 ${percent(a.returns)}를 주고, 한 번에 최대 *${a.most}*까지예요. 쓰고 나면 0부터 다시 모아요.`,
       domain: (a) => `교실을 우주로 바꾸면서 ${hurt(a.power)} 줘요. *${a.turns}턴* 동안 내 공격이 *${CONFIG.domainPower}배*로 세지고, 매콤 펀치에서는 흑섬이 꼭 터져요.`,
     },
     유경빈: {
@@ -29,9 +29,9 @@ const Guide = (() => {
   };
   TEXTS.임용현 = {
     pingpong: () => `탁구공을 힘껏 던져요. 피해는 공 색깔에 따라 ${Rules.BALLS.map((b) => `${b.name} 공 *${b.power}*`).join(', ')}이에요. 영역 안에서 쓰면 주사위도 굴려요.`,
-    axel: (a) => `빙판처럼 미끄러져 가서 뛰어올라요. 공중에서 *세 바퀴 반*을 돌고 그대로 발로 차요. ${hurt(a.power)} 주고 행운이 *${a.luck}%* 차요. 영역 안에서 쓰면 주사위도 굴려요.`,
-    domain: (a) => `행운이 *${a.needLuck}%* 이상일 때 *${a.turns}턴* 동안 주사위 영역을 펼쳐요. 1번이나 2번 스킬을 쓸 때마다 내가 고른 주사위를 굴려요. 3개가 모두 같은 숫자면 영역이 깨지고 *잭팟*! `
-      + `*${CONFIG.feverTurns}턴* 동안 행운이 *${CONFIG.maxLuck}%*가 되고, 주력이 늘 가득 차고, 공격이 *${CONFIG.feverPower}배*가 되고, 탁구공의 흑섬 확률이 ${percent(CONFIG.feverCrit)}가 되고, 내 차례마다 체력을 *${CONFIG.feverHeal}* 회복해요. 잭팟 없이 끝나면 행운이 *절반*만 남아요.`,
+    axel: (a) => `발레하듯 사뿐히 다가가 뛰어올라요. 두 팔을 머리 위로 모아 *세 바퀴 반*을 돌고, 다리를 뒤로 길게 뻗어 차요. ${hurt(a.power)} 주고 행운이 *${a.luck}%* 차요. 영역 안에서 쓰면 주사위도 굴려요.`,
+    domain: (a) => `행운이 *${a.needLuck}%* 이상일 때 *${a.turns}턴* 동안 주사위 영역을 펼쳐요. 1번이나 2번 스킬을 쓸 때마다 내가 고른 주사위를 굴려요. 3개가 모두 같은 숫자면 *잭팟*!\n`
+      + `*잭팟 보상 (${CONFIG.feverTurns}턴)*\n· 행운 *${CONFIG.maxLuck}%*, 주력 늘 가득\n· 공격력 *${CONFIG.feverPower}배*, 탁구공 흑섬 확률 ${percent(CONFIG.feverCrit)}\n· 내 차례마다 체력 *${CONFIG.feverHeal}* 회복\n잭팟 없이 끝나면 행운이 *절반*만 남아요.`,
   };
   const COMMON = {
     charge: (a, { regen = CONFIG.energyPerTurn }) => `공격하지 않고 주력을 *${a.gain}* 모아요. 이것과 따로, 내 차례가 올 때마다 주력이 *${regen}*씩 저절로 차요.`,
@@ -83,7 +83,9 @@ const Guide = (() => {
       cancel: draw('#050a1c', '#1d3a86', `<circle cx="32" cy="33" r="26" fill="#58b6ff" fill-opacity=".14" stroke="#8fd4ff" stroke-width="2"/><circle cx="32" cy="33" r="26" fill="none" stroke="#58b6ff" stroke-width="4" ${GLOW}/>`
         + '<path d="M17 37v-5a15 15 0 0 1 30 0v5" fill="none" stroke="#0a1230" stroke-width="8"/><path d="M17 37v-5a15 15 0 0 1 30 0v5" fill="none" stroke="#5f7fd6" stroke-width="4.500"/>'
         + '<g stroke="#0a1230" stroke-width="2"><rect x="11" y="32" width="12" height="18" rx="5" fill="#3b57ad"/><rect x="41" y="32" width="12" height="18" rx="5" fill="#3b57ad"/></g><path d="M14.500 36v10M49.500 36v10" stroke="#a9bff5" stroke-width="2" stroke-linecap="round"/>'),
-      blast: draw('#03102b', '#124a94', `<polygon points="${star(32, 32, 9, 34, 13, 0.2)}" fill="#38a8ff" ${GLOW}/><polygon points="${star(32, 32, 9, 31, 13, 0.2)}" fill="#7cc8ff"/><polygon points="${star(32, 32, 9, 22, 11, 0.55)}" fill="#d8f0ff"/><circle cx="32" cy="32" r="9" fill="#fff"/>`),
+      blast: draw('#240208', '#8c1420', `<g fill="#ff5a3c" stroke="#ffb08a" stroke-width=".6">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M32 1l2.300 11-2.300 6-2.300-6z" transform="rotate(${i * 51.4 + 12} 32 32)"/>`).join('')}</g>`
+        + `<circle cx="32" cy="32" r="17" fill="#ff2a1a" ${GLOW}/><circle cx="32" cy="32" r="15" fill="#e0231a"/><circle cx="32" cy="32" r="12" fill="#ff7a2c"/><circle cx="32" cy="32" r="8.500" fill="#ffd27a"/><circle cx="32" cy="32" r="5" fill="#fff"/>`
+        + '<path d="M19 26c4-9 13-12 20-8M46 37c-3 9-12 12-19 9" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" opacity=".8"/>'),
       domain: draw('#02030a', '#131b3d', `<g fill="#fff"><circle cx="9" cy="12" r="1.200"/><circle cx="53" cy="9" r="1.500"/><circle cx="57" cy="47" r="1.200"/><circle cx="12" cy="53" r="1.500"/><circle cx="30" cy="5" r=".9"/><circle cx="37" cy="59" r=".9"/></g>`
         + `<circle cx="32" cy="32" r="19" fill="none" stroke="#f6c80a" stroke-width="8" ${GLOW}/><circle cx="32" cy="32" r="19" fill="#000" stroke="#ffe94d" stroke-width="4.500"/><circle cx="32" cy="32" r="19" fill="none" stroke="#fffbd0" stroke-width="1.500"/>`
         + '<path d="M21 34a11 11 0 0 1 17-10M43 30a11 11 0 0 1-17 10" fill="none" stroke="#9fb0c4" stroke-width="2" stroke-linecap="round" opacity=".8"/>'),
@@ -118,12 +120,12 @@ const Guide = (() => {
   ART.임용현 = {
     luck: draw('#04180a', '#1c6a34', `<g fill="#5dff86" ${GLOW}>${clover}</g><path d="M32 31c1 11 4 20 11 27" fill="none" stroke="#0a3a1a" stroke-width="7" stroke-linecap="round"/><path d="M32 31c1 11 4 20 11 27" fill="none" stroke="#58d873" stroke-width="3.500" stroke-linecap="round"/><g fill="#4fdc72" stroke="#0a3a1a" stroke-width="2" stroke-linejoin="round">${clover}</g>`),
     pingpong: draw('#1f0d02', '#9a4a0c', `<path d="M4 58L38 26M2 44l24-20M18 62l24-22" stroke="#ffd9a8" stroke-width="3" stroke-linecap="round" opacity=".6"/><circle cx="43" cy="22" r="15" fill="#ff8a1c" ${GLOW}/><circle cx="43" cy="22" r="13.500" fill="#ff8a1c" stroke="#5a2600" stroke-width="2"/><path d="M34 17c2-4 6-6 10-6" fill="none" stroke="#ffe3c2" stroke-width="3.500" stroke-linecap="round"/>`),
-    axel: draw('#04182a', '#2a86b8', `<g fill="none" stroke-linecap="round"><path d="M8 47c3 9 45 10 49-1M7 33c8 9 42 9 50-3M12 20c8 6 33 6 40-2" stroke="#7fdcff" stroke-width="7" ${GLOW}/></g>`
-      + '<path d="M52 18c-5-5-30-6-40 2M57 30c-7-7-44-8-50 3M57 46c-6-6-45-7-49 1" fill="none" stroke="#5cc6f2" stroke-width="3" stroke-linecap="round" opacity=".75"/>'
-      + '<g fill="none" stroke="#062033" stroke-linecap="round" stroke-linejoin="round"><path d="M33 23l-1 14" stroke-width="15"/><path d="M34 38l-1 20M30 38l5 19" stroke-width="8"/><circle cx="34" cy="11" r="7.500" fill="#062033" stroke-width="3"/></g>'
-      + '<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M33 23l-1 14" stroke-width="11"/><path d="M34 38l-1 20M30 38l5 19" stroke-width="4.500"/><path d="M27 24l9 5M39 23l-9 7" stroke="#e0a67c" stroke-width="4"/><circle cx="34" cy="11" r="7" fill="#e0a67c" stroke="none"/></g>'
-      + '<path d="M8 47c3 9 45 10 49-1M7 33c8 9 42 9 50-3M12 20c8 6 33 6 40-2" fill="none" stroke="#eafaff" stroke-width="3" stroke-linecap="round"/>'
-      + sparkle(10, 11, 6, '#fff') + sparkle(56, 57, 5, '#dff6ff')),
+    axel: draw('#2a1030', '#a8557f', '<path d="M24 0h16l14 64H10z" fill="#ffe9d8" opacity=".22"/><ellipse cx="32" cy="58" rx="19" ry="4" fill="#ffe9d8" opacity=".45"/>'
+      + `<path d="M13 40c6 9 33 8 38-1M15 26c5 7 30 7 34-1" fill="none" stroke="#ff9cc4" stroke-width="6" stroke-linecap="round" ${GLOW}/>`
+      + '<path d="M50 24c-6-5-30-5-36 1" fill="none" stroke="#ffb3d1" stroke-width="3" stroke-linecap="round"/>'
+      + '<g fill="none" stroke="#2c1024" stroke-linecap="round" stroke-linejoin="round"><path d="M32 23v12" stroke-width="13"/><path d="M32 36v20M32 36l12 5-11 6" stroke-width="7.500"/><path d="M27 22c-9-6-7-16 3-18M37 22c9-6 7-16-3-18" stroke-width="6.500"/><circle cx="32" cy="13" r="6.500" fill="#2c1024" stroke-width="3"/></g>'
+      + '<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M32 23v12" stroke-width="9"/><path d="M32 36v20M32 36l12 5-11 6" stroke-width="4.200"/><path d="M27 22c-9-6-7-16 3-18M37 22c9-6 7-16-3-18" stroke="#e8b48c" stroke-width="3.600"/><circle cx="32" cy="13" r="6" fill="#e8b48c" stroke="none"/><path d="M32 56v3" stroke="#ff9cc4" stroke-width="4"/></g>'
+      + '<path d="M13 42c7 10 32 9 38-1" fill="none" stroke="#ffc4dc" stroke-width="3" stroke-linecap="round"/><g fill="#ffd3e4"><path d="M10 14c4 0 6 3 5 6-3 0-6-2-5-6zM54 50c-4 0-6 3-5 6 3 0 6-2 5-6zM52 10c0 3-2 5-5 5 0-3 2-6 5-5z"/></g>'),
     domain: draw('#7d8796', '#f4f6fa', `<circle cx="32" cy="34" r="22" fill="#ffd34d" ${GLOW} opacity=".8"/>${die(18, 24, 24, -14, 6)}${die(46, 23, 24, 12, 6)}${die(32, 45, 25, -4, 6)}`),
   };
   const COMMON_ART = {

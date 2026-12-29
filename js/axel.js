@@ -1,28 +1,28 @@
 'use strict';
-// 임용현의 트리플악셀에 쓰는 얼음 이펙트: 몸을 감싸고 도는 띠, 바닥에 남는 스케이트 자국, 튀는 얼음 조각.
+// 임용현의 트리플악셀(발레)에 쓰는 이펙트: 몸을 감싸는 비단 리본, 천천히 흩날리는 꽃잎, 위에서 비추는 무대 조명.
 function buildAxel(THREE, scene, order) {
   const root = new THREE.Group(), ribbons = new THREE.Group();
   root.visible = false;
   root.add(ribbons);
   scene.add(root);
-  const add = (geometry, material, parent = root) => {
-    const m = new THREE.Mesh(geometry, material);
-    m.renderOrder = order;
-    m.frustumCulled = false;
-    parent.add(m);
-    return m;
+  const add = (mesh, parent = root) => {
+    mesh.renderOrder = order;
+    mesh.frustumCulled = false;
+    parent.add(mesh);
+    return mesh;
   };
-  const glass = (options) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, ...options });
+  const clamp = (x) => Math.max(0, Math.min(1, x));
 
-  // ── 띠: 앞은 하얗고 넓고, 뒤로 갈수록 푸르고 가늘어지며 사라진다 ──
-  const band = (radius, y, rise, reach, width) => {
-    const N = 40, position = [], color = [], index = [];
+  // ── 리본: 두 가닥이 나선으로 몸을 타고 오른다. 끝으로 갈수록 가늘고 옅은 분홍빛 ──
+  const satin = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, vertexColors: true });
+  const ribbon = (from, low, high, turns, width) => {
+    const N = 96, position = [], color = [], index = [];
     for (let i = 0; i <= N; i++) {
-      const k = i / N, a = -k * reach, half = width / 2 * Math.pow(1 - k, 0.6) * Math.min(1, k * 12 + 0.15);
-      const r = radius * (1 + 0.12 * k), glow = Math.pow(1 - k, 1.3);
+      const k = i / N, a = from - k * turns * Math.PI * 2, r = 0.44 + 0.26 * Math.sin(k * Math.PI) + 0.05 * Math.sin(k * 21), y = high + (low - high) * k + 0.04 * Math.sin(k * 17);
+      const half = width / 2 * Math.sin(Math.min(1, k * 6 + 0.12) * Math.PI / 2) * (1 - k) ** 0.45, sheen = 0.5 + 0.5 * Math.sin(k * 34 + from); // sheen: 비단의 윤기
       for (const s of [-1, 1]) {
-        position.push(Math.sin(a) * r, y - rise * k + s * half, Math.cos(a) * r);
-        color.push(0.2 + 0.68 * glow * glow, 0.62 + 0.32 * glow, 1, Math.pow(1 - k, 0.8));
+        position.push(Math.sin(a) * (r + s * half * 0.35), y + s * half, Math.cos(a) * (r + s * half * 0.35));
+        color.push(1, 0.52 + 0.4 * sheen, 0.7 + 0.25 * sheen, 0.92 * (1 - k) ** 0.6);
       }
       if (i < N) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     }
@@ -30,60 +30,78 @@ function buildAxel(THREE, scene, order) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(color, 4));
     g.setIndex(index);
-    return g;
+    add(new THREE.Mesh(g, satin), ribbons);
   };
-  const silk = glass({ vertexColors: true });
-  [[0.5, 0.38, 0.22, 4.2, 0.16, 0.4], [0.64, 0.84, 0.3, 4.8, 0.25, 2.6], [0.58, 1.32, 0.26, 4.2, 0.17, 4.6], [0.44, 1.76, 0.18, 3.6, 0.11, 1.5]].forEach(([r, y, rise, reach, width, from]) => {
-    add(band(r, y, rise, reach, width), silk, ribbons).rotation.y = from;
-  });
+  ribbon(0, 0.15, 1.95, 1.7, 0.13);
+  ribbon(Math.PI, 0.35, 2.3, 1.5, 0.1);
 
-  // ── 바닥에 남는 자국 ──
-  const cuts = [0, 1].map(() => add(new THREE.PlaneGeometry(1, 0.05).rotateX(-Math.PI / 2).translate(0.5, 0, 0), glass({ color: 0x8fdcff })));
-  // ── 얼음 조각 ──
-  const chips = Array.from({ length: 18 }, (_, i) => {
-    const m = add(new THREE.TetrahedronGeometry(0.028 + (i % 4) * 0.012), glass({ color: i % 3 ? 0xd9f5ff : 0x7fd2ff }));
-    m.visible = false;
-    return m;
-  });
-  const sprays = []; // { x, start, way, chips, throws }
+  // ── 꽃잎 ──
+  const COUNT = 44, LONG = 0.13, plume = new THREE.PlaneGeometry(1, 2, 2, 8), p = plume.attributes.position, tint = [];
+  for (let i = 0; i < p.count; i++) {
+    const v = p.getY(i), wide = 0.034 * Math.sqrt(Math.max(0, 1 - v * v)) * (1.15 - 0.35 * v), side = p.getX(i) * 2;
+    p.setXYZ(i, side * wide, v * LONG, 0.03 * v * v - Math.abs(side) * 0.008); // 살짝 휘고 가운데에 골이 있다
+    const shade = side ? 1 : 0.86;
+    tint.push(shade, shade * (0.9 + 0.08 * v), shade * (0.94 + 0.05 * v));
+  }
+  plume.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+  const petals = add(new THREE.InstancedMesh(plume, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false, vertexColors: true }), COUNT));
+  for (let i = 0; i < COUNT; i++) petals.setColorAt(i, new THREE.Color([0xffffff, 0xffdbe8, 0xffb9d2][i % 3]));
+  const flying = []; // { start, x, y, vx, vy, vz, seed }
+  const spot = new THREE.Object3D();
+
+  // ── 무대 조명: 위에서 내려오는 옅은 빛기둥과 바닥의 둥근 빛 ──
+  const lamp = { value: 0 }, light = (geometry, shape) => add(new THREE.Mesh(geometry, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, uniforms: { lamp },
+    vertexShader: 'varying vec2 at; varying vec3 n, v; void main() { at = uv; vec4 m = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); v = normalize(-m.xyz); gl_Position = projectionMatrix * m; }',
+    fragmentShader: `varying vec2 at; varying vec3 n, v; uniform float lamp; void main() { ${shape} gl_FragColor = vec4(1.0, 0.95, 0.9, a * lamp); }`,
+  })));
+  const beam = light(new THREE.CylinderGeometry(0.3, 1.15, 4.6, 48, 1, true).translate(0, 2.3, 0), 'float a = 0.2 * pow(abs(dot(normalize(n), normalize(v))), 1.5) * mix(0.35, 1.0, at.y);');
+  const pool = light(new THREE.CircleGeometry(1.2, 48).rotateX(-Math.PI / 2).translate(0, 0.025, 0), 'float a = 0.5 * smoothstep(0.5, 0.36, length(at - 0.5));');
 
   return {
     start() {
       root.visible = true;
-      sprays.length = 0;
-      for (const m of [...cuts, ...chips]) m.visible = false;
-      silk.opacity = 0;
+      flying.length = 0;
+      satin.opacity = lamp.value = 0;
     },
     stop() { root.visible = false; },
-    // 몸을 감싸는 띠. power: 0이면 안 보인다, turn: 몸이 돈 각도
+    // 몸을 감싸는 리본. power: 0이면 안 보인다, turn: 몸이 돈 각도
     whirl(x, y, turn, power, facing) {
       ribbons.visible = power > 0.01;
       ribbons.position.set(x, y, 0);
-      ribbons.rotation.y = facing * turn;
-      ribbons.scale.set(facing * (0.8 + 0.25 * power), 1, 0.8 + 0.25 * power);
-      silk.opacity = power;
+      ribbons.rotation.y = facing * turn * 0.8;
+      ribbons.scale.set(facing * (0.75 + 0.3 * power), 0.7 + 0.3 * power, 0.75 + 0.3 * power);
+      satin.opacity = power;
     },
-    // i번째 자국: from에서 to까지, opacity로 옅어진다
-    cut(i, from, to, opacity) {
-      const m = cuts[i];
-      m.visible = opacity > 0.01 && Math.abs(to - from) > 0.01;
-      m.position.set(from, 0.02 + i * 0.002, 0);
-      m.scale.x = to - from;
-      m.material.opacity = opacity;
+    // 조명이 x를 따라간다
+    shine(x, power) {
+      lamp.value = power;
+      beam.visible = pool.visible = power > 0.01;
+      beam.position.x = pool.position.x = x;
     },
-    // x에서 얼음 조각을 튀긴다. way: 날아가는 쪽
-    spray(x, t, way, count) {
-      const free = chips.filter((c) => !sprays.some((s) => s.chips.includes(c))).slice(0, count);
-      sprays.push({ x, start: t, chips: free, throws: free.map(() => [way * (0.4 + Math.random() * 1.8), 1.2 + Math.random() * 2, (Math.random() - 0.5) * 2.4]) });
+    // (x, y)에서 꽃잎이 count개 피어오른다
+    shed(x, y, t, count) {
+      for (let i = 0; i < count && flying.length < COUNT; i++) {
+        const a = flying.length * 2.4, out = 0.7 + Math.random() * 1.9;
+        flying.push({ start: t + i * 7, x: x + Math.cos(a) * 0.25, y: y + (Math.random() - 0.5) * 0.9, vx: Math.cos(a) * out, vy: 0.8 + Math.random() * 1.9, vz: Math.sin(a) * out, seed: Math.random() * 9 });
+      }
     },
-    fly(t) {
-      for (const { x, start, chips: bits, throws } of sprays) bits.forEach((bit, i) => {
-        const s = (t - start) / 1000, [vx, vy, vz] = throws[i];
-        bit.visible = s >= 0 && s < 0.7;
-        bit.position.set(x + vx * s, Math.max(0.03, 0.06 + vy * s - 4.9 * s * s), vz * s);
-        bit.rotation.set(s * 9 + i, s * 7, 0);
-        bit.material.opacity = Math.min(1, (0.7 - s) * 3);
-      });
+    // left: 남은 정도. 0에 가까우면 작아져서 사라진다
+    fly(t, left) {
+      for (let i = 0; i < COUNT; i++) {
+        const f = flying[i], s = f ? (t - f.start) / 1000 : -1;
+        if (s < 0) spot.scale.setScalar(0);
+        else { // 확 퍼졌다가 공기를 타고 흔들리며 내려온다
+          const slow = (1 - Math.exp(-3.4 * s)) / 3.4, sway = Math.sin(s * 3.6 + f.seed);
+          spot.position.set(f.x + f.vx * slow + sway * 0.12 * clamp(s * 2), Math.max(0.04, f.y + f.vy * slow - 0.62 * s), f.vz * slow + 0.25 * Math.sign(f.vz) * slow);
+          const lying = spot.position.y <= 0.041 ? 0 : 1;
+          spot.rotation.set(1.2 + 0.5 * sway * lying, f.seed + s * 1.4 * lying, 0.8 * sway * lying);
+          spot.scale.setScalar(clamp(s * 9) * clamp(left) * (0.75 + (i % 4) * 0.16));
+        }
+        spot.updateMatrix();
+        petals.setMatrixAt(i, spot.matrix);
+      }
+      petals.instanceMatrix.needsUpdate = true;
     },
   };
 }

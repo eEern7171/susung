@@ -141,15 +141,6 @@
     pitchOut: { ...GUARD, spine: 0.2, twist: 0.45, armR: -2.15, foreR: -0.2, armRz: 0.05, armL: -0.3, foreL: -1.2, legL: -0.75, shinL: 0.65, legR: 0.6, shinR: 0.2, head: -0.12 },
     pitchEnd: { ...GUARD, spine: 0.42, twist: 0.9, armR: -0.85, foreR: -0.35, armRz: -0.1, armL: 0.35, foreL: -1.1, legL: -0.85, shinL: 0.8, legR: 0.8, shinR: 0.25, head: -0.25 },
     // 트리플악셀: 두 걸음 미끄러져 가서 → 왼발로 깊이 앉았다가 → 앞으로 뛰어오르며 → 팔다리를 모으고 세 바퀴 반 → 등을 돌린 채 오른발로 차고 → 한 발로 내려선다.
-    skateL: { turn: 0.05, spine: 0.34, twist: -0.22, legL: -0.62, shinL: 0.8, legR: 0.85, shinR: 0.2, armL: 0.55, foreL: -0.25, armR: -0.95, foreR: -0.3, armLz: 0.5, armRz: 0.5, head: -0.22, toeR: 1 },
-    skateR: { turn: 0.05, spine: 0.34, twist: 0.22, legL: 0.85, shinL: 0.2, legR: -0.62, shinR: 0.8, armL: -0.95, foreL: -0.3, armR: 0.55, foreR: -0.25, armLz: 0.5, armRz: 0.5, head: -0.22, toeL: 1 },
-    axelDip: { turn: 0, spine: 0.42, legL: -0.95, shinL: 1.35, legR: 0.7, shinR: 0.35, armL: 1.0, foreL: -0.15, armR: 1.0, foreR: -0.15, armLz: 0.4, armRz: 0.4, head: -0.3, toeR: 1 },
-    axelLeap: { turn: 0, spine: -0.06, legL: 0.25, shinL: 0.05, legR: -1.45, shinR: 1.2, armL: -1.9, foreL: -0.8, armR: -1.9, foreR: -0.8, armLz: 0.35, armRz: 0.35, head: -0.12, toeL: 1, toeR: 0.7 },
-    axelSpin: { turn: 0, spine: 0.03, legL: -0.05, shinL: 0.12, legR: -0.14, shinR: 0.32, armL: -0.62, foreL: -2.2, armR: -0.48, foreR: -2.3, armLz: -0.3, armRz: -0.3, head: 0.06, toeL: 1, toeR: 1 },
-    axelKick: { turn: 0, spine: 0.72, legL: 0.05, shinL: 0.35, legR: 1.42, shinR: 0.02, armL: -0.55, foreL: -0.2, armR: -0.55, foreR: -0.2, armLz: 1.15, armRz: 1.15, head: -0.5, toeL: 0.8, toeR: 0.3 },
-    axelKickEnd: { turn: 0, spine: 0.85, legL: -0.15, shinL: 0.45, legR: 1.62, shinR: 0.02, armL: -0.7, foreL: -0.15, armR: -0.7, foreR: -0.15, armLz: 1.25, armRz: 1.25, head: -0.6, toeL: 0.5, toeR: 0.3 },
-    axelLand: { turn: 0, spine: 0.55, legL: -0.8, shinL: 1.05, legR: 1.05, shinR: 0.15, armL: -0.35, foreL: -0.15, armR: -0.35, foreR: -0.15, armLz: 1.3, armRz: 1.3, head: -0.42, toeR: 0.9 },
-    axelGlide: { turn: 0, spine: 0.22, legL: -0.42, shinL: 0.55, legR: 0.7, shinR: 0.25, armL: -0.15, foreL: -0.2, armR: -0.15, foreR: -0.2, armLz: 1.05, armRz: 1.05, head: -0.16, toeR: 1 },
     // 배리어 안에서 버티는 자세
     brace: { turn: 0.15, spine: 0.12, armL: -1.0, foreL: -1.7, armR: -0.8, foreR: -1.8, armLz: 0.3, armRz: 0.3, legL: -0.45, shinL: 0.6, legR: 0.35, shinR: 0.45, head: 0.1 },
     // 혼돈: 좌우로 비틀거리다가 → 주먹을 들고 → 자기 얼굴을 때린다.
@@ -163,7 +154,24 @@
   });
   // 따로 적지 않은 자세의 값: 팔을 옆으로 벌린 정도, 고개, 발끝을 세운 정도 toeL과 toeR, 허리를 돌린 정도, 뛴 높이.
   // 왼손 쪽이 +: 고개를 돌린 정도 headY, 고개를 기울인 정도 tip, 몸을 옆으로 기울인 정도 lean
-  const REST = { armLz: 0.2, armRz: 0.2, head: 0, headY: 0, tip: 0, toeL: 0, toeR: 0, twist: 0, lean: 0, hop: 0 };
+  // 트리플악셀(발레): 까치발로 두 걸음 → 무릎을 굽혔다가 → 두 팔을 머리 위로 모으고 한 발을 무릎에 붙인 채 돈다 → 다리를 뒤로 길게 뻗어 찬다 → 한 발로 서서 버틴다 → 종종걸음으로 돌아와 인사한다.
+  Object.assign(POSES, {
+    balletOpen: { turn: 0.25, spine: -0.03, legL: -0.5, shinL: 0.06, legR: 0.3, shinR: 0.08, armL: -0.75, foreL: -0.4, armR: -0.75, foreR: -0.4, armLz: 0.3, armRz: 0.3, bendL: 0.6, bendR: 0.6, openL: 0.4, openR: 0.4, head: -0.1, toeL: 0.7, toeR: 1.25, hop: 0.07 },
+    balletStep: { turn: 0.15, spine: -0.05, legL: 0.42, shinL: 0.08, legR: -0.55, shinR: 0.04, armL: -0.45, foreL: -0.3, armR: -0.45, foreR: -0.3, armLz: 1.2, armRz: 1.2, openL: 0.4, openR: 0.4, head: -0.14, tip: 0.12, toeL: 1.3, toeR: 0.7, hop: 0.1 },
+    balletPlie: { turn: 0.1, spine: 0.06, legL: -0.72, shinL: 1.3, legR: -0.5, shinR: 1.28, armL: -0.42, foreL: -0.6, armR: -0.42, foreR: -0.6, armLz: 0.28, armRz: 0.28, bendL: 0.55, bendR: 0.55, openL: 0.75, openR: 0.75, sideL: 0.2, sideR: 0.2, head: 0.12, tip: -0.1 },
+    balletLeap: { turn: 0, spine: -0.08, legL: 0.12, shinL: 0.02, legR: -0.95, shinR: 0.5, armL: -1.9, foreL: -0.3, armR: -1.9, foreR: -0.3, armLz: 0.55, armRz: 0.55, bendL: 0.5, bendR: 0.5, openR: 0.6, sideR: 0.3, head: -0.2, toeL: 1.3, toeR: 1.2 },
+    balletSpin: { turn: 0, spine: -0.03, legL: 0, shinL: 0.02, legR: -0.6, shinR: 1.95, armL: -2.95, foreL: -0.2, armR: -2.95, foreR: -0.2, armLz: 0.5, armRz: 0.5, bendL: 1, bendR: 1, openR: 1.25, sideR: 0.62, head: -0.12, toeL: 1.25, toeR: 2.5 },
+    balletKick: { turn: 0, spine: 0.5, legL: 0.05, shinL: 0.06, legR: 1.5, shinR: 0, armL: -1.95, foreL: -0.05, armR: -0.35, foreR: -0.08, armLz: 0.2, armRz: 1.35, head: -0.55, toeL: 1.2, toeR: 2.6 },
+    balletReach: { turn: 0, spine: 0.62, legL: 0.02, shinL: 0.05, legR: 1.68, shinR: 0, armL: -2.15, foreL: 0, armR: -0.3, foreR: 0, armLz: 0.2, armRz: 1.45, head: -0.66, toeL: 1.2, toeR: 2.8 },
+    balletLand: { turn: 0, spine: 0.42, legL: -0.5, shinL: 0.82, legR: 1.35, shinR: 0, armL: -1.75, foreL: -0.1, armR: -0.3, foreR: -0.1, armLz: 0.25, armRz: 1.3, openL: 0.3, head: -0.45, toeR: 2.45 },
+    balletHold: { turn: 0, spine: 0.3, legL: 0.03, shinL: 0.02, legR: 1.42, shinR: 0, armL: -1.95, foreL: -0.05, armR: -0.3, foreR: -0.05, armLz: 0.22, armRz: 1.4, head: -0.42, tip: 0.1, toeL: 1.15, toeR: 2.5, hop: 0.13 },
+    balletRunL: { turn: 0, spine: -0.03, legL: -0.4, shinL: 0.2, legR: 0.3, shinR: 0.1, armL: -0.5, foreL: -0.3, armR: -0.5, foreR: -0.3, armLz: 1.15, armRz: 1.15, head: -0.14, toeL: 1.05, toeR: 1.25, hop: 0.11 },
+    balletRunR: { turn: 0, spine: -0.03, legL: 0.3, shinL: 0.1, legR: -0.4, shinR: 0.2, armL: -0.5, foreL: -0.3, armR: -0.5, foreR: -0.3, armLz: 1.2, armRz: 1.2, head: -0.14, toeL: 1.25, toeR: 1.05, hop: 0.11 },
+    balletBow: { turn: 0.45, spine: 0.42, legL: -0.5, shinL: 0.62, legR: 0.55, shinR: 0.55, armL: -0.55, foreL: -0.2, armR: -0.75, foreR: -1.5, armLz: 1.15, armRz: 0.1, bendR: 0.5, openL: 0.3, head: 0.3, toeR: 1.2 },
+  });
+
+  // bend: 팔꿈치를 안쪽으로 굽히기, open: 다리를 바깥으로 돌리기, side: 다리를 옆으로 들기
+  const REST = { bendL: 0, bendR: 0, openL: 0, openR: 0, sideL: 0, sideR: 0, armLz: 0.2, armRz: 0.2, head: 0, headY: 0, tip: 0, toeL: 0, toeR: 0, twist: 0, lean: 0, hop: 0 };
   const TORSO = 0.8;  // 몸통 길이 비율 (1이 원래 길이)
   const LEG = 0.6;    // 허벅지와 종아리 각각의 길이
   const SHOULDER = 0.305; // 몸 중심에서 어깨까지의 거리
@@ -301,6 +309,7 @@
     mark.rotation.x = -Math.PI / 2;
     mark.renderOrder = FRONT;
 
+    joints.legL.rotation.order = joints.legR.rotation.order = 'XZY'; // 다리를 제 축으로 돌린 다음 든다
     const man = { who, root, hips, isDummy: false, joints, mark, homeX, facing, breathing: true, turn: 0, spin: 0, air: 0, resets: 0 }; // spin: 제자리에서 돈 각도, air: 뛰어오른 높이
     const now = {}; // 지금 자세의 값
     const apply = (values) => {
@@ -309,6 +318,12 @@
       for (const k in joints) joints[k].rotation.x = now[k];
       joints.armL.rotation.z = facing * now.armLz;
       joints.armR.rotation.z = -facing * now.armRz;
+      if (!man.free) ['L', 'R'].forEach((side, i) => {
+        const out = i ? -facing : facing; // 몸 바깥쪽
+        joints['fore' + side].rotation.z = -out * now['bend' + side];
+        joints['leg' + side].rotation.y = out * now['open' + side];
+        joints['leg' + side].rotation.z = out * (SPREAD + now['side' + side]);
+      });
       spine.rotation.y = facing * now.twist;
       spine.rotation.z = -facing * now.lean;
       head.rotation.set(now.head, facing * (now.headY - now.twist * 0.75), -facing * now.tip); // 허리를 돌려도 눈은 상대를 본다
@@ -592,34 +607,34 @@
       flyBall(me, foe, wall, hand.clone(), 230, 0.12).then(() => { if (me.resets === resets) { bounceBall(me); onHit(); } });
     }, true);
   }
-  // 임용현의 트리플악셀. 빙판처럼 미끄러져 가서 뛰어올라 세 바퀴 반을 돌고, 등을 돌린 채 뒤로 뻗은 발로 찬다. 닿는 순간 onHit이 불린다.
-  const ice = buildAxel(THREE, scene, FRONT);
-  const AXEL = { up: 700, hit: 1330, land: 1560, end: 2560 };
+  // 임용현의 트리플악셀. 발레하듯 다가가 뛰어올라 세 바퀴 반을 돌고, 등을 돌린 채 뒤로 길게 뻗은 다리로 찬다. 닿는 순간 onHit이 불린다.
+  const ballet = buildAxel(THREE, scene, FRONT);
+  const AXEL = { up: 860, hit: 1560, land: 1810, end: 3180 };
   function tripleAxel(me, foe, wall, onHit) {
     const { resets, homeX, facing } = me, { up, hit, land, end } = AXEL;
     const near = foe.homeX - facing * (1.28 + (wall ? wall.radius - 0.2 : foe.isDummy ? 0.12 : 0)), at = (k) => homeX + (near - homeX) * k; // k: 0이면 내 자리, 1이면 차는 자리
-    const move = flow(me, [[0, 'idle', homeX], [190, 'skateL', at(0.07)], [400, 'skateR', at(0.24)], [up - 110, 'axelDip', at(0.42)], [up, 'axelLeap', at(0.5)], [up + 110, 'axelSpin', at(0.62)],
-      [hit - 130, 'axelSpin', at(0.91)], [hit, 'axelKick', near], [hit + 90, 'axelKickEnd', at(1.015)], [land, 'axelLand', at(0.93)], [land + 170, 'axelLand', at(0.76)], [land + 480, 'axelGlide', at(0.36)], [land + 730, 'back', at(0.1)], [end, 'idle', homeX]]);
-    const turns = curve([up - 60, up + 60, hit - 90, hit, land + 420, end - 120], [0, 0.3, 3.32, 3.5, 3.5, 4]); // 몇 바퀴 돌았는지
+    const move = flow(me, [[0, 'idle', homeX], [230, 'balletOpen', at(0.08)], [470, 'balletStep', at(0.26)], [up - 130, 'balletPlie', at(0.42)], [up, 'balletLeap', at(0.49)], [up + 150, 'balletSpin', at(0.62)],
+      [hit - 150, 'balletSpin', at(0.9)], [hit, 'balletKick', near], [hit + 100, 'balletReach', at(1.01)], [land, 'balletLand', at(0.95)], [land + 230, 'balletHold', at(0.86)], [land + 440, 'balletHold', at(0.82)],
+      [land + 560, 'balletRunL', at(0.6)], [land + 660, 'balletRunR', at(0.4)], [land + 760, 'balletRunL', at(0.2)], [land + 870, 'balletRunR', at(0.05)], [land + 1080, 'balletBow', homeX], [land + 1190, 'balletBow', homeX], [end, 'idle', homeX]]);
+    const turns = curve([up - 70, up + 90, hit - 110, hit, land + 700, land + 990], [0, 0.35, 3.3, 3.5, 3.5, 4]); // 몇 바퀴 돌았는지
     const { clock, total } = hitStop([[hit, 95, 170]]);
-    const middle = (up + land) / 2, half = (land - up) / 2, takeoff = at(0.48);
-    let step = 0, touch = homeX;
-    ice.start();
+    const middle = (up + land) / 2, half = (land - up) / 2;
+    let step = 0;
+    ballet.start();
     return tween(end + total, (u) => {
-      if (me.resets !== resets) return ice.stop();
-      const t = clock(u * (end + total)), jump = (t - middle) / half;
+      if (me.resets !== resets) return ballet.stop();
+      const t = clock(u * (end + total));
       move(t);
-      me.spin = t >= end ? 0 : turns(t) * Math.PI * 2;
-      me.air = Math.max(0, 0.98 * (1 - jump * jump));
-      const x = me.root.position.x, spinning = clamp01((t - up) / 130) * clamp01((hit + 60 - t) / 130);
-      ice.whirl(x, me.air, me.spin, spinning, facing);
-      ice.cut(0, homeX, t < up ? x : takeoff, 0.75 * clamp01((1500 - t) / 500));
-      if (t >= land) ice.cut(1, touch, x, 0.75 * clamp01((end - t) / 400));
-      ice.fly(t);
-      if (step === 0 && t >= up - 20) { step = 1; ice.spray(x, t, -facing, 9); }
-      if (step === 1 && t >= hit) { step = 2; onHit(); }
-      if (step === 2 && t >= land) { step = 3; touch = x; ice.spray(x, t, facing, 9); shake = Math.max(shake, 0.1); }
-      if (u === 1) ice.stop();
+      me.spin = t >= land + 990 ? 0 : turns(t) * Math.PI * 2;
+      me.air = Math.max(0, 0.98 * (1 - Math.abs((t - middle) / half) ** 2.3)); // 꼭대기에서 잠시 떠 있는 것처럼
+      const x = me.root.position.x;
+      ballet.whirl(x, me.air, me.spin, clamp01((t - up) / 160) * clamp01((land + 120 - t) / 260), facing);
+      ballet.shine(x, clamp01((t - 150) / 400) * clamp01((end - 200 - t) / 400));
+      ballet.fly(t, (end - 60 - t) / 350);
+      if (step === 0 && t >= up) { step = 1; ballet.shed(x, 0.7, t, lowMode || saver >= 2 ? 8 : 18); }
+      if (step === 1 && t >= hit) { step = 2; ballet.shed(near + facing * 1, 1.6, t, lowMode || saver >= 2 ? 6 : 16); onHit(); }
+      if (step === 2 && t >= land) { step = 3; ballet.shed(x, 0.5, t, lowMode || saver >= 2 ? 3 : 10); }
+      if (u === 1) ballet.stop();
     }, true);
   }
   function goWild(me, foe, wall, onHit) {
@@ -1326,14 +1341,25 @@
 
   const teeth = buildTeeth(THREE, scene, camera);
 
-  // 대폭발: 머리 위에서 커진 빛을 상대에게 던진다.
-  async function ultimate(from, to) {
-    const ball = effect(new THREE.SphereGeometry(0.75, 28, 20), 0x38a8ff, 1);
-    await tween(450, (t) => { ball.scale.setScalar(0.05 + t); ball.position.set(from.homeX, 2.9, 0); });
-    setShot(to.homeX, { weight: 0.65, in: 0.22, swing: 0.2, up: 0.3 });
-    await tween(330, (t) => ball.position.set(from.homeX + (to.homeX - from.homeX) * t, 2.9 - 1.4 * t, 0));
-    removeEffect(ball);
+  // 대폭발: 받은 피해가 붉은 조각이 되어 몸에서 빠져나와 머리 위로 모이고, 상대에게 날아가 터진다.
+  const payback = buildPayback(THREE, scene, FRONT);
+  async function ultimate(from, x, y, damage) {
+    const { resets } = from, gone = () => from.resets !== resets, now = () => gameNow() / 1000;
+    from.pose('raise', 420);
+    setShot(from.homeX, { weight: 0.5, in: 0.05, swing: 0.45, up: -1.1, tilt: 0.95 }); // 아래에서 올려다보면서 머리 위의 구슬까지 담는다
+    payback.start(from.homeX, 2.4 * ROSTER[from.who].look.height, damage / 90);
+    await tween(1080, (t) => {
+      if (gone()) return;
+      payback.gather(t, now(), camera);
+      shake = Math.max(shake, 0.05 + 0.09 * t);
+    }, true);
+    if (gone()) return payback.stop();
+    from.pose('cast', 170);
+    setShot(x, { weight: 0.65, in: 0.24, swing: 0.25, up: 0.1 });
+    await tween(300, (t) => { if (!gone()) payback.fly(t, x, y, now(), camera); });
+    if (gone()) return payback.stop();
     shake = 0.5;
+    tween(620, (t) => { if (!gone()) payback.burst(t, x, y); }, true).then(payback.stop);
   }
 
   // 둘이 같은 캐릭터면 이름 앞에 '상대'나 'P1', 'P2'를 붙여 구별한다.
@@ -1400,6 +1426,11 @@
     });
   }
   dressStatus();
+  // 대폭발처럼 받은 피해를 돌려주는 기술이 있으면, 지금 쓸 때의 피해
+  function backOf(player) {
+    const action = Object.values(FIGHTERS[player.fighter].skills).find((a) => a.returns);
+    return action ? Math.round(Rules.powerOf(action, player) * (player.domain > 0 ? CONFIG.domainPower : 1)) : 0;
+  }
   function showStatus(players) {
     players.forEach((p, i) => {
       const ui = uiOf(i);
@@ -1413,7 +1444,7 @@
       ui.luck.style.width = p.luck / CONFIG.maxLuck * 100 + '%';
       ui.luck.classList.toggle('jackpot', p.fever > 0);
       ui.luckText.textContent = `행운 ${p.luck}%`;
-      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.fever && `잭팟 ${p.fever}턴`, p.guard && `배리어 ${p.guard}번`, p.confused && `혼돈 ${p.confused}턴`].filter(Boolean).join(' · ');
+      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.fever && `잭팟 ${p.fever}턴`, backOf(p) && `돌려줄 피해 ${backOf(p)}`, p.guard && `배리어 ${p.guard}번`, p.confused && `혼돈 ${p.confused}턴`].filter(Boolean).join(' · ');
       if (!p.guard) dropGuard(men[i]);
       men[i].halo.on = p.confused > 0 && p.hp > 0;
       men[i].aura?.set(p.fever > 0 && p.hp > 0); // 잭팟 동안
@@ -1468,11 +1499,7 @@
       await new Promise((landed) => { returning = lunge(me, foe, landed); });
       shake = Math.max(shake, 0.25);
     } else {
-      setShot(me.homeX, { weight: 0.75, in: 0.3, swing: 0.5, up: -1.1, tilt: 0.55 }); // 아래에서 올려다본다
-      await me.pose('raise', 420);
-      await wait(200);
-      me.pose('cast', 600);
-      await ultimate(me, foe);
+      await ultimate(me, hitX, wall ? 1.45 : 1.5, e.damage);
     }
 
     // 치명타는 모두 흑섬이다. 매콤 펀치만 화면을 가리는 장면이 처음부터 다 나온다.
@@ -1489,7 +1516,7 @@
       const rolling = action.kind === 'dempsey', ram = action.kind === 'tackle', onetwo = action.kind === 'onetwo';
       shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : ram ? 0.42 : rolling || action.kind === 'axel' ? 0.36 : 0.15);
       hitKick(action.kind === 'ultimate' || e.crit || rolling || ram ? 1.6 : 1);
-      if (held) held.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
+      if (held) held.strike(-me.facing, action.kind === 'ultimate' ? 0.4 : 0.25);
       const big = action.kind === 'ultimate';
       const effects = held ? wait(420) : action.kind === 'bite' || e.crit ? null
         : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' || action.kind === 'ball' ? 0.45 : action.kind === 'axel' ? 0.8 : 0.65, (rolling || onetwo || action.rolls) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
@@ -2013,15 +2040,19 @@
       '체력은 200이에요. 두꺼운 피부가 있는 양형우와 임용현은 300이에요.',
       '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
       '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 공격 2번의 피해를 70% 줄여요. 연타는 한 대를 한 번으로 세요.',
+      '대폭발(양형우): 맞을 때마다 모인 피해의 절반을 돌려줘요. 한 번에 최대 60이고, 쓰고 나면 0부터 다시 모아요. 지금 돌려줄 피해는 체력바 아래에 나와요.',
       '행운(임용현): 탁구공을 던질 때마다 차요. 하얀 공은 피해 6에 행운 5%, 노란 공은 9에 10%, 빨간 공은 14에 20%, 초록 공은 22에 40%예요. 좋은 공일수록 드물게 나와요. 트리플악셀은 행운이 5% 차요.',
-      '주사위 영역(임용현): 행운이 50%부터 쓸 수 있어요. 영역 안에서도 행운이 그대로 차고, 잭팟 없이 영역이 사라지면 행운이 절반만 남아요. 100%에 가까울 때 쓸수록 같은 숫자가 잘 나와요. 6턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 4턴 동안 행운이 100%가 되고, 주력이 가득 차고, 공격이 1.5배가 되고, 탁구공의 흑섬 확률이 50%가 되고, 내 차례마다 체력을 30 회복해요.',
-      '영역 맞대결: 상대가 영역을 펼친 바로 다음 내 차례에 영역 전개를 쓰면 시작돼요. 5초 동안 표시가 파란 칸을 지나갈 때 누르세요. 가운데 하늘색에 맞으면 3점, 파란색이면 1점이에요. 칸은 지나갈 때마다 아무 데로나 옮겨 가고, 칸마다 한 번만 누를 수 있어요. 점수가 높은 사람의 영역만 펼쳐져요.',
+      '주사위 영역(임용현): 행운이 50%부터 쓸 수 있어요. 영역 안에서도 행운이 그대로 차고, 잭팟 없이 영역이 사라지면 행운이 절반만 남아요. 100%에 가까울 때 쓸수록 같은 숫자가 잘 나와요. 6턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 잭팟 보상(4턴): 행운 100%, 주력 늘 가득, 공격력 1.5배, 탁구공 흑섬 확률 50%, 내 차례마다 체력 30 회복.',
+      '영역 맞대결: 상대가 영역을 펼친 바로 다음 내 차례에 영역 전개를 쓰면 시작돼요. 5초 동안 표시가 파란 칸을 지나갈 때 누르세요. 가운데 하늘색에 맞으면 3점, 파란색이면 1점이에요. 칸은 쉬지 않고 왔다갔다하고, 지나갈 때마다 아무 데로나 옮겨 가요. 칸마다 한 번만 누를 수 있어요. 점수가 높은 사람의 영역만 펼쳐져요.',
       '맞대결 누르기: 화면을 누르거나 스페이스바. 한 기기에서 둘이 할 때는 화면의 왼쪽과 오른쪽 반이나 A와 L 키를 써요.',
       '몰입(유현민): 흑섬을 터뜨릴 때마다 주력을 5 얻어요. 연타는 한 대마다 따로 얻어요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '양형우의 대폭발이 받은 피해를 모았다가 절반을 돌려주는 기술로 바뀌었어요. 한 번에 최대 60까지 줘요.',
+      '영역 맞대결의 파란 칸이 쉬지 않고 왔다갔다해요. 타이밍을 맞추기 더 어려워요.',
+      '임용현의 트리플악셀이 발레처럼 바뀌었어요. 리본과 꽃잎이 흩날려요.',
       '영역 맞대결의 파란 칸이 계속 아무 데로나 옮겨 다녀요. 끝나면 화면이 하얘지고 이긴 사람의 영역이 펼쳐져요.',
       '임용현이 잭팟을 터뜨리면 몸에서 초록색 아우라가 나와요.',
       '청뢰가 사라졌어요. 60턴이 지나면 게임이 끝나던 규칙도 없앴어요.',
@@ -2165,6 +2196,8 @@
     room.visible = true;
     effects.forEach(removeEffect);
     impact.stop();
+    payback.stop();
+    ballet.stop();
     teeth.root.visible = false;
     streaks.forEach((streak) => streak.stop());
     for (const man of men) {
@@ -2200,6 +2233,11 @@
       events.push(...result.events);
     };
     battle.players[0].hp = Rules.maxHpOf(who) - 100; // 회복하는 것이 보이게
+    if (action.returns) { // 맞고 나서 돌려주는 모습
+      battle.players[0].stored = 50;
+      act(1, second);
+      battle.players[0].confused = 0;
+    }
     if (action?.needLuck) battle.players[0].luck = CONFIG.maxLuck;
     if (id === 'luck') { // 네 가지 색의 공을 차례대로 던지는 모습
       for (const ball of Rules.BALLS) act(0, Object.keys(FIGHTERS[who].skills)[0], (e) => e.ball === ball.id && !e.crit);
@@ -2550,7 +2588,7 @@
     // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 회복과 주력 모으기를 빼고 보여 준다.
     showButtons(Object.entries(practice ? fighterOf(player).skills : Rules.getActions(men[player].who)).map(([id, a]) => ({
       title: a.name,
-      detail: id === facing ? '상대 영역과 맞대결! 이긴 쪽의 영역만 남아요' : a.needLuck && state.players[player].fever ? '잭팟이 끝난 뒤에 쓸 수 있어요' : a.needLuck && mine ? '영역이 끝난 뒤에 쓸 수 있어요' : `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
+      detail: id === facing ? '상대 영역과 맞대결! 이긴 쪽의 영역만 남아요' : a.needLuck && state.players[player].fever ? '잭팟이 끝난 뒤에 쓸 수 있어요' : a.needLuck && mine ? '영역이 끝난 뒤에 쓸 수 있어요' : a.returns ? `주력 ${a.cost} · ${backOf(state.players[player]) ? `받은 피해를 ${backOf(state.players[player])} 돌려줘요` : '맞은 다음에 쓸 수 있어요'}` : `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
       className: id === facing ? 'clash' : id === 'heal' ? 'heal' : mine && a.rolls ? 'rolls' : '',
       disabled: !Rules.canUse(state, player, id),
       onClick: () => {

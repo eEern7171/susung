@@ -14,24 +14,42 @@ const Clash = (() => {
     const x = Math.max(0, Math.min(1, ms / PASSES[pass]));
     return { pass, x: pass % 2 ? 1 - x : x };
   }
-  // 파란 칸이 옮겨 다니는 자리들 [{ x, when, cross, until }]. 표시가 칸을 지나가면 다음 칸이 아무 데나 나타난다.
-  // x: 칸의 가운데, when: 표시가 거기 닿는 시각, until: 칸을 벗어나는 시각. seed가 같으면 늘 같다.
+  // 파란 칸은 제자리에서 왔다갔다하다가, 표시가 지나가면 다른 곳으로 옮겨 간다.
+  // 칸 하나: { base, reach, beat, phase, from, enter, when, until }. from: 나타나는 시각, enter~until: 표시가 칸 안에 있는 동안, when: 한가운데를 지나는 시각
+  const spot = (aim, ms) => aim.base + aim.reach * Math.sin(aim.beat * ms + aim.phase); // 그때 칸의 가운데
+  // seed가 같으면 늘 같다. 이어 놓다가 막히면 처음부터 다시 놓아서 칸이 7개보다 적지 않게 한다.
   function aims(seed) {
     let n = seed >>> 0;
     const rand = () => { n = (n + 0x6d2b79f5) >>> 0; let t = Math.imul(n ^ (n >>> 15), n | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    let best = [];
+    for (let i = 0; i < 40 && best.length < 7; i++) {
+      const list = line(rand);
+      if (list.length > best.length) best = list;
+    }
+    return best;
+  }
+  function line(rand) {
     const list = [];
-    for (let before = { x: -1, when: 0, until: 0 }; ;) {
+    for (let before = { when: 0, until: 0, x: -1 }; ;) {
       let next = null;
-      for (let i = 0; i < 80 && !next; i++) {
-        const when = before.when + LEAST + rand() * (260 + i * 8), { pass, x } = place(when), cross = GOOD * PASSES[pass], until = when + cross;
-        if (until > TIME || x < GOOD || x > 1 - GOOD || Math.abs(x - before.x) < 0.16) continue;
-        let clear = true; // 가는 길에 먼저 스치지 않아야 한다
-        for (let t = before.until; clear && t < when - cross - 3; t += 6) clear = Math.abs(place(t).x - x) > GOOD;
-        if (clear) next = { x, when, cross, until };
+      for (let i = 0; i < 200 && !next; i++) {
+        const reach = 0.08 + rand() * 0.07, room = GOOD + reach;
+        const aim = { reach, base: room + rand() * (1 - 2 * room), beat: Math.PI * 2 / (600 + rand() * 280), phase: rand() * Math.PI * 2, from: before.until };
+        if (Math.abs(spot(aim, aim.from) - before.x) < 0.16) continue;
+        const gap = (ms) => place(ms).x - spot(aim, ms);
+        let t = aim.from;
+        while (t < TIME && Math.abs(gap(t)) > GOOD) t += 4;
+        const side = Math.sign(gap(t));
+        aim.enter = t;
+        while (t < TIME && Math.abs(gap(t)) <= GOOD) { t += 4; if (!aim.when && Math.sign(gap(t)) !== side) aim.when = t; }
+        aim.until = t;
+        // 알아보고 누를 틈이 있고, 표시가 칸을 제대로 가로질러야 한다
+        const wait = aim.when - before.when, inside = aim.until - aim.enter;
+        if (t < TIME && aim.when && Math.sign(gap(t)) !== side && aim.enter - aim.from >= 200 && inside >= 110 && inside <= 380 && wait >= LEAST && wait <= LEAST + 260 + i * 5) next = aim;
       }
       if (!next) return list;
       list.push(next);
-      before = next;
+      before = { when: next.when, until: next.until, x: spot(next, next.until) };
     }
   }
   // near: 칸의 가운데에 가까운 정도(0~1). 점수가 같을 때 더 정확한 쪽을 가린다.
@@ -41,10 +59,10 @@ const Clash = (() => {
   }
   // 컴퓨터가 누를 자리를 미리 정해 둔다. 시각을 주면 그때까지의 점수를 알려 준다.
   function computer(list, rand = Math.random) {
-    const presses = list.map(({ x, when, cross }) => {
-      const luck = rand(), off = (luck < 0.45 ? rand() * PERFECT : luck < 0.8 ? PERFECT + rand() * (GOOD - PERFECT) : GOOD + 0.01 + rand() * 0.06) * (rand() < 0.5 ? -1 : 1);
-      const time = Math.min(TIME - 1, when + cross * off / GOOD), at = place(time).x;
-      return { when: time, at, points: score(grade(at, x)) };
+    const presses = list.map((aim) => {
+      const luck = rand(), off = (luck < 0.35 ? rand() * PERFECT : luck < 0.72 ? PERFECT + rand() * (GOOD - PERFECT) : GOOD + 0.01 + rand() * 0.06) * (rand() < 0.5 ? -1 : 1);
+      const time = Math.min(TIME - 1, aim.when + (off < 0 ? aim.when - aim.enter : aim.until - aim.when) * off / GOOD), at = place(time).x;
+      return { when: time, at, points: score(grade(at, spot(aim, time))) };
     });
     return (time) => {
       const past = presses.filter((p) => p.when <= time);
@@ -52,7 +70,7 @@ const Clash = (() => {
     };
   }
   const score = ({ gain, near }) => gain + near / 100;
-  return { PASSES, TIME, PERFECT, GOOD, MOST: Math.ceil(TIME / LEAST) * 3.01, place, aims, grade, score, computer };
+  return { PASSES, TIME, PERFECT, GOOD, MOST: Math.ceil(TIME / LEAST) * 3.01, place, spot, aims, grade, score, computer };
 })();
 
 // stage: 전투 화면, onHit(gain): 누군가 눌렀을 때
@@ -151,7 +169,7 @@ function buildClash(root, { stage, onHit, calm }) {
     if (k > 0 && time < now.aims[k - 1].until + LATE) k--; // 조금 늦게 누른 것이 다음 칸까지 날리지 않게 한다
     if (k >= now.aims.length || now.used[side] >= k) return; // 칸마다 한 번만. 마구 눌러도 소용없다
     now.used[side] = k;
-    const result = Clash.grade(x, now.aims[k].x);
+    const result = Clash.grade(x, Clash.spot(now.aims[k], time));
     now.points[side] += Clash.score(result);
     mark(side, x);
     tell(side, result.gain);
@@ -166,14 +184,14 @@ function buildClash(root, { stage, onHit, calm }) {
     if (!event.repeat) press(side);
   });
 
-  // 파란 칸을 k번째 자리로 옮긴다. 더 없으면 숨긴다.
-  function moveZone(k) {
+  // k번째 파란 칸을 그 시각의 자리에 놓는다. 더 없으면 숨긴다.
+  function moveZone(k, time) {
+    const aim = now.aims[k];
+    if (aim) zone.style.left = Clash.spot(aim, time) * 100 + '%';
     if (now.zone === k) return;
     now.zone = k;
-    const aim = now.aims[k];
     zone.hidden = !aim;
     if (!aim) return;
-    zone.style.left = aim.x * 100 + '%';
     if (!calm && k > 0) zone.animate([{ transform: 'scale(.55, 1.35)', filter: 'brightness(2.2)' }, { transform: 'none', filter: 'none' }], { duration: 150, easing: 'ease-out' });
   }
 
@@ -234,7 +252,7 @@ function buildClash(root, { stage, onHit, calm }) {
       sides.forEach(({ points }, i) => { points.textContent = Math.floor(now.points[i] + 1e-6); });
       cursor.style.left = Clash.place(Math.max(0, Math.min(Clash.TIME - 1, time))).x * 100 + '%';
       const next = now.aims.findIndex((aim) => time <= aim.until);
-      moveZone(next < 0 ? now.aims.length : next);
+      moveZone(next < 0 ? now.aims.length : next, time);
       if (time >= 0 && !now.over) timer.textContent = (Math.max(0, Clash.TIME - time) / 1000).toFixed(1);
       if (now.win) { // 이긴 쪽으로 밀리면서 화면이 하얘진다
         const k = clamp((clock - now.win.start) / 480), to = now.win.side === 0 ? 0.95 : 0.05;

@@ -116,7 +116,7 @@ body { position: relative; }
 #guideSkills i { flex: none; align-self: stretch; width: 1px; margin: 0 .2cqw; background: var(--line); }
 #guide h3 { margin: 0 0 .9cqh; font-size: max(17px, min(3.3cqh, 2cqw)); font-weight: 700; line-height: 1.35; }
 #guide h3 small { margin-left: .7em; font-size: .62em; font-weight: 700; color: #79c2ff; }
-#skillText { margin: 0; font-size: max(12px, min(2.15cqh, 1.3cqw)); font-weight: 500; line-height: 1.6; word-break: keep-all; color: #b4b6c0; }
+#skillText { margin: 0; font-size: max(12px, min(2.15cqh, 1.3cqw)); font-weight: 500; line-height: 1.6; word-break: keep-all; white-space: pre-line; color: #b4b6c0; }
 #skillText em { font-style: normal; font-weight: 700; color: #fff; }
 @container (max-height: 460px) {
   #guide .info { top: 54px; width: max(42cqw, 306px); }

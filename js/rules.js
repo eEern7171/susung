@@ -27,17 +27,17 @@
 
   // regen: 내 차례가 올 때마다 회복하는 주력, gain: 주력 모으기로 얻는 주력 (없으면 모두와 같다)
   // passive: 늘 켜져 있는 능력. 효과는 옆의 숫자(maxHp 등)로 낸다. 없으면 설명 화면에 '준비 중'으로 나온다
-  // rage: 내가 잃은 체력에 이 비율을 곱한 만큼 피해가 늘어난다
-  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴
+  // blocks: 배리어가 피해를 줄여 주는 공격 횟수. 연타도 한 번으로 친다
+  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴
   const FIGHTERS = [
     {
       name: '양형우', maxHp: 250, passive: { name: '두꺼운 피부' },
       skills: {
-        punch: { name: '매콤 펀치', kind: 'melee', cost: 0, power: 12, accuracy: 1, domainCrit: true, desc: '피해 12' },
-        devour: { name: '포식', kind: 'bite', cost: 30, power: 15, rage: 0.1, accuracy: 1, absorb: 0.2, noCrit: true, desc: '피해 15 + 잃은 체력의 10%, 피해의 20% 회복' },
-        cancel: { name: '노이즈 캔슬링', kind: 'guard', cost: 40, turns: 2, desc: '상대의 2턴 동안 받는 피해 70% 감소' },
+        punch: { name: '매콤 펀치', kind: 'melee', cost: 0, power: 10, accuracy: 1, domainCrit: true, desc: '피해 10' },
+        devour: { name: '포식', kind: 'bite', cost: 30, power: 20, accuracy: 1, absorb: 0.1, noCrit: true, desc: '피해 20, 잃은 체력의 10% 회복' },
+        cancel: { name: '노이즈 캔슬링', kind: 'guard', cost: 40, blocks: 2, desc: '다음 공격 2번의 피해 70% 감소' },
         blast: { name: '대폭발', kind: 'ultimate', cost: 80, power: 48, accuracy: 1, noCrit: true, desc: '피해 48' },
-        domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 30, accuracy: 1, turns: 3, desc: '피해 30, 3턴간 공격 1.5배' },
+        domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 10, accuracy: 1, turns: 3, desc: '피해 10, 3턴간 공격 1.5배' },
       },
     },
     {
@@ -67,9 +67,6 @@
   ];
 
   const maxHpOf = (fighter) => FIGHTERS[fighter].maxHp ?? CONFIG.maxHp;
-
-  // 지금 체력에서 한 대의 피해
-  const powerOf = (action, me) => action.power + (action.rage ?? 0) * (maxHpOf(me.fighter) - me.hp);
 
   // lineup: 왼쪽과 오른쪽에 서는 캐릭터의 번호
   function createBattle(seed, lineup = [0, 1]) {
@@ -151,7 +148,7 @@
       me.heals -= 1;
       emit({ type: 'heal', player, amount });
     } else if (action.kind === 'guard') {
-      me.guard = action.turns;
+      me.guard = action.blocks;
       emit({ type: 'guard', player });
     } else if (action.kind === 'domain') {
       const damage = weaken(action.power);
@@ -174,11 +171,11 @@
       const crit = lucky && !action.noCrit || inDomain && !!action.domainCrit;
       let damage = 0, absorbed = 0;
       if (hit) {
-        damage = powerOf(action, me) * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1);
+        damage = action.power * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1);
         damage = weaken(damage);
         foe.hp = Math.max(0, foe.hp - damage);
         if (action.absorb) {
-          absorbed = Math.min(Math.round(damage * action.absorb), maxHpOf(me.fighter) - me.hp);
+          absorbed = Math.round((maxHpOf(me.fighter) - me.hp) * action.absorb);
           me.hp += absorbed;
         }
         if (action.confuse) foe.confused = action.confuse;
@@ -193,8 +190,8 @@
       if (me.domain === 0) emit({ type: 'domainEnd', player });
     }
 
-    // 상대 차례 시작: 내 차례가 지났으니 상대의 배리어가 1턴 줄고, 상대가 주력을 회복한다.
-    foe.guard = Math.max(0, foe.guard - 1);
+    // 상대 차례 시작: 내 공격을 막은 배리어의 횟수가 줄고, 상대가 주력을 회복한다.
+    if (isAttack(action) && !slipped) foe.guard = Math.max(0, foe.guard - 1);
     state.turn += 1;
     state.current = target;
     foe.energy = Math.min(CONFIG.maxEnergy, foe.energy + (FIGHTERS[foe.fighter].regen ?? CONFIG.energyPerTurn));
@@ -215,7 +212,7 @@
     return readyPractice(createBattle(seed, lineup), player);
   }
   function practiceTurn(oldState, actionId) {
-    // 더미는 행동하지 않으니, 배리어와 더미의 혼돈은 내가 행동할 때마다 1턴씩 줄어든다.
+    // 더미는 행동하지 않으니, 배리어와 더미의 혼돈은 내가 행동할 때마다 하나씩 줄어든다.
     const before = JSON.parse(JSON.stringify(oldState));
     const mine = before.players[oldState.current];
     mine.guard = Math.max(0, mine.guard - 1);
@@ -240,7 +237,7 @@
       else if (a.kind === 'domain') weight = me.domain > 0 ? 0 : 8;
       else if (a.kind === 'guard') weight = foe.energy >= 70 && me.guard === 0 ? 3 : 0; // 상대가 큰 기술을 쓸 수 있을 때만 막는다
       else {
-        const power = powerOf(a, me) * (a.blows || 1);
+        const power = a.power * (a.blows || 1);
         weight = 1 + power / 10;
         if (foe.guard > 0 && a.cost) weight *= 0.2; // 배리어에는 주력을 아낀다
         if (power * (foe.guard > 0 ? 1 - CONFIG.guardBlock : 1) >= foe.hp) weight += 12;

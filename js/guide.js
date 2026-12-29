@@ -11,8 +11,8 @@ const Guide = (() => {
   const TEXTS = {
     양형우: {
       punch: (a) => `단숨에 파고들어 스트레이트를 꽂아서 ${hurt(a.power)} 줘요.`,
-      devour: (a) => `커다란 이빨로 물어뜯어서 ${hurt(a.power)} 줘요. 내가 잃은 체력의 ${percent(a.rage)}만큼 피해가 더 커져요. 준 피해의 ${percent(a.absorb)}만큼 내 체력을 회복해요.`,
-      cancel: (a) => `헤드셋을 쓰고 동그란 배리어를 둘러요. 상대의 *${a.turns}턴* 동안 내가 받는 피해가 ${percent(CONFIG.guardBlock)} 줄어요.`,
+      devour: (a) => `커다란 이빨로 물어뜯어서 ${hurt(a.power)} 줘요. 그리고 내가 잃은 체력의 ${percent(a.absorb)}만큼 회복해요. 많이 다쳤을수록 많이 회복해요.`,
+      cancel: (a) => `헤드셋을 쓰고 동그란 배리어를 둘러요. 상대의 다음 공격 *${a.blocks}번*의 피해를 ${percent(CONFIG.guardBlock)} 줄여요. 턴이 지나도 공격을 막기 전에는 사라지지 않아요.`,
       blast: (a) => `머리 위에 주력을 커다랗게 뭉쳐서 던져요. ${hurt(a.power)} 줘요.`,
       domain: (a) => `교실을 우주로 바꾸면서 ${hurt(a.power)} 줘요. *${a.turns}턴* 동안 내 공격이 *${CONFIG.domainPower}배*로 세지고, 매콤 펀치에서는 흑섬이 꼭 터져요.`,
     },
@@ -42,15 +42,13 @@ const Guide = (() => {
   };
   const passive = (who) => PASSIVES[FIGHTERS[who].name]?.(FIGHTERS[who]) ?? '패시브가 생기면 여기에서 설명을 볼 수 있어요.';
 
-  // who: 캐릭터 번호, flashes: 이 스킬의 치명타가 흑섬으로 나오는지
-  function text(who, id, flashes) {
+  // who: 캐릭터 번호
+  const canCrit = (a) => !!a.power && !a.noCrit && a.kind !== 'domain';
+  function text(who, id) {
     const fighter = FIGHTERS[who], a = Rules.getActions(who)[id];
     const lines = [(TEXTS[fighter.name]?.[id] ?? COMMON[id])?.(a, fighter) ?? `${a.desc}.`];
     if (a.blows) lines.push(`한 대에 피해 *${a.power}*씩 *${a.blows}번* 때려요.`);
-    if (a.power && !a.noCrit && a.kind !== 'domain') {
-      const crit = flashes ? '흑섬' : '치명타', chance = percent(a.critChance ?? CONFIG.critChance);
-      lines.push(`${a.blows ? '한 대마다 ' : ''}${chance} 확률로 ${crit}${flashes ? '이' : '가'} 터지면 피해가 *${CONFIG.critMultiplier}배*가 돼요.`);
-    }
+    if (canCrit(a)) lines.push(`${a.blows ? '한 대마다 ' : ''}${percent(a.critChance ?? CONFIG.critChance)} 확률로 흑섬이 터지면 피해가 *${CONFIG.critMultiplier}배*가 돼요.`);
     return lines.join(' ');
   }
 
@@ -125,5 +123,5 @@ const Guide = (() => {
   const blank = draw('#0b0e18', '#232a3f', '<rect x="15" y="15" width="34" height="34" rx="5" fill="none" stroke="#7e88a6" stroke-width="3" stroke-dasharray="7 5"/>'); // 아직 없는 자리
   const icon = (who, id) => 'data:image/svg+xml,' + encodeURIComponent(ART[FIGHTERS[who].name]?.[id] ?? COMMON_ART[id] ?? blank);
 
-  return { title: (name) => TITLES[name] ?? '', text, passive, icon };
+  return { title: (name) => TITLES[name] ?? '', text, canCrit, passive, icon };
 })();

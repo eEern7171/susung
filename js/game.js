@@ -1175,7 +1175,7 @@
   const nameOf = (player) => (men[player].isDummy ? '연습 더미'
     : (men[0].who !== men[1].who ? '' : mode === 'local' ? `P${player + 1} ` : player !== me ? '상대 ' : '') + fighterOf(player).name);
 
-  const popupBlow = (player, { crit, damage }, shift) => popup(player, `${crit ? '치명타! ' : ''}-${damage}`, crit ? '#ffe14d' : '#ffffff', damage, shift);
+  const popupBlow = (player, { crit, damage }, shift) => popup(player, `${crit ? '흑섬! ' : ''}-${damage}`, crit ? '#ffe14d' : '#ffffff', damage, shift);
   function popup(player, text, color, damage = 0, shift = 0) {
     if (men[player].isDummy) return showDamage(text, damage);
     const v = new THREE.Vector3(men[player].homeX, 2.7, 0).project(camera);
@@ -1239,7 +1239,7 @@
       ui.energy.style.width = p.energy / CONFIG.maxEnergy * 100 + '%';
       ui.hpText.textContent = p.hp;
       ui.energyText.textContent = p.energy;
-      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.guard && `배리어 ${p.guard}턴`, p.confused && `혼돈 ${p.confused}턴`].filter(Boolean).join(' · ');
+      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.guard && `배리어 ${p.guard}번`, p.confused && `혼돈 ${p.confused}턴`].filter(Boolean).join(' · ');
       if (!p.guard) dropGuard(men[i]);
       men[i].halo.on = p.confused > 0 && p.hp > 0;
     });
@@ -1247,9 +1247,6 @@
   const say = (text) => { $('message').textContent = text; };
   // 받침이 있으면 앞, 없으면 뒤 조사를 붙인다.
   const josa = (word, a, b) => word + ((word.charCodeAt(word.length - 1) - 0xac00) % 28 ? a : b);
-
-  // 치명타가 흑섬으로 나오는 기술인지
-  const flashes = (who, action) => who !== 1 && ['melee', 'onetwo', 'dempsey', 'tackle'].includes(action.kind);
 
   // ── 규칙이 돌려준 사건을 차례대로 재생 ─────────────────────
   async function playAttack(e) {
@@ -1272,20 +1269,16 @@
       await new Promise((landed) => { returning = goWild(me, foe, wall, landed); });
     } else if (action.kind === 'dempsey') {
       await new Promise((landed) => { returning = dempseyRoll(me, foe, wall, e, landed); });
-      if (e.crit) await blackFlash(me, foe, false, true);
     } else if (action.kind === 'onetwo') {
       setShot(foe.homeX, { weight: 0.58, in: 0.34, swing: 0.8, up: -0.75, roll: 0.03 });
       await new Promise((landed) => { returning = oneTwo(me, foe, wall, e, landed); });
-      if (e.crit) await blackFlash(me, foe, false, true);
     } else if (action.kind === 'tackle') {
       setShot(me.homeX, { weight: 0.35, in: 0.2, swing: 0.3, up: -0.7 });
       wait(RAM_NEAR * 0.6).then(() => setShot(foe.homeX, { weight: 0.62, in: 0.36, swing: 0.7, up: -0.95, roll: 0.05 }));
       await new Promise((landed) => { returning = shoulderRam(me, foe, wall, landed); });
-      if (e.crit) await blackFlash(me, foe, false, true, 1.5);
     } else if (action.kind === 'melee' && !lightning) {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await new Promise((landed) => { returning = straightPunch(me, foe, landed); });
-      if (e.crit) await blackFlash(me, foe);
     } else if (action.kind === 'melee') {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await Promise.all([me.pose('windup', 260), moveTo(hitX - me.facing * (wall ? 0.8 : 1.15), 300)]);
@@ -1308,6 +1301,8 @@
       await ultimate(me, foe, lightning);
     }
 
+    // 치명타는 모두 흑섬이다. 매콤 펀치만 화면을 가리는 장면이 처음부터 다 나온다.
+    if (e.crit) await blackFlash(me, foe, false, action.kind !== 'melee' || lightning, ['jab', 'tackle', 'projectile'].includes(action.kind) ? 1.5 : undefined);
     showStatus(e.players);
     if (e.hit) {
       popupBlow(e.target, e.hits?.at(-1) ?? e, action.kind === 'onetwo' ? 60 : 0);
@@ -1316,8 +1311,8 @@
       hitKick(action.kind === 'ultimate' || e.crit || rolling || ram ? 1.6 : 1);
       if (wall) wall.strike(action.kind === 'ultimate' ? 0 : -me.facing, action.kind === 'ultimate' ? 1 : 0.25);
       const big = action.kind === 'ultimate';
-      const effects = wall ? wait(420) : lightning ? burst(foe.homeX, BOLT, big ? 2 : 0.7)
-        : action.kind === 'bite' || (e.crit && flashes(me.who, action)) ? null : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' ? 0.45 : 0.65, (rolling || onetwo) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
+      const effects = wall ? wait(420) : action.kind === 'bite' || e.crit ? null : lightning ? burst(foe.homeX, BOLT, big ? 2 : 0.7)
+        : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' ? 0.45 : 0.65, (rolling || onetwo) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
       if (returning && !foe.isDummy && !wall) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         const alive = e.players[e.target].hp > 0;
@@ -1698,12 +1693,15 @@
       '회복: 체력을 25 채우고 차례를 넘겨요. 누구나 한 판에 3번 쓸 수 있어요.',
       '체력은 200이에요. 양형우는 두꺼운 피부 덕분에 250이에요.',
       '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
-      '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 2턴 동안 받는 피해가 70% 줄어요.',
+      '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 공격 2번의 피해를 70% 줄여요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
-      '양형우의 포식은 피해 15로 시작하고, 내가 잃은 체력이 많을수록 더 아파요.',
+      '노이즈 캔슬링이 턴과 상관없이 상대의 공격 2번을 막아요.',
+      '양형우의 매콤 펀치와 영역 전개의 피해가 10으로 줄었어요.',
+      '치명타가 모두 흑섬으로 바뀌었어요. 유경빈의 지건과 청뢰의 공격에서도 흑섬이 터져요.',
+      '양형우의 포식은 피해가 20이고, 내가 잃은 체력이 많을수록 많이 회복해요.',
       '캐릭터 설명에 패시브 자리가 생겼어요. 양형우는 두꺼운 피부로 최대 체력이 250이에요.',
       '캐릭터는 이제 모드에 들어간 다음에 골라요. 1대1 전투와 연습 모드에도 선택 화면이 생겼어요.',
       '홈 화면의 캐릭터 선택이 캐릭터 설명으로 바뀌었어요. 스킬마다 설명과 영상을 볼 수 있어요.',
@@ -1859,7 +1857,7 @@
     };
     battle.players[0].hp = Rules.maxHpOf(who) - 100; // 회복하는 것이 보이게
     if (id === 'passive') { act(1, first); act(1, second); return events; } // 맞고 버티는 모습
-    const flashy = take % 2 === 1 && flashes(who, action); // 한 번은 보통, 한 번은 흑섬
+    const flashy = take % 2 === 1 && Guide.canCrit(action); // 한 번은 보통, 한 번은 흑섬
     act(0, id, (e) => !!(e.crit || e.hits?.some((hit) => hit.crit)) === flashy);
     if (action.kind === 'guard') { act(1, first); act(1, second); } // 배리어로 막는 모습
     if (action.confuse) act(1, first, (e) => e.type === 'slip'); // 혼돈에 걸려 자기를 때리는 모습
@@ -1884,7 +1882,7 @@
     $('skillName').textContent = action.name;
     $('skillCost').textContent = action.cost ? `주력 ${action.cost}` : '';
     // *별표* 사이는 밝게
-    $('skillText').replaceChildren(...(id === 'passive' ? Guide.passive(guide) : Guide.text(guide, id, flashes(guide, action))).split('*').map((part, i) => (i % 2 ? make('em', '', part) : part)));
+    $('skillText').replaceChildren(...(id === 'passive' ? Guide.passive(guide) : Guide.text(guide, id)).split('*').map((part, i) => (i % 2 ? make('em', '', part) : part)));
     startClip(() => { if (action.desc || passive) playClip(guide, id); }); // 빈 패시브 자리는 서 있기만 한다
   }
   function startClip(run) {

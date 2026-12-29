@@ -1233,7 +1233,7 @@
   function showStatus(players) {
     players.forEach((p, i) => {
       const ui = uiOf(i);
-      const ratio = p.hp / CONFIG.maxHp;
+      const ratio = p.hp / Rules.maxHpOf(p.fighter);
       ui.fill.style.width = ratio * 100 + '%';
       ui.fill.classList.toggle('low', ratio <= 0.3);
       ui.energy.style.width = p.energy / CONFIG.maxEnergy * 100 + '%';
@@ -1696,12 +1696,15 @@
       '기술을 쓰려면 주력이 필요해요. 내 차례가 올 때마다 10씩 회복해요. 유현민은 5씩 회복해요.',
       '주력 모으기: 주력 +40. 유경빈은 +30, 유현민은 +20이에요.',
       '회복: 체력을 25 채우고 차례를 넘겨요. 누구나 한 판에 3번 쓸 수 있어요.',
+      '체력은 200이에요. 양형우는 두꺼운 피부 덕분에 250이에요.',
       '영역 전개(양형우): 주력 100으로 써요. 내 3턴 동안 공격이 1.5배로 세져요.',
       '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 2턴 동안 받는 피해가 70% 줄어요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '양형우의 포식은 피해 15로 시작하고, 내가 잃은 체력이 많을수록 더 아파요.',
+      '캐릭터 설명에 패시브 자리가 생겼어요. 양형우는 두꺼운 피부로 최대 체력이 250이에요.',
       '캐릭터는 이제 모드에 들어간 다음에 골라요. 1대1 전투와 연습 모드에도 선택 화면이 생겼어요.',
       '홈 화면의 캐릭터 선택이 캐릭터 설명으로 바뀌었어요. 스킬마다 설명과 영상을 볼 수 있어요.',
       '유경빈의 주력 모으기가 30으로 줄었어요.',
@@ -1838,7 +1841,7 @@
   }
   // 스킬 영상에 나올 사건들. 규칙으로 짧은 대전을 벌여서 만들므로 실제 대전과 똑같이 보인다.
   function clipOf(who, id, take) {
-    const foe = men[1].who, [first, second = first] = Object.keys(FIGHTERS[foe].skills), action = Rules.getActions(who)[id];
+    const foe = men[1].who, [first, second = first] = Object.keys(FIGHTERS[foe].skills), action = Rules.getActions(who)[id] ?? {}; // 패시브면 비어 있다
     let battle = Rules.createBattle(0, [who, foe]);
     const events = [];
     // 바라는 결과(good)가 나올 때까지 운을 바꿔 가며 해 본다.
@@ -1854,7 +1857,8 @@
       battle = result.state;
       events.push(...result.events);
     };
-    battle.players[0].hp = CONFIG.maxHp / 2; // 회복하는 것이 보이게
+    battle.players[0].hp = Rules.maxHpOf(who) - 100; // 회복하는 것이 보이게
+    if (id === 'passive') { act(1, first); act(1, second); return events; } // 맞고 버티는 모습
     const flashy = take % 2 === 1 && flashes(who, action); // 한 번은 보통, 한 번은 흑섬
     act(0, id, (e) => !!(e.crit || e.hits?.some((hit) => hit.crit)) === flashy);
     if (action.kind === 'guard') { act(1, first); act(1, second); } // 배리어로 막는 모습
@@ -1875,13 +1879,13 @@
     }
   }
   function showSkill(id) {
-    const action = Rules.getActions(guide)[id];
+    const { passive } = FIGHTERS[guide], action = id === 'passive' ? passive ?? { name: '패시브 준비 중' } : Rules.getActions(guide)[id];
     for (const button of $('guideSkills').querySelectorAll('button')) button.setAttribute('aria-pressed', button.dataset.id === id);
     $('skillName').textContent = action.name;
     $('skillCost').textContent = action.cost ? `주력 ${action.cost}` : '';
     // *별표* 사이는 밝게
-    $('skillText').replaceChildren(...Guide.text(guide, id, flashes(guide, action)).split('*').map((part, i) => (i % 2 ? make('em', '', part) : part)));
-    startClip(() => playClip(guide, id));
+    $('skillText').replaceChildren(...(id === 'passive' ? Guide.passive(guide) : Guide.text(guide, id, flashes(guide, action))).split('*').map((part, i) => (i % 2 ? make('em', '', part) : part)));
+    startClip(() => { if (action.desc || passive) playClip(guide, id); }); // 빈 패시브 자리는 서 있기만 한다
   }
   function startClip(run) {
     cutScene();
@@ -1905,20 +1909,21 @@
       $('skillText').textContent = '스킬이 생기면 여기에서 설명과 영상을 볼 수 있어요.';
       return startClip(() => {});
     }
-    const button = ([id, { name: skill, cost, kind }], common) => {
-      const el = make('button', common ? 'common' : ''), img = make('img');
+    const button = ([id, { name: skill, cost }]) => {
+      const label = { passive: '패시브', charge: '모으기', heal: '회복' }[id]; // 작게 나오는 앞쪽 세 칸
+      const el = make('button', label ? 'small' : ''), img = make('img');
       el.type = 'button';
       el.dataset.id = id;
       el.title = skill;
       el.setAttribute('aria-label', skill);
       img.src = Guide.icon(who, id);
       img.alt = '';
-      el.append(img, make('span', '', kind === 'charge' ? '모으기' : kind === 'heal' ? '회복' : cost ? `주력 ${cost}` : '기본'));
+      el.append(img, make('span', '', label ?? (cost ? `주력 ${cost}` : '기본')));
       el.onclick = () => showSkill(id);
       return el;
     };
     const { charge, heal } = Rules.getActions(who);
-    $('guideSkills').replaceChildren(...Object.entries({ charge, heal }).map((entry) => button(entry, true)), make('i'), ...Object.entries(skills).map((entry) => button(entry, false)));
+    $('guideSkills').replaceChildren(...Object.entries({ passive: ROSTER[who].passive ?? { name: '패시브 준비 중' }, charge, heal }).map(button), make('i'), ...Object.entries(skills).map(button));
     showSkill(Object.keys(skills)[0]);
   }
   function openGuide() {

@@ -5,7 +5,7 @@
 
   // ── 밸런스 숫자: 여기만 바꿔도 게임이 달라진다 ──────────────
   const CONFIG = {
-    maxHp: 200,
+    maxHp: 200,         // 최대 체력 (캐릭터에 maxHp가 있으면 그 값)
     maxEnergy: 100,     // 주력 최대치
     startEnergy: 40,
     energyPerTurn: 10,  // 내 차례가 올 때마다 회복 (캐릭터에 regen이 있으면 그 값)
@@ -26,13 +26,15 @@
   };
 
   // regen: 내 차례가 올 때마다 회복하는 주력, gain: 주력 모으기로 얻는 주력 (없으면 모두와 같다)
+  // passive: 늘 켜져 있는 능력. 효과는 옆의 숫자(maxHp 등)로 낸다. 없으면 설명 화면에 '준비 중'으로 나온다
+  // rage: 내가 잃은 체력에 이 비율을 곱한 만큼 피해가 늘어난다
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 준 피해 가운데 내 체력으로 돌아오는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴
   const FIGHTERS = [
     {
-      name: '양형우',
+      name: '양형우', maxHp: 250, passive: { name: '두꺼운 피부' },
       skills: {
         punch: { name: '매콤 펀치', kind: 'melee', cost: 0, power: 12, accuracy: 1, domainCrit: true, desc: '피해 12' },
-        devour: { name: '포식', kind: 'bite', cost: 30, power: 25, accuracy: 1, absorb: 0.2, noCrit: true, desc: '피해 25, 피해의 20% 회복' },
+        devour: { name: '포식', kind: 'bite', cost: 30, power: 15, rage: 0.1, accuracy: 1, absorb: 0.2, noCrit: true, desc: '피해 15 + 잃은 체력의 10%, 피해의 20% 회복' },
         cancel: { name: '노이즈 캔슬링', kind: 'guard', cost: 40, turns: 2, desc: '상대의 2턴 동안 받는 피해 70% 감소' },
         blast: { name: '대폭발', kind: 'ultimate', cost: 80, power: 48, accuracy: 1, noCrit: true, desc: '피해 48' },
         domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 30, accuracy: 1, turns: 3, desc: '피해 30, 3턴간 공격 1.5배' },
@@ -64,6 +66,11 @@
     },
   ];
 
+  const maxHpOf = (fighter) => FIGHTERS[fighter].maxHp ?? CONFIG.maxHp;
+
+  // 지금 체력에서 한 대의 피해
+  const powerOf = (action, me) => action.power + (action.rage ?? 0) * (maxHpOf(me.fighter) - me.hp);
+
   // lineup: 왼쪽과 오른쪽에 서는 캐릭터의 번호
   function createBattle(seed, lineup = [0, 1]) {
     const state = {
@@ -71,7 +78,7 @@
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자, 'draw': 무승부
       rng: seed >>> 0,
-      players: lineup.map((fighter) => ({ fighter, hp: CONFIG.maxHp, energy: CONFIG.startEnergy, guard: 0, domain: 0, confused: 0, heals: CONFIG.healUses })),
+      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, domain: 0, confused: 0, heals: CONFIG.healUses })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
@@ -139,7 +146,7 @@
       me.energy = Math.min(CONFIG.maxEnergy, me.energy + action.gain);
       emit({ type: 'charge', player });
     } else if (action.kind === 'heal') {
-      const amount = Math.min(action.heal, CONFIG.maxHp - me.hp); // 최대 체력을 넘지 않는다
+      const amount = Math.min(action.heal, maxHpOf(me.fighter) - me.hp); // 최대 체력을 넘지 않는다
       me.hp += amount;
       me.heals -= 1;
       emit({ type: 'heal', player, amount });
@@ -167,11 +174,11 @@
       const crit = lucky && !action.noCrit || inDomain && !!action.domainCrit;
       let damage = 0, absorbed = 0;
       if (hit) {
-        damage = action.power * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1);
+        damage = powerOf(action, me) * (crit ? CONFIG.critMultiplier : 1) * (inDomain ? CONFIG.domainPower : 1);
         damage = weaken(damage);
         foe.hp = Math.max(0, foe.hp - damage);
         if (action.absorb) {
-          absorbed = Math.min(Math.round(damage * action.absorb), CONFIG.maxHp - me.hp);
+          absorbed = Math.min(Math.round(damage * action.absorb), maxHpOf(me.fighter) - me.hp);
           me.hp += absorbed;
         }
         if (action.confuse) foe.confused = action.confuse;
@@ -200,7 +207,8 @@
     state.turn = 1;
     state.current = player;
     state.players[player].energy = CONFIG.maxEnergy;
-    Object.assign(state.players[1 - player], { hp: CONFIG.maxHp, energy: 0 });
+    const dummy = state.players[1 - player];
+    Object.assign(dummy, { hp: maxHpOf(dummy.fighter), energy: 0 });
     return state;
   }
   function createPractice(player, seed = Math.random() * 2 ** 32, lineup) {
@@ -228,11 +236,11 @@
       const a = actions[id];
       let weight;
       if (a.kind === 'charge') weight = me.energy >= 80 ? 0 : 3;
-      else if (a.kind === 'heal') weight = CONFIG.maxHp - me.hp < a.heal ? 0 : 5 * (1 - me.hp / CONFIG.maxHp); // 많이 다쳤을수록 자주
+      else if (a.kind === 'heal') weight = maxHpOf(me.fighter) - me.hp < a.heal ? 0 : 5 * (1 - me.hp / maxHpOf(me.fighter)); // 많이 다쳤을수록 자주
       else if (a.kind === 'domain') weight = me.domain > 0 ? 0 : 8;
       else if (a.kind === 'guard') weight = foe.energy >= 70 && me.guard === 0 ? 3 : 0; // 상대가 큰 기술을 쓸 수 있을 때만 막는다
       else {
-        const power = a.power * (a.blows || 1);
+        const power = powerOf(a, me) * (a.blows || 1);
         weight = 1 + power / 10;
         if (foe.guard > 0 && a.cost) weight *= 0.2; // 배리어에는 주력을 아낀다
         if (power * (foe.guard > 0 ? 1 - CONFIG.guardBlock : 1) >= foe.hp) weight += 12;
@@ -246,7 +254,7 @@
     return options.find((o) => o.weight > 0).id;
   }
 
-  const Rules = { CONFIG, FIGHTERS, createBattle, getActions, canUse, takeTurn, createPractice, practiceTurn, chooseAi };
+  const Rules = { CONFIG, FIGHTERS, maxHpOf, createBattle, getActions, canUse, takeTurn, createPractice, practiceTurn, chooseAi };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

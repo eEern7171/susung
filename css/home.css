@@ -103,12 +103,12 @@ body { position: relative; }
   font-size: max(15px, 2.4cqh); line-height: 1; border: 2px solid var(--line); border-radius: 50%; background: #0a0f1a; color: #f0e2b8;
 }
 #home #closeGuide:hover { border-color: var(--gold); }
-#guide .info { position: absolute; left: var(--left); top: 21cqh; width: max(33cqw, 250px); }
-#guideSkills { display: flex; align-items: flex-start; gap: max(5px, .95cqw); margin-bottom: 2.4cqh; padding-bottom: 2.4cqh; border-bottom: 1px solid var(--line); }
+#guide .info { position: absolute; left: var(--left); top: 21cqh; width: max(35cqw, 250px); }
+#guideSkills { display: flex; align-items: flex-start; gap: max(5px, .7cqw); margin-bottom: 2.4cqh; padding-bottom: 2.4cqh; border-bottom: 1px solid var(--line); }
 #home #guideSkills button { --size: max(33px, min(7cqh, 3.9cqw)); flex: none; width: var(--size); padding: 0; text-align: center; }
-#home #guideSkills .common { --size: max(27px, min(5.4cqh, 3cqw)); }
+#home #guideSkills .small { --size: max(27px, min(5.4cqh, 3cqw)); }
 #guideSkills img { display: block; width: 100%; aspect-ratio: 1; border: 1px solid #56606f; filter: brightness(.8); }
-#guideSkills .common img { margin-top: calc((max(33px, min(7cqh, 3.9cqw)) - var(--size)) / 2); margin-bottom: calc((max(33px, min(7cqh, 3.9cqw)) - var(--size)) / 2); }
+#guideSkills .small img { margin-top: calc((max(33px, min(7cqh, 3.9cqw)) - var(--size)) / 2); margin-bottom: calc((max(33px, min(7cqh, 3.9cqw)) - var(--size)) / 2); }
 #guideSkills button:hover img { filter: none; }
 #guideSkills button[aria-pressed="true"] img { filter: none; border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 12px #e9c46a66; }
 #guideSkills span { margin: 0 -8px; padding-top: .8cqh; font-size: max(10px, min(1.75cqh, 1cqw)); font-weight: 700; line-height: 1.4; color: #b9b6aa; white-space: nowrap; }
@@ -119,10 +119,10 @@ body { position: relative; }
 #skillText { margin: 0; font-size: max(12px, min(2.15cqh, 1.3cqw)); font-weight: 500; line-height: 1.6; word-break: keep-all; color: #b4b6c0; }
 #skillText em { font-style: normal; font-weight: 700; color: #fff; }
 @container (max-height: 460px) {
-  #guide .info { top: 54px; width: max(42cqw, 272px); }
+  #guide .info { top: 54px; width: max(42cqw, 306px); }
   #guideSkills { margin-bottom: 6px; padding-bottom: 6px; }
   #skillText { line-height: 1.45; }
-  #guide .dark { background: linear-gradient(90deg, #060a12 32%, #060a12ee 47%, #060a1200 68%), linear-gradient(#060a12d9, #060a1200 20%); }
+  #guide .dark { background: linear-gradient(90deg, #060a12 35%, #060a12e6 53%, #060a1200 70%), linear-gradient(#060a12d9, #060a1200 20%); }
 }
 .guiding #popups { visibility: visible !important; }
 

@@ -11,7 +11,7 @@ const Guide = (() => {
   const TEXTS = {
     양형우: {
       punch: (a) => `단숨에 파고들어 스트레이트를 꽂아서 ${hurt(a.power)} 줘요.`,
-      devour: (a) => `커다란 이빨로 물어뜯어서 ${hurt(a.power)} 줘요. 준 피해의 ${percent(a.absorb)}만큼 내 체력을 회복해요.`,
+      devour: (a) => `커다란 이빨로 물어뜯어서 ${hurt(a.power)} 줘요. 내가 잃은 체력의 ${percent(a.rage)}만큼 피해가 더 커져요. 준 피해의 ${percent(a.absorb)}만큼 내 체력을 회복해요.`,
       cancel: (a) => `헤드셋을 쓰고 동그란 배리어를 둘러요. 상대의 *${a.turns}턴* 동안 내가 받는 피해가 ${percent(CONFIG.guardBlock)} 줄어요.`,
       blast: (a) => `머리 위에 주력을 커다랗게 뭉쳐서 던져요. ${hurt(a.power)} 줘요.`,
       domain: (a) => `교실을 우주로 바꾸면서 ${hurt(a.power)} 줘요. *${a.turns}턴* 동안 내 공격이 *${CONFIG.domainPower}배*로 세지고, 매콤 펀치에서는 흑섬이 꼭 터져요.`,
@@ -37,6 +37,10 @@ const Guide = (() => {
     charge: (a, { regen = CONFIG.energyPerTurn }) => `공격하지 않고 주력을 *${a.gain}* 모아요. 이것과 따로, 내 차례가 올 때마다 주력이 *${regen}*씩 저절로 차요.`,
     heal: (a, { name }) => `${name === '양형우' ? '쫀드기를 먹고' : '한쪽 무릎을 꿇고 숨을 골라서'} 체력을 *${a.heal}* 회복해요. 한 판에 *${CONFIG.healUses}번*까지 쓸 수 있어요.`,
   };
+  const PASSIVES = {
+    양형우: ({ maxHp }) => `두꺼운 피부 덕분에 최대 체력이 *${maxHp}*이에요. 다른 캐릭터는 *${CONFIG.maxHp}*이에요.`,
+  };
+  const passive = (who) => PASSIVES[FIGHTERS[who].name]?.(FIGHTERS[who]) ?? '패시브가 생기면 여기에서 설명을 볼 수 있어요.';
 
   // who: 캐릭터 번호, flashes: 이 스킬의 치명타가 흑섬으로 나오는지
   function text(who, id, flashes) {
@@ -74,6 +78,8 @@ const Guide = (() => {
 
   const ART = {
     양형우: {
+      passive: draw('#1c0a04', '#8a4a22', `<path d="M32 5l23 8v17c0 15-10 24-23 30C19 54 9 45 9 30V13z" fill="#ff9d4d" ${GLOW}/><path d="M32 5l23 8v17c0 15-10 24-23 30C19 54 9 45 9 30V13z" fill="#7a3f1c" stroke="#2a1206" stroke-width="2"/><path d="M32 11l17 6v13c0 11-7 18-17 23-10-5-17-12-17-23V17z" fill="url(#skin)"/>`
+        + '<path d="M32 44C17 34 20 22 26.500 22c3 0 4.700 2 5.500 4 .8-2 2.500-4 5.500-4C44 22 47 34 32 44z" fill="#e0303c" stroke="#6d0d17" stroke-width="1.500"/>'),
       punch: draw('#2a0705', '#a8260f', `<polygon points="${star(32, 32, 11, 33, 19)}" fill="#ff7a1f" ${GLOW}/><polygon points="${star(32, 32, 11, 30, 18)}" fill="url(#fire)"/>${fist('url(#skin)', '#4a1206')}`),
       devour: draw('#120204', '#6d0d17', '<path d="M4 20Q32 2 60 20v24Q32 62 4 44z" fill="#1a0206"/>'
         + '<g fill="#fff" stroke="#3a0a10" stroke-width="1.200" stroke-linejoin="round"><path d="M5 17l5 17 6-20zM16 13l6 20 7-22zM28 10.500l4 24 4-24zM35 11l7 22 6-20zM48 14l6 20 5-17z"/><path d="M8 48l6-13 6 16zM20 51l6-15 5.500 17zM32.500 53l5.500-17 6 15zM44 51l6-16 6 13z"/></g>'
@@ -116,8 +122,8 @@ const Guide = (() => {
       + '<path d="M33 25c2 7 9 10 9 18a10 10 0 0 1-20 0c0-5 3-7 4-11 2 1 3 3 3 5 3-3 4-7 4-12z" fill="#a5dbff"/><path d="M32 39c1 4 4 5 4 8.500a4 4 0 0 1-8 0c0-3.500 3-4.500 4-8.500z" fill="#fff"/>'),
     heal: draw('#03170b', '#127038', `<path d="M25 11h14v14h14v14H39v14H25V39H11V25h14z" fill="#3dff86" ${GLOW}/><path d="M25 11h14v14h14v14H39v14H25V39H11V25h14z" fill="#3fd977" stroke="#0a3a1c" stroke-width="2" stroke-linejoin="round"/><path d="M28 14h8v14h14v8H36v14h-8V36H14v-8h14z" fill="#e4ffee"/>`),
   };
-  const blank = draw('#0b0e18', '#2b3350', '<circle cx="32" cy="32" r="6" fill="#aeb6d6"/>');
+  const blank = draw('#0b0e18', '#232a3f', '<rect x="15" y="15" width="34" height="34" rx="5" fill="none" stroke="#7e88a6" stroke-width="3" stroke-dasharray="7 5"/>'); // 아직 없는 자리
   const icon = (who, id) => 'data:image/svg+xml,' + encodeURIComponent(ART[FIGHTERS[who].name]?.[id] ?? COMMON_ART[id] ?? blank);
 
-  return { title: (name) => TITLES[name] ?? '', text, icon };
+  return { title: (name) => TITLES[name] ?? '', text, passive, icon };
 })();

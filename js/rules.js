@@ -74,7 +74,7 @@
       skills: {
         onetwo: { name: '원 투', kind: 'onetwo', cost: 0, power: 6, blows: 2, critChance: 0.15, accuracy: 1, desc: '피해 6씩 2번' },
         dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 40, power: 6, blows: 6, critChance: 0.15, accuracy: 1, desc: '피해 6씩 6번' },
-        tackle: { name: '어깨빵', kind: 'tackle', cost: 20, power: 23, critChance: 0.15, accuracy: 1, desc: '피해 23' },
+        tackle: { name: '어깨빵', kind: 'tackle', cost: 20, power: 26, critChance: 0.15, accuracy: 1, desc: '피해 26' },
         sneeze: { name: '재채기', kind: 'sneeze', cost: 80, power: 70, critChance: 0.15, accuracy: 1, desc: '피해 70' },
       },
     },

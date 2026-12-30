@@ -208,7 +208,7 @@ const last = (x) => x.events[x.events.length - 1];
     const both = R.takeTurn(s, 'onetwo').events[0];
     check('원 투는 주력 없이 두 번 때린다', both.hits.length === 2 && both.players[0].energy === 40 + 5 * both.hits.filter((h) => h.crit).length && both.hits.every((h) => h.damage === (h.crit ? 9 : 6)));
     const ram = R.takeTurn(s, 'tackle').events[0];
-    check('어깨빵은 주력 20으로 23의 피해를 준다', ram.players[0].energy === (ram.crit ? 25 : 20) && ram.damage === (ram.crit ? 35 : 23));
+    check('어깨빵은 주력 20으로 26의 피해를 준다', ram.players[0].energy === (ram.crit ? 25 : 20) && ram.damage === (ram.crit ? 39 : 26));
     const tries = (who, id, energy, look) => { let n = 0; for (let i = 0; i < 4000; i++) { const b = R.createBattle(1, [who, 0]); b.current = 0; b.players[0].energy = energy; b.rng = i * 7919; n += look(R.takeTurn(b, id).events[0]); } return n; };
     const near = (n, p) => Math.abs(n / 4000 - p) < 0.025;
     check('원 투와 어깨빵의 흑섬 확률은 15%', near(tries(2, 'onetwo', 40, (e) => e.hits[0].crit), 0.15) && near(tries(2, 'onetwo', 40, (e) => e.hits[1].crit), 0.15) && near(tries(2, 'tackle', 40, (e) => e.crit), 0.15));

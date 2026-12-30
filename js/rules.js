@@ -92,7 +92,7 @@
       },
     },
     {
-      name: '천재영',
+      name: '천재영', gain: 30,
       skills: {
         kick: { name: '옆구리 차기', kind: 'kick', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
         mix: { name: '좆채', kind: 'can', cost: 40, power: 35, accuracy: 1, desc: '피해 35' },

@@ -40,6 +40,7 @@ const Guide = (() => {
   const PASSIVES = {
     skin: ({ maxHp }) => `두꺼운 피부 덕분에 최대 체력이 *${maxHp}*이에요.`,
     focus: ({ focus, skills }) => `흑섬을 터뜨릴 때마다 주력을 *${focus}* 얻어요. 여러 번 때리는 기술은 한 대마다 따로 얻어서, 뎀프시롤 한 번으로 *${focus * skills.dempsey.blows}*까지 얻을 수 있어요.`,
+    sight: ({ sight }) => `상대에게 준 피해 *${1 / CONFIG.sightFill}*마다 하얀 시력 게이지가 *1%*씩 차요. 한번 찬 시력은 줄지 않아요. 시력이 찰수록 앞이 잘 보여서 흑섬이 더 자주 터지고, 가득 차면 모든 스킬의 흑섬 확률이 *${percent(sight)}* 더 높아져요.`,
     luck: () => `탁구공을 던지면 공 색깔이 무작위로 정해지고 행운이 차요. ${Rules.BALLS.map((b) => `${b.name} 공 *${b.luck}%*`).join(', ')} 순서로 많이 차지만 그만큼 드물게 나와요. `
       + '행운이 *50%*가 되면 영역 전개를 쓸 수 있고, *100%*에 가까울 때 펼칠수록 주사위에서 같은 숫자가 잘 나와요.',
   };
@@ -101,6 +102,13 @@ const Guide = (() => {
     유현민: {
       focus: draw('#0d0206', '#6a0f22', `<polygon points="${star(32, 32, 9, 31, 11, 0.35)}" fill="#ff2a45" ${GLOW}/><polygon points="${star(32, 32, 9, 30, 11, 0.35)}" fill="#08040a" stroke="#ff3b55" stroke-width="1.6" stroke-linejoin="round"/>`
         + '<path d="M36 15L21 35h9l-4 15 17-21h-10l6-14z" fill="#7cc8ff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>'),
+      // 안경: 렌즈 속에 흑섬이 또렷하게 비친다
+      sight: draw('#0b0f16', '#5b6675', `<g fill="#fff" fill-opacity=".25" ${GLOW}><circle cx="17.500" cy="34" r="13"/><circle cx="46.500" cy="34" r="13"/></g>`
+        + '<g fill="#dff1ff" fill-opacity=".3"><circle cx="17.500" cy="34" r="12"/><circle cx="46.500" cy="34" r="12"/></g>'
+        + `<polygon points="${star(46.5, 34, 7, 10.5, 3.5, 0.35)}" fill="#0a0306" stroke="#ff2a45" stroke-width="1.6" stroke-linejoin="round"/>`
+        + '<path d="M9.500 35l9-9M14 40l12-12" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".9"/>'
+        + '<g fill="none" stroke-linecap="round"><g stroke="#05070b" stroke-width="7"><circle cx="17.500" cy="34" r="12"/><circle cx="46.500" cy="34" r="12"/><path d="M29 31.500q3-3.500 6 0M6 30L3 22M58 30l3-8"/></g>'
+        + '<g stroke="#fff" stroke-width="3.600"><circle cx="17.500" cy="34" r="12"/><circle cx="46.500" cy="34" r="12"/><path d="M29 31.500q3-3.500 6 0M6 30L3 22M58 30l3-8"/></g></g>'),
       onetwo: draw('#0a1420', '#37607f', `<path d="M0 14h15M0 22h10M0 46h13M0 54h20" stroke="#d6f1ff" stroke-width="2.500" stroke-linecap="round" opacity=".7"/><g transform="translate(-6 -9) scale(.8)">${fist('#d9a57c', '#22120a')}</g><g transform="translate(15 11) scale(.9)">${fist('url(#skin)', '#3b1f0c')}</g>`),
       dempsey: draw('#041a2b', '#12648f', `<path d="M32 32C24 18 7 18 7 32s17 14 25 0 25-14 25 0-17 14-25 0z" fill="none" stroke="#49bdf5" stroke-width="10" ${GLOW}/><path d="M32 32C24 18 7 18 7 32s17 14 25 0 25-14 25 0-17 14-25 0z" fill="none" stroke="#9adfff" stroke-width="6.500"/><path d="M32 32C24 18 7 18 7 32s17 14 25 0 25-14 25 0-17 14-25 0z" fill="none" stroke="#fff" stroke-width="2.200"/>`
         + '<path d="M36 21l10-7v14zM11 43l10-7v14z" fill="#fff"/>'),

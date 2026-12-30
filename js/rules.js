@@ -17,6 +17,8 @@
     domainPower: 1.5,   // 영역 전개 중에 내 공격이 세지는 비율
     confuseChance: 0.2, // 혼돈에 걸린 채 공격하면 헷갈려서 자신을 때릴 확률
     confuseDamage: 10,  // 그때 스스로 입는 피해
+    maxSight: 100,      // 시력 최대치
+    sightFill: 0.5,     // 상대에게 준 피해 1마다 차는 시력
     maxLuck: 100,       // 행운 최대치
     luckyDice: 0.3,     // 행운이 가득할 때 영역을 펼치면, 굴린 주사위가 이 확률로 남겨 둔 주사위와 같은 숫자로 나온다
     feverTurns: 4,      // 잭팟이 이어지는 내 차례의 수
@@ -41,12 +43,13 @@
   ];
 
   // regen: 내 차례가 올 때마다 회복하는 주력, gain: 주력 모으기로 얻는 주력 (없으면 모두와 같다)
-  // passives: 늘 켜져 있는 능력. 효과는 옆의 값으로 낸다(skin은 maxHp, luck은 luck, focus는 focus). 없으면 설명 화면에 '준비 중'으로 나온다
+  // passives: 늘 켜져 있는 능력. 효과는 옆의 값으로 낸다(skin은 maxHp, luck은 luck, focus는 focus, sight는 sight). 없으면 설명 화면에 '준비 중'으로 나온다
   // blocks: 배리어가 피해를 줄여 주는 공격 횟수. 연타는 한 대를 한 번으로 친다
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴
   // dice: 주사위 영역. 안에서 rolls 기술을 쓰면 고른 주사위도 굴린다. 3개가 같으면 영역이 깨지고 잭팟(fever)이 터진다
   // balls: 던질 때마다 BALLS에서 하나를 뽑아 행운이 찬다, luck: 쓰면 차는 행운, needLuck: 이만큼 행운이 있어야 쓸 수 있다. 영역이 잭팟 없이 사라지면 행운이 절반이 된다
   // returns: 마지막으로 쓴 뒤부터 받은 피해(stored)의 이만큼을 돌려준다, most: 돌려주는 피해의 최대, recoil: 쓴 사람도 이만큼을 입는다 (체력은 1까지만 줄고, 받은 피해로 쌓이지 않는다)
+  // sight: 시력 게이지가 가득할 때 흑섬 확률에 더해지는 값. 게이지는 상대에게 준 피해만큼 차고 줄지 않는다
   // luck: true: 행운 게이지가 있는 캐릭터, focus: 흑섬(치명타)을 터뜨릴 때마다 얻는 주력. 연타는 한 대마다 따로 얻는다
   const FIGHTERS = [
     {
@@ -67,7 +70,7 @@
       },
     },
     {
-      name: '유현민', regen: 5, gain: 20, focus: 5, passives: { focus: { name: '몰입' } },
+      name: '유현민', regen: 5, gain: 20, focus: 5, sight: 0.1, passives: { focus: { name: '몰입' }, sight: { name: '시력' } },
       skills: {
         onetwo: { name: '원 투', kind: 'onetwo', cost: 0, power: 6, blows: 2, critChance: 0.15, accuracy: 1, desc: '피해 6씩 2번' },
         dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 40, power: 7, blows: 6, critChance: 0.2, accuracy: 1, desc: '피해 7씩 6번' },
@@ -88,6 +91,9 @@
   // 이 기술 한 대의 기본 피해. 받은 피해를 돌려주는 기술은 모은 만큼이다
   const powerOf = (action, player) => (action.returns ? Math.min(action.most, Math.round(player.stored * action.returns)) : action.power);
 
+  // 시력이 좋아서 늘어난 흑섬 확률
+  const sightOf = (player) => (FIGHTERS[player.fighter].sight ?? 0) * player.sight / CONFIG.maxSight;
+
   // lineup: 왼쪽과 오른쪽에 서는 캐릭터의 번호
   function createBattle(seed, lineup = [0, 1]) {
     const state = {
@@ -95,7 +101,7 @@
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자
       rng: seed >>> 0,
-      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, stored: 0, domain: 0, dice: null, luck: 0, aid: 0, fever: 0, confused: 0, heals: CONFIG.healUses })),
+      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, stored: 0, domain: 0, dice: null, luck: 0, sight: 0, aid: 0, fever: 0, confused: 0, heals: CONFIG.healUses })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
@@ -178,6 +184,12 @@
     const throwDie = (same) => (same && random(state) < me.aid ? same : 1 + Math.floor(random(state) * 6));
     // 혼돈: 공격하려다 헷갈려서 자신을 때릴 수 있다. 그러면 기술은 나가지 않고 주력도 쓰지 않는다.
     const clash = isClash(oldState, actionId);
+    const flash = (action.critChance ?? CONFIG.critChance) + sightOf(me), before = foe.hp; // flash: 이번 기술의 흑섬 확률
+    const see = () => { // 준 피해만큼 시력이 좋아진다. 이번에 찬 만큼을 돌려준다
+      const { sight } = me;
+      if (FIGHTERS[me.fighter].sight) me.sight = Math.min(CONFIG.maxSight, sight + Math.round((before - foe.hp) * CONFIG.sightFill));
+      return me.sight - sight;
+    };
     const slipped = !clash && me.confused > 0 && isAttack(action) && random(state) < CONFIG.confuseChance;
     if (!slipped) me.energy -= action.cost;
     const weaken = (damage) => Math.max(1, Math.round(damage * (foe.guard > 0 ? 1 - CONFIG.guardBlock : 1))); // 상대의 배리어가 피해를 줄인다
@@ -233,7 +245,7 @@
     } else if (action.blows) {
       const hits = [], { energy } = me;
       for (let i = 0; i < action.blows; i++) {
-        const crit = random(state) < (action.critChance ?? CONFIG.critChance);
+        const crit = random(state) < flash;
         const damage = weaken(action.power * (crit ? CONFIG.critMultiplier : 1) * boost);
         const blocked = foe.guard > 0;
         if (blocked) foe.guard -= 1; // 배리어는 한 대마다 한 번씩 줄어든다
@@ -242,11 +254,11 @@
         hits.push({ damage, crit, blocked, hp: foe.hp, guard: foe.guard, energy: me.energy }); // hp, guard, energy: 이 한 대 뒤 상대의 체력과 배리어, 내 주력
       }
       const damage = hits.reduce((sum, h) => sum + h.damage, 0);
-      emit({ type: 'attack', player, target, actionId, hit: true, crit: hits[hits.length - 1].crit, damage, absorbed: 0, hits, energy: me.energy - energy }); // energy: 몰입으로 얻은 주력
+      emit({ type: 'attack', player, target, actionId, hit: true, crit: hits[hits.length - 1].crit, damage, absorbed: 0, hits, sight: see(), energy: me.energy - energy }); // energy: 몰입으로 얻은 주력
     } else {
       const ball = action.balls && drawBall(); // 이번에 나온 공
       const hit = random(state) < action.accuracy || inDomain;
-      const lucky = hit && random(state) < (action.critChance ?? CONFIG.critChance);
+      const lucky = hit && random(state) < flash;
       const crit = lucky && !action.noCrit || inDomain && !!action.domainCrit;
       let damage = 0, absorbed = 0, recoil = 0;
       if (hit) {
@@ -265,7 +277,7 @@
       const { luck, energy } = me;
       if (crit) focusUp();
       me.luck = Math.min(CONFIG.maxLuck, luck + (ball ? ball.luck : action.luck ?? 0));
-      emit({ type: 'attack', player, target, actionId, hit, crit, damage, absorbed, recoil, ball: ball ? ball.id : undefined, luck: me.luck - luck, energy: me.energy - energy }); // luck, energy: 이번에 찬 행운과 몰입으로 얻은 주력
+      emit({ type: 'attack', player, target, actionId, hit, crit, damage, absorbed, recoil, ball: ball ? ball.id : undefined, luck: me.luck - luck, sight: see(), energy: me.energy - energy }); // luck, energy: 이번에 찬 행운과 몰입으로 얻은 주력
     }
     if (foe.hp <= 0 || me.hp <= 0) return finish();
     if (me.confused > 0) me.confused -= 1;
@@ -369,7 +381,7 @@
     return options.find((o) => o.weight > 0).id;
   }
 
-  const Rules = { CONFIG, BALLS, FIGHTERS, maxHpOf, powerOf, bestRoll, createBattle, getActions, canUse, isClash, takeTurn, createPractice, practiceTurn, chooseAi };
+  const Rules = { CONFIG, BALLS, FIGHTERS, maxHpOf, powerOf, sightOf, bestRoll, createBattle, getActions, canUse, isClash, takeTurn, createPractice, practiceTurn, chooseAi };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

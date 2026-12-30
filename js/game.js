@@ -506,7 +506,7 @@
     if (wall) wall.strike(-me.facing, 0.25);
     impact.stop();
     if (blow) {
-      showStatus(e.players.map((p, k) => (k === e.target ? { ...p, hp: blow.hp, guard: blow.guard } : { ...p, energy: blow.energy })));
+      showStatus(e.players.map((p, k) => (k === e.target ? { ...p, hp: blow.hp, guard: blow.guard } : { ...p, energy: blow.energy, sight: p.sight - (e.sight ?? 0) })));
       popupBlow(e.target, blow, shift);
     }
     return blow;
@@ -1425,7 +1425,7 @@
     const lines = make('div', 'lines');
     lines.append(name, hpLine, energyLine, luckLine, effects);
     box.append(face, lines);
-    return { box, img, name, effects, fill, energy, hpText, energyText, luckLine, luck, luckText };
+    return { box, img, name, effects, fill, energy, hpText, energyText, luckLine, luckBar, luck, luckText };
   });
   // 화면을 보는 사람(viewer)의 상태는 늘 왼쪽에 나온다.
   const uiOf = (player) => statusUi[player === viewer ? 0 : 1];
@@ -1454,10 +1454,12 @@
       ui.energy.style.width = p.energy / CONFIG.maxEnergy * 100 + '%';
       ui.hpText.textContent = p.hp;
       ui.energyText.textContent = p.energy;
-      ui.luckLine.hidden = !FIGHTERS[p.fighter].luck;
-      ui.luck.style.width = p.luck / CONFIG.maxLuck * 100 + '%';
+      const { luck, sight } = FIGHTERS[p.fighter]; // 둘은 같은 자리에 나온다
+      ui.luckLine.hidden = !luck && !sight;
+      ui.luckBar.classList.toggle('sight', !!sight);
+      ui.luck.style.width = (sight ? p.sight / CONFIG.maxSight : p.luck / CONFIG.maxLuck) * 100 + '%';
       ui.luck.classList.toggle('jackpot', p.fever > 0);
-      ui.luckText.textContent = `행운 ${p.luck}%`;
+      ui.luckText.textContent = sight ? `시력 ${p.sight}%` : `행운 ${p.luck}%`;
       ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.fever && `잭팟 ${p.fever}턴`, backOf(p) && `돌려줄 피해 ${backOf(p)}`, p.guard && `배리어 ${p.guard}번`, p.confused && `혼돈 ${p.confused}턴`].filter(Boolean).join(' · ');
       if (!p.guard) dropGuard(men[i]);
       men[i].halo.on = p.confused > 0 && p.hp > 0;
@@ -1526,6 +1528,10 @@
         const ball = Rules.BALLS.find((b) => b.id === e.ball), { luck } = e.players[e.player], ready = action.rolls && luck >= CONFIG.maxLuck / 2 && luck - e.luck < CONFIG.maxLuck / 2;
         popup(e.player, `행운 +${e.luck}%`, ball ? '#' + BALL_COLORS[ball.id].toString(16) : '#7df08f');
         say(`${ball ? `${ball.name} 공! ` : ''}행운이 ${e.luck}% 찼다!${ready ? ' 이제 영역 전개를 쓸 수 있다!' : ''}`);
+      }
+      if (e.sight) {
+        popup(e.player, `시력 +${e.sight}%`, '#ffffff');
+        if (e.players[e.player].sight === CONFIG.maxSight) say('시력이 가득 찼다! 흑섬이 훨씬 잘 보인다!');
       }
       const rolling = action.kind === 'dempsey', ram = action.kind === 'tackle', onetwo = action.kind === 'onetwo';
       shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : ram ? 0.42 : rolling || action.kind === 'axel' ? 0.36 : 0.15);
@@ -2066,11 +2072,13 @@
       '주사위 영역(임용현): 행운이 50%부터 쓸 수 있어요. 영역 안에서도 행운이 그대로 차고, 잭팟 없이 영역이 사라지면 행운이 절반만 남아요. 100%에 가까울 때 쓸수록 같은 숫자가 잘 나와요. 5턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 잭팟 보상(4턴): 행운 100%, 주력 늘 가득, 공격력 1.5배, 탁구공을 2개씩 던지고 흑섬 확률 50%, 터지자마자 체력 30 회복, 그 뒤 내 차례마다 10 회복.',
       '영역 맞대결: 상대의 영역이 펼쳐져 있을 때 나도 영역 전개를 쓰면 시작돼요. 두 영역이 함께 펼쳐져 있을 수는 없어요. 5초 동안 표시가 파란 칸을 지나갈 때 누르세요. 가운데 하늘색에 맞으면 3점, 파란색이면 1점이에요. 칸은 쉬지 않고 왔다갔다하고, 지나갈 때마다 아무 데로나 옮겨 가요. 칸은 시간이 갈수록 작아지고, 칸마다 한 번만 누를 수 있어요. 점수가 높은 사람의 영역만 펼쳐져요. 동점이면 남은 체력(%)과 주력을 더한 값이 큰 사람이 이겨요.',
       '맞대결 누르기: 화면을 누르거나 스페이스바. 한 기기에서 둘이 할 때는 화면의 왼쪽과 오른쪽 반이나 A와 L 키를 써요.',
+      '시력(유현민): 상대에게 준 피해 2마다 하얀 게이지가 1%씩 차고 줄지 않아요. 시력이 좋을수록 흑섬이 잘 터져서, 가득 차면 모든 스킬의 흑섬 확률이 10% 더 높아요.',
       '몰입(유현민): 흑섬을 터뜨릴 때마다 주력을 5 얻어요. 연타는 한 대마다 따로 얻어요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '유현민에게 시력 패시브가 생겼어요. 피해를 줄수록 하얀 게이지가 차고, 가득 차면 흑섬 확률이 10% 더 높아져요.',
       '잭팟 탁구공에서 흑섬이 두 번 터질 때 번개가 하나씩 또렷하게 보여요.',
       '잭팟이 터지면 임용현이 탁구공을 두 개씩 던져요. 공마다 색깔과 흑섬이 따로 정해져요.',
       '임용현의 주사위 영역이 5턴으로 줄고 잭팟이 조금 덜 터져요. 잭팟이 터지면 바로 체력을 30 회복하고, 그 뒤 내 차례마다 10씩 회복해요.',
@@ -2274,6 +2282,14 @@
       const [quick, combo] = Object.keys(FIGHTERS[who].skills);
       act(0, quick, (e) => e.crit);
       act(0, combo, (e) => e.hits.filter((hit) => hit.crit).length === 3);
+      return events;
+    }
+    if (id === 'sight') { // 시력이 차고, 가득 찬 뒤에 흑섬이 터지는 모습
+      const [quick, combo] = Object.keys(FIGHTERS[who].skills);
+      act(0, quick, (e) => e.hits.every((hit) => !hit.crit));
+      battle.players[0].sight = CONFIG.maxSight - 20;
+      act(0, combo, (e) => e.hits.every((hit) => !hit.crit));
+      act(0, quick, (e) => e.hits.every((hit) => hit.crit));
       return events;
     }
     if (id === 'skin') { act(1, first); act(1, second); return events; } // 맞고 버티는 모습

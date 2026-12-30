@@ -50,7 +50,7 @@
   // balls: 던질 때마다 BALLS에서 하나를 뽑아 행운이 찬다, luck: 쓰면 차는 행운, needLuck: 이만큼 행운이 있어야 쓸 수 있다. 영역이 잭팟 없이 사라지면 행운이 절반이 된다
   // returns: 마지막으로 쓴 뒤부터 받은 피해(stored)의 이만큼을 돌려준다, most: 돌려주는 피해의 최대, recoil: 쓴 사람도 이만큼을 입는다 (체력은 1까지만 줄고, 받은 피해로 쌓이지 않는다)
   // seals: 상대의 스킬 하나를 무작위로 골라 상대의 차례로 이만큼 잠근다(players[].sealed), rest: 쓴 다음 내 차례로 이만큼 지나야 다시 쓸 수 있다(players[].rest)
-  // sight: 시력 게이지가 가득할 때 흑섬 확률에 더해지는 값. 게이지는 상대에게 준 피해만큼 차고 줄지 않는다
+  // sight: 시력 게이지가 가득할 때 흑섬 확률에 더해지는 값. 게이지는 상대에게 준 피해만큼 차고, sightCost가 있는 기술을 쓰면 그만큼 줄어든다
   // body: 거인일 때의 최대 체력(maxHp)과 회복량(heal), 변신하는 순간 회복하는 체력(rise)
   // giant: 초대형 거인으로 변신하는 차례 수. titan: true: 거인일 때만 쓰는 기술 (거인일 때는 다른 기술을 쓸 수 없다)
   // luck: true: 행운 게이지가 있는 캐릭터, focus: 흑섬(치명타)을 터뜨릴 때마다 얻는 주력. 연타는 한 대마다 따로 얻는다
@@ -80,7 +80,7 @@
         onetwo: { name: '원 투', kind: 'onetwo', cost: 0, power: 6, blows: 2, critChance: 0.15, accuracy: 1, desc: '피해 6씩 2번' },
         dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 40, power: 6, blows: 6, critChance: 0.15, accuracy: 1, desc: '피해 6씩 6번' },
         tackle: { name: '어깨빵', kind: 'tackle', cost: 20, power: 26, critChance: 0.15, accuracy: 1, desc: '피해 26' },
-        sneeze: { name: '재채기', kind: 'sneeze', cost: 80, power: 70, critChance: 0.25, accuracy: 1, desc: '피해 70' },
+        sneeze: { name: '재채기', kind: 'sneeze', cost: 0, sightCost: 50, power: 70, critChance: 0.25, accuracy: 1, desc: '피해 70' },
       },
     },
     {
@@ -154,6 +154,7 @@
       && Object.prototype.hasOwnProperty.call(actions, actionId)
       && fits(actions[actionId], state.players[player])
       && state.players[player].energy >= actions[actionId].cost
+      && state.players[player].sight >= (actions[actionId].sightCost ?? 0)
       && (!actions[actionId].needLuck || state.players[player].luck >= actions[actionId].needLuck && !state.players[player].fever && !state.players[player].dice) // 주사위 영역이 열려 있거나 잭팟 동안에는 다시 펼칠 수 없다
       && (!actions[actionId].returns || powerOf(actions[actionId], state.players[player]) > 0) // 받은 피해가 있어야 돌려준다
       && state.players[player].sealed?.id !== actionId // 도촬당한 스킬
@@ -226,7 +227,10 @@
       return me.sight - sight;
     };
     const slipped = !clash && me.confused > 0 && isAttack(action) && random(state) < CONFIG.confuseChance;
-    if (!slipped) me.energy -= action.cost;
+    if (!slipped) {
+      me.energy -= action.cost;
+      me.sight -= action.sightCost ?? 0;
+    }
     const weaken = (damage) => Math.max(1, Math.round(damage * (1 - shieldOf(foe)))); // 상대의 영역이 피해를 줄인다
 
     if (slipped) {
@@ -384,6 +388,7 @@
     state.turn = 1;
     state.current = player;
     Object.assign(state.players[player], { energy: CONFIG.maxEnergy, hp: maxOf(state.players[player]), rest: 0, stored: 2 * CONFIG.maxHp }); // 더미는 때리지 않으니 받은 피해도 늘 가득 모여 있다
+    if (FIGHTERS[state.players[player].fighter].sight) state.players[player].sight = Math.max(50, state.players[player].sight); // 시력을 쓰는 스킬도 늘 써 볼 수 있게
     const dummy = state.players[1 - player];
     Object.assign(dummy, { hp: maxHpOf(dummy.fighter), energy: 0 });
     return state;
@@ -422,7 +427,7 @@
         const volley = a.balls && me.fever > 0, blows = volley ? CONFIG.feverBalls : a.blows || 1;
         const power = (volley ? BALLS.reduce((sum, b) => sum + b.chance * b.power, 0) : powerOf(a, me)) * blows, shield = shieldOf(foe);
         weight = 1 + (power + (a.bleed ? (a.bleed - foe.bleed) * CONFIG.bleedDamage : 0)) / 10; // 이미 출혈 중이면 덜 쓴다
-        if (shield && a.cost) weight *= 0.4; // 피해가 줄어드는 동안에는 주력을 아낀다
+        if (shield && (a.cost || a.sightCost)) weight *= 0.4; // 피해가 줄어드는 동안에는 주력을 아낀다
         if (a.returns && power < a.most * 0.6) weight *= 0.2; // 되도록 많이 모은 다음에 돌려준다
         if (power * (1 - shield) >= foe.hp) weight += 12;
       }

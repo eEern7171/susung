@@ -2599,7 +2599,7 @@
       '주사위 영역(임용현): 행운이 50%부터 쓸 수 있어요. 영역 안에서도 행운이 그대로 차고, 잭팟 없이 영역이 사라지면 행운이 절반만 남아요. 100%에 가까울 때 쓸수록 같은 숫자가 잘 나와요. 5턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 잭팟 보상(4턴): 행운 100%, 주력 늘 가득, 공격력 1.5배, 탁구공을 2개씩 던지고 흑섬 확률 50%, 터지자마자 체력 30 회복, 그 뒤 내 차례마다 10 회복.',
       '영역 맞대결: 상대의 영역이 펼쳐져 있을 때 나도 영역 전개를 쓰면 시작돼요. 두 영역이 함께 펼쳐져 있을 수는 없어요. 5초 동안 표시가 파란 칸을 지나갈 때 누르세요. 가운데 하늘색에 맞으면 3점, 파란색이면 1점이에요. 칸은 쉬지 않고 왔다갔다하고, 지나갈 때마다 아무 데로나 옮겨 가요. 칸은 시간이 갈수록 작아지고, 칸마다 한 번만 누를 수 있어요. 점수가 높은 사람의 영역만 펼쳐져요. 동점이면 남은 체력(%)과 주력을 더한 값이 큰 사람이 이겨요.',
       '맞대결 누르기: 화면을 누르거나 스페이스바. 한 기기에서 둘이 할 때는 화면의 왼쪽과 오른쪽 반이나 A와 L 키를 써요.',
-      '시력(유현민): 상대에게 준 피해 4마다 하얀 게이지가 1%씩 차고 줄지 않아요. 시력이 좋을수록 흑섬이 잘 터져서, 가득 차면 모든 스킬의 흑섬 확률이 10% 더 높아요.',
+      '시력(유현민): 상대에게 준 피해 4마다 하얀 게이지가 1%씩 차요. 재채기를 쓰면 50%가 줄어요. 시력이 좋을수록 흑섬이 잘 터져서, 가득 차면 모든 스킬의 흑섬 확률이 10% 더 높아요.',
       '몰입(유현민): 흑섬을 터뜨릴 때마다 주력을 5 얻어요. 연타는 한 대마다 따로 얻어요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '출혈: 유경빈의 깨물기에 맞으면 3턴 동안 걸려요. 내 차례가 올 때마다 체력이 7씩 줄어요.',
@@ -2608,6 +2608,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '유현민의 재채기는 이제 주력 대신 시력 50%를 써요. 상대를 때려서 시력을 모은 다음에 쓰세요.',
       '유현민의 재채기에서 흑섬이 더 자주 터져요. 확률이 15%에서 25%로 늘었어요.',
       '유경빈의 응수가 더 묵직해졌어요. 드는 주력은 50에서 70으로, 피해는 40에서 65로 늘었어요.',
       '우지율의 꿀밤에 이제 주력 10이 들고, 주력 모으기는 40에서 30으로 줄었어요.',
@@ -2835,6 +2836,7 @@
       battle.players[0].confused = 0;
     }
     if (action.titan) battle.players[0].giant = 2;
+    if (action.sightCost) battle.players[0].sight = 80;
     if (action?.needLuck) battle.players[0].luck = CONFIG.maxLuck;
     if (id === 'luck') { // 네 가지 색의 공을 차례대로 던지는 모습
       for (const ball of Rules.BALLS) act(0, Object.keys(FIGHTERS[who].skills)[0], (e) => e.ball === ball.id && !e.crit);
@@ -2892,12 +2894,14 @@
       await wait(700);
     }
   }
+  // 스킬에 드는 것. 공짜면 빈 글
+  const priceOf = ({ cost, sightCost }) => (cost ? `주력 ${cost}` : sightCost ? `시력 ${sightCost}%` : '');
   const NO_PASSIVE = { name: '패시브 준비 중' };
   function showSkill(id) {
     const passive = FIGHTERS[guide].passives?.[id], action = passive ?? Rules.getActions(guide)[id] ?? NO_PASSIVE;
     for (const button of $('guideSkills').querySelectorAll('button')) button.setAttribute('aria-pressed', button.dataset.id === id);
     $('skillName').textContent = action.name;
-    $('skillCost').textContent = action.cost ? `주력 ${action.cost}` : '';
+    $('skillCost').textContent = priceOf(action);
     // *별표* 사이는 밝게
     $('skillText').replaceChildren(...(action.desc ? Guide.text(guide, id) : Guide.passive(guide, id)).split('*').map((part, i) => (i % 2 ? make('em', '', part) : part)));
     startClip(() => { if (action.desc || passive) playClip(guide, id); }); // 빈 패시브 자리는 서 있기만 한다
@@ -2950,7 +2954,7 @@
       return startClip(() => {});
     }
     const passives = ROSTER[who].passives ?? { passive: NO_PASSIVE };
-    const button = ([id, { name: skill, cost }]) => {
+    const button = ([id, { name: skill, ...price }]) => {
       const label = passives[id] ? '패시브' : { charge: '모으기', heal: '회복' }[id]; // 작게 나오는 앞쪽 칸
       const el = make('button', label ? 'small' : ''), img = make('img');
       el.type = 'button';
@@ -2959,7 +2963,7 @@
       el.setAttribute('aria-label', skill);
       img.src = Guide.icon(who, id);
       img.alt = '';
-      el.append(img, make('span', '', label ?? (FIGHTERS[who].skills[id].titan ? '거인' : cost ? `주력 ${cost}` : '기본')));
+      el.append(img, make('span', '', label ?? (FIGHTERS[who].skills[id].titan ? '거인' : priceOf(price).replace('%', '') || '기본')));
       el.onclick = () => showSkill(id);
       return el;
     };
@@ -3238,7 +3242,7 @@
     // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 회복과 주력 모으기를 빼고 보여 준다.
     showButtons(Object.entries(practice ? fighterOf(player).skills : Rules.getActions(men[player].who)).filter(([, a]) => Rules.fits(a, state.players[player])).map(([id, a]) => ({
       title: a.name,
-      detail: state.players[player].sealed?.id === id ? `도촬 때문에 ${state.players[player].sealed.turns}턴 잠김` : id === 'heal' && state.players[player].giant ? `체력 +${Rules.healOf(state.players[player])} · ${state.players[player].heals}번 남음` : a.rest && state.players[player].rest ? `${state.players[player].rest}턴 쉬면 다시 쓸 수 있어요` : id === facing ? '상대 영역과 맞대결! 이긴 쪽의 영역만 남아요' : a.needLuck && state.players[player].fever ? '잭팟이 끝난 뒤에 쓸 수 있어요' : a.needLuck && mine ? '영역이 끝난 뒤에 쓸 수 있어요' : a.returns ? `주력 ${a.cost} · ${backOf(state.players[player]) ? `피해 ${backOf(state.players[player])}, 나도 ${Math.round(backOf(state.players[player]) * a.recoil)} 다쳐요` : '맞은 다음에 쓸 수 있어요'}` : `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
+      detail: state.players[player].sealed?.id === id ? `도촬 때문에 ${state.players[player].sealed.turns}턴 잠김` : id === 'heal' && state.players[player].giant ? `체력 +${Rules.healOf(state.players[player])} · ${state.players[player].heals}번 남음` : a.rest && state.players[player].rest ? `${state.players[player].rest}턴 쉬면 다시 쓸 수 있어요` : id === facing ? '상대 영역과 맞대결! 이긴 쪽의 영역만 남아요' : a.needLuck && state.players[player].fever ? '잭팟이 끝난 뒤에 쓸 수 있어요' : a.needLuck && mine ? '영역이 끝난 뒤에 쓸 수 있어요' : a.returns ? `주력 ${a.cost} · ${backOf(state.players[player]) ? `피해 ${backOf(state.players[player])}, 나도 ${Math.round(backOf(state.players[player]) * a.recoil)} 다쳐요` : '맞은 다음에 쓸 수 있어요'}` : `${priceOf(a) && priceOf(a) + ' · '}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
       className: state.players[player].sealed?.id === id ? 'sealed' : id === facing ? 'clash' : id === 'heal' ? 'heal' : mine && a.rolls ? 'rolls' : '',
       disabled: !Rules.canUse(state, player, id),
       onClick: () => {

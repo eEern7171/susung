@@ -1,5 +1,5 @@
 'use strict';
-// 노이즈 캔슬링: 양형우가 쓰는 남색 헤드셋과 몸을 감싸는 배리어.
+// 양형우가 영역 전개를 하는 동안 쓰고 있는 남색 헤드셋.
 
 // 헤드셋은 머리에 붙어 있고, 쓰는 동안에는 두 손을 따라온다.
 function buildHeadset(THREE, head, handL, handR) {
@@ -71,62 +71,4 @@ function buildHeadset(THREE, head, handL, handR) {
   };
   headset.show(0);
   return headset;
-}
-
-// 배리어: 가장자리가 밝게 빛나는 막. 소리 물결이 흐르고, 맞은 곳에서 파문이 퍼진다.
-function buildBarrier(THREE, scene, order) {
-  const uniforms = {
-    time: { value: 0 }, grow: { value: 0 }, fade: { value: 0 },
-    hit: { value: new THREE.Vector3(1, 0, 0) }, ripple: { value: 9 }, // ripple: 맞은 뒤 지난 시간(초)
-  };
-  const RADIUS = 1.32, MIDDLE = 1.12;
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false,
-    vertexShader: `
-      varying vec3 p, n, v;
-      void main() {
-        p = position;
-        vec4 at = modelViewMatrix * vec4(position, 1.);
-        n = normalize(normalMatrix * normal);
-        v = normalize(-at.xyz);
-        gl_Position = projectionMatrix * at;
-      }`,
-    fragmentShader: `
-      varying vec3 p, n, v;
-      uniform float time, grow, fade, ripple;
-      uniform vec3 hit;
-      void main() {
-        float rim = pow(1. - abs(dot(normalize(n), normalize(v))), 2.4);
-        float wave = pow(.5 + .5 * sin(p.y * 17. - time * 3.2), 10.);
-        float d = acos(clamp(dot(normalize(p), hit), -1., 1.));
-        float ring = exp(-pow((d - ripple * 3.4) * 7., 2.)) * exp(-ripple * 2.6);
-        float spot = exp(-d * d * 9.) * exp(-ripple * 7.);
-        // 발밑에서 머리 위로 올라가며 펼쳐진다.
-        float top = grow * 2.3 - 1.15, open = smoothstep(top + .02, top - .02, p.y);
-        float edge = exp(-pow((p.y - top) * 14., 2.)) * step(grow, .999);
-        float a = open * (.07 + rim * .75 + wave * .12 + ring * .9 + spot * .8) + edge * .8;
-        vec3 color = mix(vec3(.28, .5, 1.), vec3(.86, .94, 1.), clamp(rim * .55 + ring + spot + edge, 0., 1.));
-        gl_FragColor = vec4(color, min(a, 1.) * fade);
-        #include <colorspace_fragment>
-      }`,
-  }));
-  shell.scale.setScalar(RADIUS);
-  shell.position.y = MIDDLE;
-  shell.renderOrder = order;
-  shell.visible = false;
-  scene.add(shell);
-  let struck = -99, now = 0;
-  return {
-    shell, radius: RADIUS, top: MIDDLE + RADIUS,
-    set(grow, fade) { uniforms.grow.value = grow; uniforms.fade.value = fade; shell.visible = fade > 0; },
-    // x, y: 맞은 쪽 방향
-    strike(x, y) { uniforms.hit.value.set(x, y, 0).normalize(); struck = now; },
-    update(time, x) {
-      now = time;
-      if (!shell.visible) return;
-      shell.position.x = x;
-      uniforms.time.value = time;
-      uniforms.ripple.value = time - struck;
-    },
-  };
 }

@@ -75,6 +75,26 @@ button.heal:hover:not(:disabled) { background: #279149; }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 button:disabled { opacity: .4; cursor: not-allowed; }
 
+/* 도촬: 번쩍이는 빛과, 상대의 스킬이 갇힌 사진 */
+.snapflash { position: absolute; inset: 0; background: #fff; pointer-events: none; animation: snapflash .42s ease-out forwards; }
+@keyframes snapflash { 0%, 15% { opacity: .85; } to { opacity: 0; } }
+.photo {
+  position: absolute; width: 104px; padding: 7px 7px 5px; background: #fbfaf6; color: #20232d; border-radius: 3px;
+  box-shadow: 0 6px 18px #0009; text-align: center; pointer-events: none; animation: photo 1.7s ease-out forwards;
+}
+.photo img { display: block; width: 90px; height: 90px; filter: grayscale(.85) brightness(.7); }
+.photo b { display: block; margin-top: 4px; font-size: 13px; line-height: 1.25; word-break: keep-all; }
+.photo i {
+  position: absolute; left: 50%; top: 52px; width: 46px; height: 46px; transform: translate(-50%, -50%);
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 11V8a5 5 0 0 1 10 0v3' fill='none' stroke='%23141722' stroke-width='5'/%3E%3Cpath d='M7 11V8a5 5 0 0 1 10 0v3' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3Crect x='4' y='10.500' width='16' height='11' rx='2' fill='%23ffd34d' stroke='%23141722' stroke-width='1.300'/%3E%3Cpath d='M12 14.500v3.500' stroke='%23141722' stroke-width='2.200' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+@keyframes photo {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-16deg) scale(1.7); }
+  14%, 80% { opacity: 1; transform: translate(-50%, -50%) rotate(-5deg) scale(1); }
+  to { opacity: 0; transform: translate(-50%, -80%) rotate(-5deg) scale(1); }
+}
+button.sealed { border-color: #d9b23c; border-style: dashed; }
+
 @media (max-width: 600px) { .popup { font-size: 22px; } }
 
 /* 휴대폰을 세로로 들고 있으면 게임 전체를 90도 돌려서 항상 가로로 보여 준다. */

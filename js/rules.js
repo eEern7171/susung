@@ -13,7 +13,6 @@
     healUses: 3,        // 한 판에 회복할 수 있는 횟수. 회복만 하면서 버티지 못하게 한다
     critChance: 0.1,
     critMultiplier: 1.5,
-    guardBlock: 0.7,    // 배리어가 막아 주는 피해의 비율
     domainPower: 1.5,   // 영역 전개 중에 내 공격이 세지는 비율
     confuseChance: 0.2, // 혼돈에 걸린 채 공격하면 헷갈려서 자신을 때릴 확률
     confuseDamage: 10,  // 그때 스스로 입는 피해
@@ -44,11 +43,12 @@
 
   // regen: 내 차례가 올 때마다 회복하는 주력, gain: 주력 모으기로 얻는 주력 (없으면 모두와 같다)
   // passives: 늘 켜져 있는 능력. 효과는 옆의 값으로 낸다(skin은 maxHp, luck은 luck, focus는 focus, sight는 sight). 없으면 설명 화면에 '준비 중'으로 나온다
-  // blocks: 배리어가 피해를 줄여 주는 공격 횟수. 연타는 한 대를 한 번으로 친다
+  // shield: 영역이 이어지는 동안 받는 피해가 이만큼 줄어든다
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴
   // dice: 주사위 영역. 안에서 rolls 기술을 쓰면 고른 주사위도 굴린다. 3개가 같으면 영역이 깨지고 잭팟(fever)이 터진다
   // balls: 던질 때마다 BALLS에서 하나를 뽑아 행운이 찬다, luck: 쓰면 차는 행운, needLuck: 이만큼 행운이 있어야 쓸 수 있다. 영역이 잭팟 없이 사라지면 행운이 절반이 된다
   // returns: 마지막으로 쓴 뒤부터 받은 피해(stored)의 이만큼을 돌려준다, most: 돌려주는 피해의 최대, recoil: 쓴 사람도 이만큼을 입는다 (체력은 1까지만 줄고, 받은 피해로 쌓이지 않는다)
+  // seals: 상대의 스킬 하나를 무작위로 골라 상대의 차례로 이만큼 잠근다(players[].sealed), rest: 쓴 다음 내 차례로 이만큼 지나야 다시 쓸 수 있다(players[].rest)
   // sight: 시력 게이지가 가득할 때 흑섬 확률에 더해지는 값. 게이지는 상대에게 준 피해만큼 차고 줄지 않는다
   // luck: true: 행운 게이지가 있는 캐릭터, focus: 흑섬(치명타)을 터뜨릴 때마다 얻는 주력. 연타는 한 대마다 따로 얻는다
   const FIGHTERS = [
@@ -57,9 +57,8 @@
       skills: {
         punch: { name: '매콤 펀치', kind: 'melee', cost: 0, power: 10, accuracy: 1, domainCrit: true, desc: '피해 10' },
         devour: { name: '포식', kind: 'bite', cost: 30, power: 20, accuracy: 1, absorb: 0.05, noCrit: true, desc: '피해 20, 잃은 체력의 5% 회복' },
-        cancel: { name: '노이즈 캔슬링', kind: 'guard', cost: 40, blocks: 2, desc: '다음 공격 2번의 피해 70% 감소' },
         blast: { name: '대폭발', kind: 'ultimate', cost: 80, returns: 0.5, most: 60, recoil: 0.25, accuracy: 1, noCrit: true, desc: '받은 피해의 절반을 돌려주고 나도 조금 다쳐요' },
-        domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 10, accuracy: 1, turns: 3, desc: '피해 10, 3턴간 공격 1.5배' },
+        domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 10, accuracy: 1, turns: 3, shield: 0.6, desc: '피해 10, 3턴간 공격 1.5배, 받는 피해 60% 감소' },
       },
     },
     {
@@ -74,7 +73,7 @@
       name: '유현민', regen: 5, gain: 20, focus: 5, sight: 0.1, passives: { focus: { name: '몰입' }, sight: { name: '시력' } },
       skills: {
         onetwo: { name: '원 투', kind: 'onetwo', cost: 0, power: 6, blows: 2, critChance: 0.15, accuracy: 1, desc: '피해 6씩 2번' },
-        dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 40, power: 7, blows: 6, critChance: 0.2, accuracy: 1, desc: '피해 7씩 6번' },
+        dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 40, power: 7, blows: 6, critChance: 0.15, accuracy: 1, desc: '피해 7씩 6번' },
         tackle: { name: '어깨빵', kind: 'tackle', cost: 20, power: 28, critChance: 0.15, accuracy: 1, desc: '피해 28' },
         sneeze: { name: '재채기', kind: 'sneeze', cost: 80, power: 70, critChance: 0.15, accuracy: 1, desc: '피해 70' },
       },
@@ -84,6 +83,7 @@
       skills: {
         pingpong: { name: '탁구공', kind: 'ball', cost: 0, power: 6, accuracy: 1, rolls: true, balls: true, desc: '색깔에 따라 피해 6~22, 행운이 차요' },
         axel: { name: '트리플악셀', kind: 'axel', cost: 30, power: 20, accuracy: 1, rolls: true, luck: 5, desc: '피해 20, 행운 +5%' },
+        snap: { name: '도촬', kind: 'snap', cost: 10, seals: 2, rest: 4, desc: '상대 스킬 하나를 2턴간 잠금' },
         domain: { name: '영역 전개', kind: 'domain', cost: 60, dice: true, turns: 5, needLuck: 50, desc: '행운 50%부터, 5턴간 주사위 영역' },
       },
     },
@@ -96,6 +96,9 @@
   // 시력이 좋아서 늘어난 흑섬 확률
   const sightOf = (player) => (FIGHTERS[player.fighter].sight ?? 0) * player.sight / CONFIG.maxSight;
 
+  // 영역이 받는 피해를 줄여 주는 비율
+  const shieldOf = (player) => (player.domain > 0 ? FIGHTERS[player.fighter].skills.domain.shield ?? 0 : 0);
+
   // lineup: 왼쪽과 오른쪽에 서는 캐릭터의 번호
   function createBattle(seed, lineup = [0, 1]) {
     const state = {
@@ -103,7 +106,7 @@
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자
       rng: seed >>> 0,
-      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, guard: 0, stored: 0, domain: 0, dice: null, luck: 0, sight: 0, aid: 0, fever: 0, confused: 0, heals: CONFIG.healUses })),
+      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, stored: 0, domain: 0, dice: null, luck: 0, sight: 0, aid: 0, fever: 0, confused: 0, sealed: null, rest: 0, heals: CONFIG.healUses })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
@@ -124,6 +127,8 @@
       && state.players[player].energy >= actions[actionId].cost
       && (!actions[actionId].needLuck || state.players[player].luck >= actions[actionId].needLuck && !state.players[player].fever && !state.players[player].dice) // 주사위 영역이 열려 있거나 잭팟 동안에는 다시 펼칠 수 없다
       && (!actions[actionId].returns || powerOf(actions[actionId], state.players[player]) > 0) // 받은 피해가 있어야 돌려준다
+      && state.players[player].sealed?.id !== actionId // 도촬당한 스킬
+      && (!actions[actionId].rest || !state.players[player].rest)
       && (actionId !== 'heal' || state.players[player].heals > 0);
   }
 
@@ -142,7 +147,7 @@
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
-  const isAttack = (action) => !['charge', 'heal', 'guard'].includes(action.kind);
+  const isAttack = (action) => !['charge', 'heal', 'snap'].includes(action.kind);
 
   // 가장 많이 나온 눈. 주사위가 없으면 0
   const commonest = (dice) => dice.reduce((best, n) => (dice.filter((d) => d === n).length > dice.filter((d) => d === best).length ? n : best), dice[0] ?? 0);
@@ -169,7 +174,6 @@
     const halve = (who) => { who.luck = Math.floor(who.luck / 2); }; // 잭팟 없이 주사위 영역이 사라지면 행운이 절반만 남는다
     const focusUp = () => { me.energy = Math.min(CONFIG.maxEnergy, me.energy + (FIGHTERS[me.fighter].focus ?? 0)); };
     const drawBall = () => { const pull = random(state); let sum = 0; return BALLS.find((b) => pull < (sum += b.chance)) ?? BALLS[0]; };
-    let volley = false; // 공을 여러 개 던졌는지. 그러면 배리어는 이미 공마다 줄었다
     const finish = () => {
       state.winner = foe.hp <= 0 ? player : target;
       emit({ type: 'end', winner: state.winner });
@@ -194,7 +198,7 @@
     };
     const slipped = !clash && me.confused > 0 && isAttack(action) && random(state) < CONFIG.confuseChance;
     if (!slipped) me.energy -= action.cost;
-    const weaken = (damage) => Math.max(1, Math.round(damage * (foe.guard > 0 ? 1 - CONFIG.guardBlock : 1))); // 상대의 배리어가 피해를 줄인다
+    const weaken = (damage) => Math.max(1, Math.round(damage * (1 - shieldOf(foe)))); // 상대의 영역이 피해를 줄인다
 
     if (slipped) {
       const damage = CONFIG.confuseDamage;
@@ -208,9 +212,11 @@
       me.hp += amount;
       me.heals -= 1;
       emit({ type: 'heal', player, amount });
-    } else if (action.kind === 'guard') {
-      me.guard = action.blocks;
-      emit({ type: 'guard', player });
+    } else if (action.kind === 'snap') {
+      const { skills } = FIGHTERS[foe.fighter], ids = Object.keys(skills).filter((id) => !skills[id].rest || !foe.rest); // 어차피 쉬고 있는 스킬은 고르지 않는다
+      const id = ids[Math.floor(random(state) * ids.length)];
+      foe.sealed = { id, turns: action.seals };
+      emit({ type: 'snap', player, target, id });
     } else if (action.kind === 'domain') {
       let won = true;
       if (clash) { // 점수가 똑같으면 남은 체력(%)과 주력을 더한 값이 큰 쪽이 이긴다. 그것도 같으면 먼저 펼친 쪽이 버틴다
@@ -236,24 +242,19 @@
       for (let i = 0; i < CONFIG.feverBalls; i++) {
         const ball = drawBall(), crit = random(state) < CONFIG.feverCrit;
         const damage = weaken(powerOf(ball, me) * (crit ? CONFIG.critMultiplier : 1) * boost);
-        const blocked = foe.guard > 0;
-        if (blocked) foe.guard -= 1;
         hurt(foe, damage);
-        hits.push({ damage, crit, blocked, hp: foe.hp, guard: foe.guard, energy: me.energy, ball: ball.id });
+        hits.push({ damage, crit, hp: foe.hp, energy: me.energy, ball: ball.id });
       }
       const last = hits[hits.length - 1];
-      volley = true;
       emit({ type: 'attack', player, target, actionId, hit: true, crit: last.crit, damage: hits.reduce((sum, h) => sum + h.damage, 0), absorbed: 0, hits, ball: last.ball, luck: 0, energy: 0 }); // 행운은 이미 가득하다
     } else if (action.blows) {
       const hits = [], { energy } = me;
       for (let i = 0; i < action.blows; i++) {
         const crit = random(state) < flash;
         const damage = weaken(action.power * (crit ? CONFIG.critMultiplier : 1) * boost);
-        const blocked = foe.guard > 0;
-        if (blocked) foe.guard -= 1; // 배리어는 한 대마다 한 번씩 줄어든다
         hurt(foe, damage);
         if (crit) focusUp();
-        hits.push({ damage, crit, blocked, hp: foe.hp, guard: foe.guard, energy: me.energy }); // hp, guard, energy: 이 한 대 뒤 상대의 체력과 배리어, 내 주력
+        hits.push({ damage, crit, hp: foe.hp, energy: me.energy }); // hp, energy: 이 한 대 뒤 상대의 체력과 내 주력
       }
       const damage = hits.reduce((sum, h) => sum + h.damage, 0);
       emit({ type: 'attack', player, target, actionId, hit: true, crit: hits[hits.length - 1].crit, damage, absorbed: 0, hits, sight: see(), energy: me.energy - energy }); // energy: 몰입으로 얻은 주력
@@ -265,7 +266,7 @@
       let damage = 0, absorbed = 0, recoil = 0;
       if (hit) {
         damage = powerOf(ball || action, me) * (crit ? CONFIG.critMultiplier : 1) * boost;
-        if (action.recoil) recoil = Math.min(me.hp - 1, Math.round(Math.round(damage) * action.recoil)); // 상대의 배리어와 상관없다
+        if (action.recoil) recoil = Math.min(me.hp - 1, Math.round(Math.round(damage) * action.recoil)); // 상대의 영역이 피해를 줄여도 그대로다
         damage = weaken(damage);
         hurt(foe, damage);
         me.hp -= recoil;
@@ -312,8 +313,11 @@
       if (me.fever > 0 && --me.fever === 0) me.luck = 0; // 잭팟이 끝나면 행운도 다 쓴 것이다
     }
 
-    // 상대 차례 시작: 내 공격을 막은 배리어의 횟수가 줄고(연타는 위에서 이미 줄었다), 상대가 주력을 회복한다.
-    if (isAttack(action) && !action.blows && !volley && !slipped) foe.guard = Math.max(0, foe.guard - 1);
+    if (me.sealed && --me.sealed.turns === 0) me.sealed = null;
+    if (action.rest) me.rest = action.rest;
+    else if (me.rest > 0) me.rest -= 1;
+
+    // 상대 차례 시작: 상대가 주력을 회복한다.
     state.turn += 1;
     state.current = target;
     foe.energy = Math.min(CONFIG.maxEnergy, foe.energy + (FIGHTERS[foe.fighter].regen ?? CONFIG.energyPerTurn));
@@ -331,7 +335,7 @@
   function readyPractice(state, player) {
     state.turn = 1;
     state.current = player;
-    Object.assign(state.players[player], { energy: CONFIG.maxEnergy, hp: maxHpOf(state.players[player].fighter), stored: 2 * CONFIG.maxHp }); // 더미는 때리지 않으니 받은 피해도 늘 가득 모여 있다
+    Object.assign(state.players[player], { energy: CONFIG.maxEnergy, hp: maxHpOf(state.players[player].fighter), rest: 0, stored: 2 * CONFIG.maxHp }); // 더미는 때리지 않으니 받은 피해도 늘 가득 모여 있다
     const dummy = state.players[1 - player];
     Object.assign(dummy, { hp: maxHpOf(dummy.fighter), energy: 0 });
     return state;
@@ -342,12 +346,11 @@
     return readyPractice(state, player);
   }
   function practiceTurn(oldState, actionId, picks) {
-    // 더미는 행동하지 않으니, 배리어와 더미의 혼돈은 내가 행동할 때마다 하나씩 줄어든다.
+    // 더미는 행동하지 않으니, 더미의 혼돈과 잠긴 스킬은 내가 행동할 때마다 하나씩 줄어든다.
     const before = JSON.parse(JSON.stringify(oldState));
-    const mine = before.players[oldState.current];
-    mine.guard = Math.max(0, mine.guard - 1);
     const dummy = before.players[1 - oldState.current];
     dummy.confused = Math.max(0, dummy.confused - 1);
+    if (dummy.sealed && --dummy.sealed.turns === 0) dummy.sealed = null;
     const { state, events } = takeTurn(before, actionId, picks);
     readyPractice(state, oldState.current);
     events[events.length - 1].players = JSON.parse(JSON.stringify(state.players));
@@ -365,14 +368,14 @@
       if (a.kind === 'charge') weight = me.energy >= 80 ? 0 : 3;
       else if (a.kind === 'heal') weight = maxHpOf(me.fighter) - me.hp < a.heal ? 0 : 5 * (1 - me.hp / maxHpOf(me.fighter)); // 많이 다쳤을수록 자주
       else if (a.kind === 'domain') weight = isClash(state, id) ? 14 : me.domain > 0 ? 0 : a.needLuck && me.luck < 80 ? 2 : 8; // 행운이 많이 찰 때까지 되도록 기다린다
-      else if (a.kind === 'guard') weight = foe.energy >= 70 && me.guard === 0 ? 3 : 0; // 상대가 큰 기술을 쓸 수 있을 때만 막는다
+      else if (a.kind === 'snap') weight = foe.energy >= 60 && !me.dice && !me.fever ? 0.4 : 0.05; // 한 차례를 쓰므로, 상대가 큰 기술을 쓸 수 있을 때만 가끔 쓴다
       else {
         const volley = a.balls && me.fever > 0, blows = volley ? CONFIG.feverBalls : a.blows || 1;
-        const power = (volley ? BALLS.reduce((sum, b) => sum + b.chance * b.power, 0) : powerOf(a, me)) * blows, blocked = Math.min(foe.guard, blows) / blows; // blocked: 배리어에 막히는 비율
+        const power = (volley ? BALLS.reduce((sum, b) => sum + b.chance * b.power, 0) : powerOf(a, me)) * blows, shield = shieldOf(foe);
         weight = 1 + power / 10;
-        if (blocked > 0.5 && a.cost) weight *= 0.2; // 배리어에는 주력을 아낀다
+        if (shield && a.cost) weight *= 0.4; // 피해가 줄어드는 동안에는 주력을 아낀다
         if (a.returns && power < a.most * 0.6) weight *= 0.2; // 되도록 많이 모은 다음에 돌려준다
-        if (power * (1 - CONFIG.guardBlock * blocked) >= foe.hp) weight += 12;
+        if (power * (1 - shield) >= foe.hp) weight += 12;
       }
       if (me.confused > 0 && !isAttack(a)) weight *= 1.5; // 혼돈일 때는 공격을 조금 아낀다
       if (me.domain > 0 && (a.kind === 'charge' || a.kind === 'heal')) weight *= me.dice ? 0.1 : 0.4; // 영역이 열려 있을 때는 공격을 서두른다
@@ -383,7 +386,7 @@
     return options.find((o) => o.weight > 0).id;
   }
 
-  const Rules = { CONFIG, BALLS, FIGHTERS, maxHpOf, powerOf, sightOf, bestRoll, createBattle, getActions, canUse, isClash, takeTurn, createPractice, practiceTurn, chooseAi };
+  const Rules = { CONFIG, BALLS, FIGHTERS, maxHpOf, powerOf, sightOf, shieldOf, bestRoll, createBattle, getActions, canUse, isClash, takeTurn, createPractice, practiceTurn, chooseAi };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

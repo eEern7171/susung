@@ -163,6 +163,17 @@
     rip: { turn: 0.05, spine: -0.1, twist: -0.3, armL: -1.1, foreL: -0.8, armR: -1.0, foreR: -0.9, armLz: 0.5, armRz: 0.5, legL: -0.7, shinL: 0.6, legR: 0.35, shinR: 0.6, head: -0.45, headY: -0.3 },
     grabbed: { turn: 0.15, spine: -0.16, twist: 0.2, armL: -1.5, foreL: -1.1, armR: -0.9, foreR: -1.5, armLz: 0.5, armRz: 0.6, legL: -0.5, shinL: 0.55, legR: 0.25, shinR: 0.6, head: -0.25, headY: 0.3 },
     grabbedTo: { turn: 0.15, spine: -0.24, twist: -0.22, armL: -1.0, foreL: -1.5, armR: -1.5, foreR: -1.1, armLz: 0.65, armRz: 0.5, legL: -0.35, shinL: 0.6, legR: 0.35, shinR: 0.45, head: -0.35, headY: -0.25 },
+    // 옆구리 차기: 왼발을 딛고 오른 무릎을 옆으로 접어 든다 → 다리를 펴며 옆에서 감아 찬다 → 발을 거둔다
+    kickLoad: { turn: 0.5, spine: 0.02, twist: -0.4, lean: 0.12, legL: -0.12, shinL: 0.3, legR: -0.65, shinR: 1.85, sideR: 0.75, openR: -1, armL: -1.1, foreL: -1.6, armR: -0.5, foreR: -1.7, armRz: 0.4, toeR: 1.9 },
+    kickHit: { turn: -0.05, spine: -0.2, twist: 0.4, lean: 0.42, legL: 0.12, shinL: 0.12, legR: -1.62, shinR: 0.08, sideR: 0.08, openR: -1.1, armL: -0.95, foreL: -1.9, armR: 0.55, foreR: -0.35, armLz: 0.15, armRz: 0.6, head: 0.1, tip: -0.2, toeR: -0.7 },
+    kickEnd: { turn: -0.2, spine: -0.18, twist: 0.5, lean: 0.45, legL: 0.12, shinL: 0.14, legR: -1.6, shinR: 0.16, sideR: -0.12, openR: -1.1, armL: -0.95, foreL: -1.9, armR: 0.7, foreR: -0.3, armLz: 0.15, armRz: 0.65, head: 0.1, tip: -0.2, toeR: -0.6 },
+    kickBack: { turn: 0.2, spine: 0, twist: 0.1, lean: 0.2, legL: -0.1, shinL: 0.3, legR: -1, shinR: 1.7, sideR: 0.3, openR: -0.6, armL: -0.95, foreL: -1.8, armR: -0.3, foreR: -1.2, armRz: 0.35, toeR: 1.4 },
+    hurtSide: { turn: 0.12, spine: 0.1, lean: 0.5, armL: -0.2, foreL: -1.7, armR: -0.8, foreR: -0.7, armLz: 0.1, armRz: 0.7, legL: -0.35, shinL: 0.5, legR: 0.2, shinR: 0.35, sideR: 0.15, head: 0.2, tip: 0.2 }, // 차인 옆구리 쪽으로 꺾인다
+    // 좆채: 왼손에 캔을 들고 오른손으로 재료를 넣고 → 두 손으로 잡아 흔든다. 던질 때는 탁구공 던지기 자세를 쓴다.
+    pick: { turn: 0.35, spine: 0.04, armL: -0.75, foreL: -1.3, armR: -1.75, foreR: -1.25, armLz: -0.05, armRz: 0.1, legL: -0.3, shinL: 0.35, legR: 0.25, shinR: 0.2, head: 0.05 },
+    putIn: { turn: 0.35, spine: 0.12, armL: -0.75, foreL: -1.3, armR: -1.35, foreR: -1.25, armLz: -0.05, armRz: -0.05, legL: -0.32, shinL: 0.42, legR: 0.25, shinR: 0.28, head: 0.22 },
+    shakeUp: { turn: 0.25, spine: -0.08, armL: -1.55, foreL: -1.5, armR: -1.55, foreR: -1.5, armLz: -0.12, armRz: -0.12, legL: -0.3, shinL: 0.3, legR: 0.25, shinR: 0.15, head: -0.05, hop: 0.03 },
+    shakeDown: { turn: 0.25, spine: 0.2, armL: -0.8, foreL: -1.35, armR: -0.8, foreR: -1.35, armLz: -0.12, armRz: -0.12, legL: -0.4, shinL: 0.6, legR: 0.28, shinR: 0.5, head: 0.15 },
     // 헤드셋을 쓰고 버티는 자세
     brace: { turn: 0.15, spine: 0.12, armL: -1.0, foreL: -1.7, armR: -0.8, foreR: -1.8, armLz: 0.3, armRz: 0.3, legL: -0.45, shinL: 0.6, legR: 0.35, shinR: 0.45, head: 0.1 },
     // 혼돈: 좌우로 비틀거리다가 → 주먹을 들고 → 자기 얼굴을 때린다.
@@ -251,16 +262,13 @@
     { face: 5, skin: 0xe6b08a, height: 169 / 175, build: { waist: 1.05, chest: 1.36, limb: 1.12, sleeve: 1.3, arm: 1.75, pecs: 0.035, neck: 1.4, head: 1, hand: 1.15 }, top: 'shirt', hair: sweptHair(64, 1) },
     // 짧고 삐죽한 머리
     { face: 2, skin: 0xd99c70, height: 1, build: { belly: 1.52, chest: 1.29, limb: 1.27, arm: 1.6, head: 1.08 }, top: 'polo', chips: true, hair: sweptHair(29, 0.95) },
-  ];
-  // 아직 스킬이 없는 캐릭터. 캐릭터 설명에만 나온다. 스킬이 생기면 rules.js의 FIGHTERS로 옮긴다.
-  const NEWCOMERS = [
-    { // 가운데에서 갈라진 갈색 머리
-      name: '천재영',
-      look: { face: 3, skin: 0xe8b48e, height: 180 / 175, top: 'shirt', hair: { seed: 37, color: [0.075, 0.036, 0.018], length: 1.08, lift: 1.5, flick: 0.6,
+    // 가운데에서 갈라진 갈색 머리
+    { face: 3, skin: 0xe8b48e, height: 180 / 175, top: 'shirt', hair: { seed: 37, color: [0.075, 0.036, 0.018], length: 1.08, lift: 1.5, flick: 0.6,
         fringe: [[-0.95, 1.6, 0.05, -0.25], [-0.62, 1.52, 0.05, -0.5], [-0.32, 1.36, 0.048, -0.68], [-0.1, 1.12, 0.044, -0.72],
           [0.1, 1.12, 0.044, 0.72], [0.32, 1.36, 0.048, 0.68], [0.62, 1.52, 0.05, 0.5], [0.95, 1.6, 0.05, 0.25]] } },
-    },
   ];
+  // 아직 스킬이 없는 캐릭터 { name, look }. 캐릭터 설명에만 나온다. 스킬이 생기면 rules.js의 FIGHTERS와 위의 LOOKS로 옮긴다.
+  const NEWCOMERS = [];
   // 캐릭터 설명에 나오는 모두. 앞쪽은 FIGHTERS와 번호가 같다.
   const ROSTER = [...FIGHTERS.map((fighter, i) => ({ ...fighter, look: LOOKS[i] })), ...NEWCOMERS];
   // index: 서는 자리 (0 왼쪽, 1 오른쪽), who: ROSTER의 번호
@@ -499,6 +507,18 @@
         me.finger.scale.y = Math.max(0.01, out);
         me.finger.position.y = -0.47 - 0.13 * out;
       }
+      if (!landed && t >= hit) { landed = true; onHit(); }
+    });
+  }
+  // 천재영의 옆구리 차기. 파고들어 오른 다리를 옆에서 감아 찬다. 발이 닿는 순간 onHit이 불린다.
+  function sideKick(me, foe, onHit) {
+    const hit = 690, end = 1560, at = (d) => foe.homeX - me.facing * d, { clock, total } = hitStop([[hit, 80, 170]]);
+    const move = flow(me, [[0, 'idle', me.homeX], [200, 'stride', at(2.9)], [400, 'guard', at(1.85)], [560, 'kickLoad', at(1.6)], [hit, 'kickHit', at(1.38)],
+      [790, 'kickEnd', at(1.36)], [960, 'kickBack', at(1.45)], [1130, 'guard', at(1.75)], [1330, 'back', at(3)], [end, 'idle', me.homeX]]);
+    let landed = false;
+    return tween(end + total, (u) => {
+      const t = clock(u * (end + total));
+      move(t);
       if (!landed && t >= hit) { landed = true; onHit(); }
     });
   }
@@ -743,6 +763,52 @@
           else whiteHit(me, foe, 0.4, foe.isDummy ? 1.4 : 1.75, 200); // 다음 공이 닿기 전에 끝난다
         });
       });
+    }, true);
+  }
+  // 천재영의 좆채. 캔에 재료를 하나씩 넣고 흔들어 섞은 다음 힘껏 던진다. 캔이 맞는 순간 onHit이 불린다.
+  const jar = buildCan(THREE, scene, FRONT);
+  const GOODS = ['브라우니', '파채', '프로틴파우더', '육포', '사이다'];
+  const MIX = { first: 330, each: 270, pour: 430, shake: 1900, out: 2700, fly: 290 };
+  function throwMix(me, foe, onHit) {
+    const { resets, homeX, facing } = me, { first, each, pour, shake: mixing, out, fly } = MIX, hit = out + fly, end = hit + jar.BURST, at = (d) => homeX + facing * d;
+    const times = GOODS.map((_, i) => first + i * each), shakes = [0, 1, 2, 3, 4, 5].map((i) => [mixing + 60 + i * 80, i % 2 ? 'shakeDown' : 'shakeUp', at(0.05)]);
+    const move = flow(me, [[0, 'idle', homeX], [first - 60, 'pick', homeX], ...times.slice(0, 4).flatMap((t) => [[t + 150, 'putIn', at(0.03)], [t + each - 50, 'pick', homeX]]), [times[4] + 120, 'putIn', at(0.03)], [times[4] + pour, 'putIn', at(0.03)],
+      ...shakes, [out - 240, 'pitch', at(-0.1)], [out - 110, 'pitch', at(-0.05)], [out, 'pitchOut', at(0.45)], [out + 130, 'pitchEnd', at(0.6)], [out + 420, 'guard', at(0.35)], [end, 'idle', homeX]]);
+    const left = new THREE.Vector3(), right = new THREE.Vector3(), spot = new THREE.Vector3(), goal = new THREE.Vector3(foe.homeX - facing * 0.26, foe.isDummy ? 1.4 : faceOf(foe), 0);
+    let put = -1, thrown = false, landed = false;
+    jar.start();
+    return tween(end, (u) => {
+      if (me.resets !== resets) return jar.stop();
+      const t = u * end;
+      move(t);
+      if (t < out) {
+        me.root.updateWorldMatrix(true, true);
+        handOf(me, 0, left);
+        handOf(me, 1, right);
+        const both = Math.max(0, Math.min(1, (t - mixing + 60) / 120)), swap = Math.max(0, Math.min(1, (t - out + 330) / 110)); // 왼손 → 두 손 → 오른손
+        spot.copy(left).lerp(right, both * 0.5 + swap * 0.5);
+        spot.y += 0.14 * (1 - swap) + 0.08 * swap;
+        spot.x += facing * 0.05;
+        jar.hold(spot, -facing * (0.12 * both + 0.5 * swap), Math.min(1, t / 200));
+        jar.fill(Math.min(1, (t - first) / (times[4] + pour - first)));
+        times.forEach((from, i) => jar.drop(i, (t - from) / (i === 4 ? pour : each)));
+        const now = times.findLastIndex((from) => t >= from);
+        if (now > put) { put = now; say(`${GOODS.slice(0, now + 1).join(', ')}${now === 4 ? '!' : '…'}`); }
+        const mixed = Math.max(0, Math.min(1, (t - times[4] - 200) / 250));
+        jar.fizz(mixed, t / 1000);
+        if (t > mixing && t < out - 260) shake = Math.max(shake, 0.05);
+        return;
+      }
+      if (!thrown) {
+        thrown = true;
+        jar.fizz(0, 0);
+        jar.leave(spot);
+        say('좆채 완성! 받아라!');
+      }
+      if (t < hit) return jar.fly(goal, (t - out) / fly, facing);
+      if (!landed) { landed = true; jar.crash(goal, -facing); onHit(); }
+      jar.splash(t - hit);
+      if (u === 1) jar.stop();
     }, true);
   }
   // 임용현의 트리플악셀. 발레하듯 다가가 뛰어올라 세 바퀴 반을 돌고, 등을 돌린 채 뒤로 길게 뻗은 다리로 찬다. 닿는 순간 onHit이 불린다.
@@ -1596,7 +1662,10 @@
     };
     say(`${nameOf(e.player)}의 ${action.name}!`);
     let returning = null; // 때리고 돌아오는 것까지 한 동작인 공격
-    if (action.kind === 'jab') {
+    if (action.kind === 'kick') {
+      setShot(foe.homeX, { weight: 0.6, in: 0.3, swing: 0.7, up: -0.75, roll: 0.03 });
+      await new Promise((landed) => { returning = sideKick(me, foe, landed); });
+    } else if (action.kind === 'jab') {
       setShot(foe.homeX, { weight: 0.6, in: 0.36, swing: 0.85, up: -0.8, roll: 0.03 });
       await new Promise((landed) => { returning = straightPunch(me, foe, landed, 0.3); });
     } else if (action.kind === 'frenzy') {
@@ -1618,6 +1687,10 @@
     } else if (action.kind === 'gnaw') {
       setShot(foe.homeX, { weight: 0.55, in: 0.32, swing: 0.85, up: -0.7, roll: 0.04 });
       await new Promise((landed) => { returning = gnawAt(me, foe, landed); });
+    } else if (action.kind === 'can') {
+      setShot(me.homeX, { weight: 0.66, in: 0.34, swing: 0.6, up: -0.6, tilt: 0.1 });
+      wait(MIX.out - 130).then(() => setShot(foe.homeX, { weight: 0.55, in: 0.26, swing: 0.3, up: -0.6, roll: 0.03 }));
+      await new Promise((landed) => { returning = throwMix(me, foe, landed); });
     } else if (action.kind === 'sneeze') {
       setShot(me.homeX, { weight: 0.6, in: 0.36, swing: 0.55, up: -0.75 });
       wait(ACHOO - 110).then(() => setShot(0, { weight: 0.5, in: 0.14, swing: 0.3, up: -0.7, roll: 0.04 }));
@@ -1643,7 +1716,7 @@
     }
 
     // 치명타는 모두 흑섬이다. 매콤 펀치만 화면을 가리는 장면이 처음부터 다 나온다.
-    if (e.crit) await blackFlash(me, foe, false, action.kind !== 'melee', ['jab', 'tackle', 'riposte'].includes(action.kind) ? 1.5 : undefined, action.kind === 'ball' && e.hits?.[0].crit ? 2 : 0);
+    if (e.crit) await blackFlash(me, foe, false, action.kind !== 'melee', ['jab', 'kick', 'tackle', 'riposte'].includes(action.kind) ? 1.5 : undefined, action.kind === 'ball' && e.hits?.[0].crit ? 2 : 0);
     showStatus(e.recoil ? e.players.map((p, k) => (k === e.player ? { ...p, hp: p.hp + e.recoil } : p)) : e.players);
     if (e.hit) {
       popupBlow(e.target, e.hits?.at(-1) ?? e, action.kind === 'onetwo' || action.kind === 'ball' && e.hits ? 60 : 0);
@@ -1661,11 +1734,11 @@
       hitKick(action.kind === 'ultimate' || e.crit || rolling || ram ? 1.6 : 1);
       const big = action.kind === 'ultimate';
       const effects = action.kind === 'sneeze' ? wait(420) : ['bite', 'gnaw'].includes(action.kind) || e.crit ? null
-        : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' || action.kind === 'ball' ? 0.45 : action.kind === 'axel' ? 0.8 : 0.65, (rolling || onetwo || action.rolls) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
+        : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' || action.kind === 'kick' || action.kind === 'ball' ? 0.45 : action.kind === 'axel' ? 0.8 : 0.65, (rolling || onetwo || action.rolls) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
       if (returning && !foe.isDummy) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         const alive = e.players[e.target].hp > 0;
-        await Promise.all([ram ? flyBack(foe, me.facing, alive) : onetwo ? reel(foe, me.facing, alive, 'hurtHead', 1, 1, hurtMix(0, 0.55)) : rolling ? reel(foe, me.facing, alive, hooked(HOOK_END, 1.3), 1.15, 1.5, hurtMix(-HOOK_END * 0.3, 0.6)) : reel(foe, me.facing, alive, bite || ['jab', 'riposte', 'gnaw'].includes(action.kind) ? 'hurtBody' : 'hurtHead', pace, 1, action.kind === 'gnaw' ? 'grabbed' : 'idle'), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
+        await Promise.all([ram ? flyBack(foe, me.facing, alive) : onetwo ? reel(foe, me.facing, alive, 'hurtHead', 1, 1, hurtMix(0, 0.55)) : rolling ? reel(foe, me.facing, alive, hooked(HOOK_END, 1.3), 1.15, 1.5, hurtMix(-HOOK_END * 0.3, 0.6)) : reel(foe, me.facing, alive, action.kind === 'kick' ? 'hurtSide' : bite || ['jab', 'riposte', 'gnaw'].includes(action.kind) ? 'hurtBody' : 'hurtHead', pace, 1, action.kind === 'gnaw' ? 'grabbed' : 'idle'), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
       } else {
         const recoil = foe.homeX + me.facing * 0.35;
         const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
@@ -2174,6 +2247,7 @@
     showDomain(false);
     pongs.forEach((pong) => pong.stop());
     gnaw.stop();
+    jar.stop();
     dice.hide();
     resize();
     $('home').hidden = false;
@@ -2240,6 +2314,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '이제 천재영으로 대전할 수 있어요! 기본 공격 옆구리 차기와, 캔에 브라우니, 파채, 프로틴파우더, 육포, 사이다를 섞어 던지는 좆채가 생겼어요.',
       '임용현의 도촬을 쓰고 나서 내 차례가 4번이 아니라 3번만 지나면 다시 쓸 수 있어요.',
       '유경빈에게 깨물기 스킬이 생겼어요. 주력 40으로 피해 18을 주고, 상대는 3턴 동안 출혈로 차례마다 7씩 더 다쳐요.',
       '캐릭터를 고를 때 프로필 사진이 기울어지고 작아지던 문제를 고쳤어요.',
@@ -2420,6 +2495,7 @@
     $('shards').hidden = true;
     pongs.forEach((pong) => pong.stop());
     gnaw.stop();
+    jar.stop();
     dice.hide();
     glide = null;
     $('popups').replaceChildren();

@@ -90,6 +90,13 @@
         domain: { name: '영역 전개', kind: 'domain', cost: 60, dice: true, turns: 5, needLuck: 50, desc: '행운 50%부터, 5턴간 주사위 영역' },
       },
     },
+    {
+      name: '천재영',
+      skills: {
+        kick: { name: '옆구리 차기', kind: 'kick', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
+        mix: { name: '좆채', kind: 'can', cost: 40, power: 35, accuracy: 1, desc: '피해 35' },
+      },
+    },
   ];
 
   const maxHpOf = (fighter) => FIGHTERS[fighter].maxHp ?? CONFIG.maxHp;

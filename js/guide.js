@@ -6,7 +6,7 @@ const Guide = (() => {
   const hurt = (n) => `피해 *${n}*${[2, 4, 5, 9].includes(n % 10) ? '를' : '을'}`;
 
   // 이름 아래에 금색으로 나오는 별명
-  const TITLES = { 양형우: '위고비를 이긴 자', 유경빈: '혼돈을 부르는 자', 유현민: '멈추지 않는 복서', 임용현: '야추를 노리는 자' };
+  const TITLES = { 양형우: '위고비를 이긴 자', 유경빈: '혼돈을 부르는 자', 유현민: '멈추지 않는 복서', 임용현: '야추를 노리는 자', 천재영: '금단의 요리사' };
 
   const TEXTS = {
     양형우: {
@@ -35,6 +35,10 @@ const Guide = (() => {
     snap: (a) => `딴청을 부리다가 큼직한 패드를 꺼내 상대를 찰칵 찍어요. 상대의 스킬 하나가 *무작위*로 사진에 갇혀서 *${a.seals}턴* 동안 쓸 수 없어요. 쓰고 나면 내 차례가 *${a.rest}번* 지나야 다시 쓸 수 있어요.`,
     domain: (a) => `행운이 *${a.needLuck}%* 이상일 때 *${a.turns}턴* 동안 주사위 영역을 펼쳐요. 1번이나 2번 스킬을 쓸 때마다 내가 고른 주사위를 굴려요. 3개가 모두 같은 숫자면 *잭팟*!\n`
       + `*잭팟 보상 (${CONFIG.feverTurns}턴)*\n· 행운 *${CONFIG.maxLuck}%*, 주력 늘 가득\n· 공격력 *${CONFIG.feverPower}배*, 탁구공을 *${CONFIG.feverBalls}개*씩 던지고 흑섬 확률 ${percent(CONFIG.feverCrit)}\n· 터지자마자 체력 *${CONFIG.jackpotHeal}*, 내 차례마다 *${CONFIG.feverHeal}* 회복\n잭팟 없이 끝나면 행운이 *절반*만 남아요.`,
+  };
+  TEXTS.천재영 = {
+    kick: (a) => `파고들어 오른 다리를 크게 돌려서 상대의 *옆구리*를 차요. ${hurt(a.power)} 줘요.`,
+    mix: (a) => `캔에 *브라우니, 파채, 프로틴파우더, 육포, 사이다*를 넣고 마구 흔들어 섞은 다음 상대에게 던져요. 맞으면 내용물이 터져 나와서 ${hurt(a.power)} 줘요.`,
   };
   const COMMON = {
     charge: (a, { regen = CONFIG.energyPerTurn }) => `공격하지 않고 주력을 *${a.gain}* 모아요. 이것과 따로, 내 차례가 올 때마다 주력이 *${regen}*씩 저절로 차요.`,
@@ -151,6 +155,15 @@ const Guide = (() => {
     snap: draw('#120a26', '#5b3aa0', `<path d="M39 21L64 2v42z" fill="#fff6c9" opacity=".35" ${GLOW}/><rect x="4" y="10" width="45" height="36" rx="4" fill="#d5dae6" stroke="#20232d" stroke-width="2"/><rect x="8" y="14" width="37" height="28" rx="1.500" fill="#1d4f86"/><g fill="#f2f6ff"><circle cx="22" cy="23.500" r="4.500"/><path d="M13 40c0-7 4-10 9-10s9 3 9 10z"/></g><path d="M11 21v-4h4M11 35v4h4" fill="none" stroke="#ffd34d" stroke-width="1.800"/><polygon points="${star(39, 21, 8, 13, 4)}" fill="#fff" ${GLOW}/><polygon points="${star(39, 21, 8, 12, 3.500)}" fill="#fffbe0"/>`
       + '<path d="M41 47v-4a6 6 0 0 1 12 0v4" fill="none" stroke="#140a26" stroke-width="7"/><path d="M41 47v-4a6 6 0 0 1 12 0v4" fill="none" stroke="#fff" stroke-width="3"/><rect x="36.500" y="46" width="21" height="14" rx="2.500" fill="#ffd34d" stroke="#140a26" stroke-width="2"/><path d="M47 51v4" stroke="#140a26" stroke-width="3" stroke-linecap="round"/>'),
     domain: draw('#7d8796', '#f4f6fa', `<circle cx="32" cy="34" r="22" fill="#ffd34d" ${GLOW} opacity=".8"/>${die(18, 24, 24, -14, 6)}${die(46, 23, 24, 12, 6)}${die(32, 45, 25, -4, 6)}`),
+  };
+  ART.천재영 = {
+    // 옆구리 차기: 옆으로 휘둘러 옆구리에 꽂히는 다리
+    kick: draw('#0a1626', '#3f6f9c', `<path d="M4 50c8-26 24-36 42-34" fill="none" stroke="#a9d8ff" stroke-width="7" stroke-linecap="round" opacity=".7" ${GLOW}/><polygon points="${star(47, 27, 6, 16, 9)}" fill="#fff" ${GLOW}/>`
+      + '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M20 24l4 16M24 40l22-12M24 40l-3 18M20 26l-9 9M21 27l9 4" stroke="#0a1626" stroke-width="10"/><path d="M20 24l4 16" stroke="#f4f6fa" stroke-width="7"/><path d="M24 40l20-11M24 40l-3 16" stroke="#3b4a66" stroke-width="6"/><path d="M45 29l2-5M20 57h5" stroke="#fff" stroke-width="5"/><path d="M20 26l-9 9M21 27l9 4" stroke="#e8b48e" stroke-width="4.500"/></g><circle cx="18" cy="15" r="7.500" fill="#e8b48e" stroke="#0a1626" stroke-width="2"/><path d="M10.500 15a7.500 7.500 0 0 1 15 0q-4-4-7.500-4t-7.500 4z" fill="#6b4024"/>'),
+    // 좆채: 거품이 넘치는 초록 캔
+    mix: draw('#0b2412', '#4d9a3a', `<ellipse cx="32" cy="34" rx="22" ry="25" fill="#e9ffb0" opacity=".6" ${GLOW}/><g transform="rotate(12 32 34)" stroke="#0c1f12" stroke-width="1.800" stroke-linejoin="round">`
+      + '<path d="M17 20h30v33q-15 7-30 0z" fill="#12803f"/><path d="M17 47q15 7 30 0v6q-15 7-30 0z" fill="#c4c9d0"/><ellipse cx="32" cy="20" rx="15" ry="4.500" fill="#4b3320"/><ellipse cx="32" cy="34" rx="10.500" ry="7" fill="#ffd0cd"/><ellipse cx="32" cy="34" rx="7" ry="4.200" fill="#b8443f"/>'
+      + '<g fill="#fff7de" stroke-width="1.400"><circle cx="21" cy="17" r="5"/><circle cx="30" cy="13" r="6.500"/><circle cx="40" cy="16" r="5.500"/><circle cx="18" cy="24" r="3"/></g><path d="M36 9l5-7M41 12l9-6" fill="none" stroke="#8fe06a" stroke-width="3" stroke-linecap="round"/></g>'),
   };
   const COMMON_ART = {
     skin: draw('#1c0a04', '#8a4a22', `<path d="M32 5l23 8v17c0 15-10 24-23 30C19 54 9 45 9 30V13z" fill="#ff9d4d" ${GLOW}/><path d="M32 5l23 8v17c0 15-10 24-23 30C19 54 9 45 9 30V13z" fill="#7a3f1c" stroke="#2a1206" stroke-width="2"/><path d="M32 11l17 6v13c0 11-7 18-17 23-10-5-17-12-17-23V17z" fill="url(#skin)"/>`

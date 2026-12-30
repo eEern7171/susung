@@ -252,6 +252,7 @@ const last = (x) => x.events[x.events.length - 1];
     check('다른 캐릭터는 흑섬으로 주력을 얻지 않는다', [[0, 'punch'], [1, 'punch'], [3, 'pingpong']].every(([who, id]) => tries(who, id, 40, (e) => e.energy !== 0 || e.players[0].energy !== 40) === 0));
     check('버프·너프 기록은 모두 있는 종류와 스킬을 가리킨다', R.FIGHTERS.every((f, who) => Patches.of(f.name).length > 0 && Patches.of(f.name).every(([day, rows]) => day && rows.every(([kind, id, text, name]) => Patches.KINDS[kind] && text && (name || f.passives?.[id] || R.getActions(who)[id])))));
     check('기술 순서: 원 투, 뎀프시롤, 어깨빵, 재채기', Object.values(R.FIGHTERS[2].skills).map((a) => a.name).join() === '원 투,뎀프시롤,어깨빵,재채기');
+    check('천재영은 옆구리 차기와 좆채를 쓰고 체력은 200', Object.values(R.FIGHTERS[4].skills).map((a) => a.name + a.power).join() === '옆구리 차기12,좆채35' && R.maxHpOf(4) === 200);
   }
   check('유현민의 자동 대전 1500판이 정상 종료', ok);
   lines.push(`유현민 승률: 상대 양형우 / 유경빈 = ${wins.map((n) => (n / 7.5).toFixed(0) + '%').join(' / ')}`);

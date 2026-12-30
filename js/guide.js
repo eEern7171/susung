@@ -43,8 +43,8 @@ const Guide = (() => {
   TEXTS.우지율 = {
     flick: () => '한 손을 상대의 이마에 대고 *새끼손가락부터 검지까지* 차례로 튕겨요.',
     cowbell: () => '검은 *카우벨*을 자기 머리에 부딪쳐 *공명*을 일으키고, 울리는 카우벨로 상대를 때려요.',
-    titan: (a, { skills }) => `자기 손을 깨물어 천장을 뚫는 *초대형 거인*으로 변신해요. *${a.giant}턴* 동안 스킬이 *꿀밤*(피해 ${skills.knuckle.power})과 *밟기*(주력 ${skills.stomp.cost}, 피해 ${skills.stomp.power})로 바뀌어요. 변신하는 데 한 차례를 써요.`,
-    knuckle: (a) => `*거인일 때* 쓰는 기본 공격이에요. 커다란 주먹으로 머리를 쥐어박아서 ${hurt(a.power)} 줘요.`,
+    titan: (a, { skills }) => `자기 손을 깨물어 천장을 뚫는 *초대형 거인*으로 변신해요. *${a.giant}턴* 동안 스킬이 *꿀밤*(주력 ${skills.knuckle.cost}, 피해 ${skills.knuckle.power})과 *밟기*(주력 ${skills.stomp.cost}, 피해 ${skills.stomp.power})로 바뀌어요. 변신하는 데 한 차례를 써요.`,
+    knuckle: (a) => `*거인일 때* 쓰는 스킬이에요. 커다란 주먹으로 머리를 쥐어박아서 ${hurt(a.power)} 줘요.`,
     stomp: (a) => `*거인일 때* 쓰는 스킬이에요. 커다란 발로 상대를 납작하게 밟아서 ${hurt(a.power)} 줘요.`,
   };
   const COMMON = {

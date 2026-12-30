@@ -100,12 +100,12 @@
       },
     },
     {
-      name: '우지율', maxHp: 175, body: { maxHp: 250, heal: 35, rise: 20 }, passives: { body: { name: '이형의 신체' } },
+      name: '우지율', maxHp: 175, gain: 30, body: { maxHp: 250, heal: 35, rise: 20 }, passives: { body: { name: '이형의 신체' } },
       skills: {
         flick: { name: '딱밤', kind: 'flick', cost: 0, power: 3, blows: 4, accuracy: 1, desc: '피해 3씩 4번' },
         cowbell: { name: '카우벨', kind: 'cowbell', cost: 40, power: 12, blows: 3, accuracy: 1, desc: '피해 12씩 3번' },
         titan: { name: '초대형 거인', kind: 'titan', cost: 70, giant: 3, desc: '3턴간 초대형 거인으로 변신' },
-        knuckle: { name: '꿀밤', kind: 'knuckle', titan: true, cost: 0, power: 35, accuracy: 1, desc: '피해 35' },
+        knuckle: { name: '꿀밤', kind: 'knuckle', titan: true, cost: 10, power: 35, accuracy: 1, desc: '피해 35' },
         stomp: { name: '밟기', kind: 'stomp', titan: true, cost: 30, power: 55, accuracy: 1, desc: '피해 55' },
       },
     },

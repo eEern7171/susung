@@ -265,6 +265,7 @@ const last = (x) => x.events[x.events.length - 1];
       for (const id of ['knuckle', 'stomp', 'knuckle']) { s.current = 0; const r = R.takeTurn(s, id); s = r.state; left.push(s.players[0].giant + r.events.map((e) => e.type[0]).join('')); }
       check('세 번 움직이면 원래 모습으로 돌아온다', left.join() === '2at,1at,0ast' && R.canUse(Object.assign(s, { current: 0 }), 0, 'flick'));
       const [e] = R.takeTurn(fresh(30, 2), 'stomp').events;
+      check('꿀밤은 주력 10, 주력 모으기는 30', !R.canUse(fresh(9, 2), 0, 'knuckle') && R.takeTurn(fresh(10, 2), 'knuckle').events[0].players[0].energy === 0 && R.getActions(5).charge.gain === 30);
       { // 이형의 신체
         const at = (hp, giant) => { const b = fresh(100, giant); b.players[0].hp = hp; return b; }, hpAfter = (b, id) => R.takeTurn(b, id).state.players[0].hp;
         check('이형의 신체: 평소 최대 체력 175, 거인일 때 250', R.maxHpOf(5) === 175 && R.maxHpOf(5, 1) === 250 && R.maxHpOf(0, 1) === 300 && fresh().players[0].hp === 175);
@@ -272,7 +273,7 @@ const last = (x) => x.events[x.events.length - 1];
         check('회복은 평소 25, 거인일 때 35이고 최대 체력을 넘지 않는다', hpAfter(at(100, 0), 'heal') === 125 && hpAfter(at(100, 2), 'heal') === 135 && hpAfter(at(170, 0), 'heal') === 175 && hpAfter(at(240, 2), 'heal') === 250);
         check('거인이 끝나면 175를 넘는 체력은 사라진다', hpAfter(at(200, 1), 'knuckle') === 175 && hpAfter(at(90, 1), 'knuckle') === 90);
       }
-      check('밟기는 주력 30으로 피해 55, 꿀밤은 35', e.damage === Math.round(e.crit ? 82.5 : 55) && !R.canUse(fresh(29, 2), 0, 'stomp') && [35, 53].includes(R.takeTurn(fresh(0, 2), 'knuckle').events[0].damage));
+      check('밟기는 주력 30으로 피해 55, 꿀밤은 35', e.damage === Math.round(e.crit ? 82.5 : 55) && !R.canUse(fresh(29, 2), 0, 'stomp') && [35, 53].includes(R.takeTurn(fresh(10, 2), 'knuckle').events[0].damage));
     }
     check('천재영은 옆구리 차기와 좆채를 쓰고 체력은 200', Object.values(R.FIGHTERS[4].skills).map((a) => a.name + a.power).join() === '옆구리 차기12,좆채35' && R.maxHpOf(4) === 200);
   }

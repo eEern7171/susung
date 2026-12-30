@@ -6,7 +6,7 @@ const Guide = (() => {
   const hurt = (n) => `피해 *${n}*${[2, 4, 5, 9].includes(n % 10) ? '를' : '을'}`;
 
   // 이름 아래에 금색으로 나오는 별명
-  const TITLES = { 양형우: '위고비를 이긴 자', 유경빈: '혼돈을 부르는 자', 유현민: '멈추지 않는 복서', 임용현: '야추를 노리는 자', 천재영: '금단의 요리사' };
+  const TITLES = { 양형우: '위고비를 이긴 자', 유경빈: '혼돈을 부르는 자', 유현민: '멈추지 않는 복서', 임용현: '야추를 노리는 자', 천재영: '금단의 요리사', 우지율: '벽을 넘는 거인' };
 
   const TEXTS = {
     양형우: {
@@ -39,6 +39,13 @@ const Guide = (() => {
   TEXTS.천재영 = {
     kick: (a) => `파고들어 오른 다리를 크게 돌려서 상대의 *옆구리*를 차요. ${hurt(a.power)} 줘요.`,
     mix: (a) => `캔에 *브라우니, 파채, 프로틴파우더, 육포, 사이다*를 넣고 마구 흔들어 섞은 다음 상대에게 던져요. 맞으면 내용물이 터져 나와서 ${hurt(a.power)} 줘요.`,
+  };
+  TEXTS.우지율 = {
+    flick: () => '한 손을 상대의 이마에 대고 *새끼손가락부터 검지까지* 차례로 튕겨요.',
+    cowbell: () => '검은 *카우벨*을 자기 머리에 부딪쳐 *공명*을 일으키고, 울리는 카우벨로 상대를 때려요.',
+    titan: (a, { skills }) => `자기 손을 깨물어 천장을 뚫는 *초대형 거인*으로 변신해요. *${a.giant}턴* 동안 스킬이 *꿀밤*(피해 ${skills.knuckle.power})과 *밟기*(주력 ${skills.stomp.cost}, 피해 ${skills.stomp.power})로 바뀌어요. 변신하는 데 한 차례를 써요.`,
+    knuckle: (a) => `*거인일 때* 쓰는 기본 공격이에요. 커다란 주먹으로 머리를 쥐어박아서 ${hurt(a.power)} 줘요.`,
+    stomp: (a) => `*거인일 때* 쓰는 스킬이에요. 커다란 발로 상대를 납작하게 밟아서 ${hurt(a.power)} 줘요.`,
   };
   const COMMON = {
     charge: (a, { regen = CONFIG.energyPerTurn }) => `공격하지 않고 주력을 *${a.gain}* 모아요. 이것과 따로, 내 차례가 올 때마다 주력이 *${regen}*씩 저절로 차요.`,
@@ -164,6 +171,24 @@ const Guide = (() => {
     mix: draw('#0b2412', '#4d9a3a', `<ellipse cx="32" cy="34" rx="22" ry="25" fill="#e9ffb0" opacity=".6" ${GLOW}/><g transform="rotate(12 32 34)" stroke="#0c1f12" stroke-width="1.800" stroke-linejoin="round">`
       + '<path d="M17 20h30v33q-15 7-30 0z" fill="#12803f"/><path d="M17 47q15 7 30 0v6q-15 7-30 0z" fill="#c4c9d0"/><ellipse cx="32" cy="20" rx="15" ry="4.500" fill="#4b3320"/><ellipse cx="32" cy="34" rx="10.500" ry="7" fill="#ffd0cd"/><ellipse cx="32" cy="34" rx="7" ry="4.200" fill="#b8443f"/>'
       + '<g fill="#fff7de" stroke-width="1.400"><circle cx="21" cy="17" r="5"/><circle cx="30" cy="13" r="6.500"/><circle cx="40" cy="16" r="5.500"/><circle cx="18" cy="24" r="3"/></g><path d="M36 9l5-7M41 12l9-6" fill="none" stroke="#8fe06a" stroke-width="3" stroke-linecap="round"/></g>'),
+  };
+  const RED = '#b3372f', CREAM = '#ead2bd', DEEP = '#4a0f0d';
+  ART.우지율 = {
+    // 딱밤: 네 손가락이 차례로 튕겨 나간다
+    flick: draw('#1a1030', '#6a54b8', `<polygon points="${star(47, 17, 8, 17, 8)}" fill="#ffe27a" ${GLOW}/><polygon points="${star(47, 17, 7, 11, 5)}" fill="#fff"/><g stroke="#2a1538" stroke-width="2" stroke-linejoin="round" fill="url(#skin)">`
+      + '<rect x="24" y="10" width="8.500" height="28" rx="4.200" transform="rotate(28 28 38)"/><rect x="19" y="13" width="8.500" height="26" rx="4.200" transform="rotate(8 23 39)"/><rect x="13" y="18" width="8" height="22" rx="4" transform="rotate(-10 17 40)"/><rect x="8" y="25" width="7.500" height="18" rx="3.700" transform="rotate(-28 12 42)"/>'
+      + '<path d="M13 38c6-5 18-6 25 0l-2 17c-6 5-15 5-20 0z"/><path d="M36 41c5-4 11-5 13-2s-4 9-13 11z"/></g>'),
+    // 카우벨: 울리는 검은 종
+    cowbell: draw('#1d1504', '#a8842a', `<path d="M32 12l15 38H17z" fill="#fff0b0" opacity=".8" ${GLOW}/><g fill="none" stroke="#ffe9a3" stroke-width="3" stroke-linecap="round"><path d="M12 22q-5 10 0 21M5 17q-6 15 0 31M52 22q5 10 0 21M59 17q6 15 0 31"/></g>`
+      + '<path d="M26 14q0-7 6-7t6 7" fill="none" stroke="#15161b" stroke-width="4"/><path d="M24 14h16l9 36H15z" fill="#23252d" stroke="#0b0c10" stroke-width="2" stroke-linejoin="round"/><path d="M27 18h4l-4 28h-7z" fill="#6d7282" opacity=".7"/><ellipse cx="32" cy="50" rx="17" ry="4.500" fill="#0b0c10"/><circle cx="32" cy="52" r="3.500" fill="#c9a23c"/>'),
+    // 초대형 거인: 살가죽 없는 얼굴
+    titan: draw('#240604', '#c25a2a', `<circle cx="32" cy="32" r="24" fill="#ffd9a0" opacity=".7" ${GLOW}/><g stroke="${DEEP}" stroke-width="2" stroke-linejoin="round"><path d="M22 44h20l8 20H14z" fill="${RED}"/><path d="M15 27C15 13 22 6 32 6s17 7 17 21c0 14-6 25-17 25S15 41 15 27z" fill="${RED}"/><path d="M15 25C15 12 22 6 32 6s17 6 17 19l-7-3H22z" fill="${CREAM}"/><path d="M21 38h22l-3 9H24z" fill="#fff6e4"/></g>`
+      + `<path d="M21 42.500h22M25.500 38v9M30 38v9M34.500 38v9M39 38v9" stroke="${DEEP}" stroke-width="1.300"/><path d="M19 25l11 3-2 5-8-1zM45 25l-11 3 2 5 8-1z" fill="#1a0504"/><circle cx="25.500" cy="29.500" r="1.700" fill="#ffe08a"/><circle cx="38.500" cy="29.500" r="1.700" fill="#ffe08a"/>`),
+    // 꿀밤: 위에서 떨어지는 붉은 주먹
+    knuckle: draw('#240604', '#a8402a', `<polygon points="${star(32, 50, 9, 19, 9)}" fill="#ffe27a" ${GLOW}/><g transform="rotate(180 32 29)">${fist(RED, DEEP)}</g><path d="M25 22v-9M33 20V10M41 22v-9" stroke="${CREAM}" stroke-width="2" stroke-linecap="round" opacity=".8"/><polygon points="${star(32, 51, 8, 11, 5)}" fill="#fff"/>`),
+    // 밟기: 내리찍는 붉은 발
+    stomp: draw('#240604', '#a8402a', `<ellipse cx="32" cy="54" rx="27" ry="6" fill="#ffd9a0" ${GLOW}/><g stroke="${DEEP}" stroke-width="2" stroke-linejoin="round"><path d="M17 4h19l1 27c9 3 17 7 18 16H15c-2-8 2-14 2-20z" fill="${RED}"/><path d="M16 23h21v7H16z" fill="${CREAM}"/></g>`
+      + `<path d="M22 5l1 17M28 5v17M33 5l-1 17M22 32l-1 13M30 33l6 12" stroke="${CREAM}" stroke-width="1.500" opacity=".7"/><path d="M40 47v-5M46 47v-4M51 47v-3" stroke="${DEEP}" stroke-width="2"/><path d="M4 48l7 3M60 48l-7 3M8 60h48" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`),
   };
   const COMMON_ART = {
     skin: draw('#1c0a04', '#8a4a22', `<path d="M32 5l23 8v17c0 15-10 24-23 30C19 54 9 45 9 30V13z" fill="#ff9d4d" ${GLOW}/><path d="M32 5l23 8v17c0 15-10 24-23 30C19 54 9 45 9 30V13z" fill="#7a3f1c" stroke="#2a1206" stroke-width="2"/><path d="M32 11l17 6v13c0 11-7 18-17 23-10-5-17-12-17-23V17z" fill="url(#skin)"/>`

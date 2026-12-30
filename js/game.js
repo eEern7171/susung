@@ -174,6 +174,26 @@
     putIn: { turn: 0.35, spine: 0.12, armL: -0.75, foreL: -1.3, armR: -1.35, foreR: -1.25, armLz: -0.05, armRz: -0.05, legL: -0.32, shinL: 0.42, legR: 0.25, shinR: 0.28, head: 0.22 },
     shakeUp: { turn: 0.25, spine: -0.08, armL: -1.55, foreL: -1.5, armR: -1.55, foreR: -1.5, armLz: -0.12, armRz: -0.12, legL: -0.3, shinL: 0.3, legR: 0.25, shinR: 0.15, head: -0.05, hop: 0.03 },
     shakeDown: { turn: 0.25, spine: 0.2, armL: -0.8, foreL: -1.35, armR: -0.8, foreR: -1.35, armLz: -0.12, armRz: -0.12, legL: -0.4, shinL: 0.6, legR: 0.28, shinR: 0.5, head: 0.15 },
+    // 딱밤: 오른손을 상대의 이마 앞에 대고 손가락을 튕긴다
+    flickAim: { turn: 0.02, spine: 0.06, twist: 0.12, armL: -0.35, foreL: -1.2, armR: -1.98, foreR: -0.06, armRz: -0.24, legL: -0.55, shinL: 0.5, legR: 0.42, shinR: 0.25, head: 0.05 },
+    flickOut: { turn: 0.02, spine: 0.1, twist: 0.18, armL: -0.3, foreL: -1.2, armR: -2.05, foreR: -0.02, armRz: -0.24, legL: -0.6, shinL: 0.52, legR: 0.46, shinR: 0.25, head: 0.02 },
+    // 카우벨: 들어 올려서 자기 머리에 부딪치고 → 위에서 내려친다
+    bellUp: { turn: 0.5, spine: 0, armL: 0.1, foreL: -0.5, armR: -1.75, foreR: -0.6, armRz: -0.1, legL: -0.35, shinL: 0.4, legR: 0.3, shinR: 0.25, head: -0.05 },
+    bellBonk: { turn: 0.5, spine: 0.05, armL: 0.25, foreL: -0.5, armR: -2.12, foreR: -0.72, armRz: -0.3, legL: -0.4, shinL: 0.5, legR: 0.3, shinR: 0.35, head: 0.16 },
+    bellDizzy: { turn: 0.5, spine: 0.02, armL: 0.35, foreL: -0.35, armR: -1.7, foreR: -1.2, armLz: 0.5, armRz: 0.3, legL: -0.4, shinL: 0.5, legR: 0.3, shinR: 0.35, head: -0.12, tip: 0.2 },
+    bellHigh: { turn: 0.05, spine: -0.1, twist: -0.25, armL: -0.8, foreL: -1.4, armR: -2.75, foreR: -0.8, armRz: 0.05, legL: -0.5, shinL: 0.45, legR: 0.45, shinR: 0.3 },
+    bellHit: { turn: 0, spine: 0.2, twist: 0.25, armL: -0.4, foreL: -1.3, armR: -2.02, foreR: -0.1, armRz: -0.2, legL: -0.7, shinL: 0.62, legR: 0.55, shinR: 0.3, head: 0.05 },
+    // 변신: 오른손을 입으로 가져가 깨문다
+    handToMouth: { turn: 0.55, spine: 0.02, armL: 0.1, foreL: -0.35, armR: -1.05, foreR: -2.2, armRz: -0.32, legL: -0.4, shinL: 0.4, legR: 0.35, shinR: 0.2, head: 0.18 },
+    biteHand: { turn: 0.55, spine: 0.1, armL: 0.25, foreL: -0.5, armR: -1.12, foreR: -2.25, armRz: -0.34, legL: -0.5, shinL: 0.6, legR: 0.35, shinR: 0.4, head: 0.3 },
+    // 거인: 웅크렸다 일어서며 포효한다, 꿀밤, 밟기
+    titanCrouch: { turn: 0.3, spine: 0.7, armL: -0.7, foreL: -0.8, armR: -0.7, foreR: -0.8, armLz: 0.35, armRz: 0.35, legL: -1.1, shinL: 1.6, legR: -0.5, shinR: 1.5, head: 0.4 },
+    titanRoar: { turn: 0.25, spine: -0.2, armL: 0.35, foreL: -0.6, armR: 0.35, foreR: -0.6, armLz: 0.75, armRz: 0.75, legL: -0.4, shinL: 0.35, legR: 0.3, shinR: 0.2, head: -0.35 },
+    knuckleUp: { turn: 0.1, spine: -0.12, twist: -0.3, armL: -0.5, foreL: -0.8, armR: -2.75, foreR: -1.0, armRz: 0.1, legL: -0.4, shinL: 0.35, legR: 0.35, shinR: 0.25, head: 0.2 },
+    knuckleHit: { turn: 0, spine: 0.62, twist: 0.3, armL: 0.4, foreL: -0.6, armR: -0.95, foreR: -0.12, armRz: -0.05, legL: -0.75, shinL: 0.75, legR: 0.4, shinR: 0.4, head: 0.1 },
+    knuckleTwist: { turn: 0, spine: 0.66, twist: 0.36, armL: 0.45, foreL: -0.6, armR: -0.95, foreR: -0.05, armRz: -0.05, legL: -0.78, shinL: 0.8, legR: 0.4, shinR: 0.42, head: 0.14 },
+    stompUp: { turn: 0.05, spine: -0.12, armL: -0.4, foreL: -0.7, armR: 0.35, foreR: -0.7, armLz: 0.5, armRz: 0.55, legL: 0.02, shinL: 0.08, legR: -1.55, shinR: 1.35, head: 0.35, toeR: 0.1 },
+    stompDown: { turn: 0.05, spine: 0.24, armL: 0.3, foreL: -0.6, armR: -0.4, foreR: -0.8, armLz: 0.4, armRz: 0.45, legL: 0.32, shinL: 0.22, legR: -0.52, shinR: 0.3, head: 0.35 },
     // 헤드셋을 쓰고 버티는 자세
     brace: { turn: 0.15, spine: 0.12, armL: -1.0, foreL: -1.7, armR: -0.8, foreR: -1.8, armLz: 0.3, armRz: 0.3, legL: -0.45, shinL: 0.6, legR: 0.35, shinR: 0.45, head: 0.1 },
     // 혼돈: 좌우로 비틀거리다가 → 주먹을 들고 → 자기 얼굴을 때린다.
@@ -266,14 +286,19 @@
     { face: 3, skin: 0xe8b48e, height: 180 / 175, top: 'shirt', hair: { seed: 37, color: [0.075, 0.036, 0.018], length: 1.08, lift: 1.5, flick: 0.6,
         fringe: [[-0.95, 1.6, 0.05, -0.25], [-0.62, 1.52, 0.05, -0.5], [-0.32, 1.36, 0.048, -0.68], [-0.1, 1.12, 0.044, -0.72],
           [0.1, 1.12, 0.044, 0.72], [0.32, 1.36, 0.048, 0.68], [0.62, 1.52, 0.05, 0.5], [0.95, 1.6, 0.05, 0.25]] } },
+    // 이마가 살짝 보이게 갈라진 검은 머리
+    { face: 6, skin: 0xe4b08c, height: 173 / 175, top: 'polo', flick: true, bell: true, hair: { seed: 73, color: [0.024, 0.023, 0.028], length: 1.12, lift: 1.25, flick: 0.35,
+      fringe: [[-0.98, 1.58, 0.052, -0.12], [-0.74, 1.44, 0.05, -0.24], [-0.5, 1.3, 0.046, -0.36], [-0.28, 1.16, 0.042, -0.42], [-0.08, 1.02, 0.036, -0.4],
+        [0.08, 1.05, 0.038, 0.42], [0.28, 1.2, 0.044, 0.4], [0.5, 1.34, 0.048, 0.32], [0.76, 1.48, 0.05, 0.2], [0.98, 1.58, 0.052, 0.1]] } },
   ];
   // 아직 스킬이 없는 캐릭터 { name, look }. 캐릭터 설명에만 나온다. 스킬이 생기면 rules.js의 FIGHTERS와 위의 LOOKS로 옮긴다.
   const NEWCOMERS = [];
   // 캐릭터 설명에 나오는 모두. 앞쪽은 FIGHTERS와 번호가 같다.
   const ROSTER = [...FIGHTERS.map((fighter, i) => ({ ...fighter, look: LOOKS[i] })), ...NEWCOMERS];
   // index: 서는 자리 (0 왼쪽, 1 오른쪽), who: ROSTER의 번호
-  function createStickman(index, who) {
-    const { look } = ROSTER[who];
+  // titan: 초대형 거인으로 변신한 모습
+  function createStickman(index, who, titan = false) {
+    const look = titan ? Titan.LOOK : ROSTER[who].look;
     const skin = new THREE.MeshStandardMaterial({ color: look.skin, roughness: 0.55 });
     const root = new THREE.Group();
     root.scale.setScalar(look.height);
@@ -281,7 +306,13 @@
     const facing = index === 0 ? 1 : -1;
     root.position.x = homeX;
     root.rotation.order = 'YXZ';
-    scene.add(root);
+    const ground = new THREE.Group(); // 거인은 몸이 커서 제자리보다 조금 비켜선다
+    if (titan) {
+      ground.position.set(facing * Titan.SHIFT[0], 0, Titan.SHIFT[1]);
+      skin.visible = false; // 근육을 따로 입힌다
+    }
+    ground.add(root);
+    scene.add(ground);
 
     const joint = (parent, x, y) => {
       const g = new THREE.Group();
@@ -322,12 +353,12 @@
 
     const pick = (name) => ['L', 'R'].map((side) => joints[name + side]);
     // 옷 밖으로 튀어나오지 않게 옷 속의 몸을 조금 줄인다.
-    spine.children[0].scale.set(0.9, 0.98, 0.95);
-    for (const arm of pick('arm')) {
+    if (!titan) spine.children[0].scale.set(0.9, 0.98, 0.95);
+    if (!titan) for (const arm of pick('arm')) {
       arm.children[0].scale.set(0.82, 0.5, 0.82); // 팔을 들어도 소매 밖으로 살이 나오지 않게 팔꿈치 쪽만 남긴다
       arm.children[0].position.y = -0.21;
     }
-    const outfit = wearUniform(THREE, look.top, {
+    const outfit = titan ? Titan.dress(THREE, { spine, head, arms: pick('arm'), fores: pick('fore'), legs: pick('leg'), shins: pick('shin'), feet: [feet.L, feet.R], torso: TORSO, leg: LEG, side: facing }) : wearUniform(THREE, look.top, {
       spine, arms: pick('arm'), legs: pick('leg'), shins: pick('shin'), feet: [feet.L, feet.R], torso: TORSO, leg: LEG, footShape: SHAPES.foot, skin: look.skin,
     });
 
@@ -340,7 +371,7 @@
     mark.renderOrder = FRONT;
 
     joints.legL.rotation.order = joints.legR.rotation.order = 'XZY'; // 다리를 제 축으로 돌린 다음 든다
-    const man = { who, root, hips, isDummy: false, joints, mark, homeX, facing, breathing: true, turn: 0, spin: 0, air: 0, resets: 0 }; // spin: 제자리에서 돈 각도, air: 뛰어오른 높이
+    const man = { who, titan, root, hips, isDummy: false, joints, mark, homeX, facing, breathing: true, turn: 0, spin: 0, air: 0, resets: 0 }; // spin: 제자리에서 돈 각도, air: 뛰어오른 높이
     const now = {}; // 지금 자세의 값
     const apply = (values) => {
       Object.assign(now, values);
@@ -419,6 +450,8 @@
       man.finger = mesh(new THREE.CapsuleGeometry(0.033, 0.2, 6, 14), skin, joints.foreR, 0, -0.57, 0);
       man.finger.castShadow = true;
     }
+    if (look.flick) man.flick = buildFlick(THREE, joints.foreR, skin, facing);
+    if (look.bell) man.bell = buildCowbell(THREE, joints.foreR);
     if (look.chips) man.chips = buildChips(THREE, spine, joints.foreL.children[1], joints.foreR.children[1]);
     man.halo = buildHalo(man);
     if (ROSTER[who].luck) man.aura = buildAura(THREE, scene, FRONT, look.height);
@@ -430,12 +463,15 @@
       if (man.snack) man.snack.show(false);
       if (man.chips) man.chips.show(false);
       if (man.finger) man.finger.visible = false;
+      man.flick?.show(false);
+      man.bell?.show(0);
       if (man.headset) {
         man.shielded = false;
         man.headset.show(0);
       }
       root.position.set(homeX, 0, 0);
       root.rotation.set(0, 0, 0);
+      root.scale.setScalar(look.height);
       man.breathing = true;
       man.spin = man.air = 0;
       man.setFree(false);
@@ -549,7 +585,8 @@
     }
     return blow;
   }
-  const faceOf = (foe) => (foe.isDummy ? 1.42 : foe.rig.head.getWorldPosition(new THREE.Vector3()).y - 0.1);
+  // 때리는 높이. 거인은 너무 커서 다리를 때린다
+  const faceOf = (foe) => (foe.isDummy ? 1.42 : foe.titan ? 1.5 : foe.rig.head.getWorldPosition(new THREE.Vector3()).y - 0.1);
   // 유현민의 원 투. 왼손을 뻗고 곧바로 오른손을 꽂는다. 오른손이 닿는 순간 onHit이 불린다.
   function oneTwo(me, foe, e, onHit) {
     const { resets } = me, hurtResets = foe.resets, high = faceOf(foe);
@@ -581,6 +618,202 @@
       if (!foe.isDummy) foe.setPose(hurtMix(0, pain(t)));
       foe.root.position.x = foe.homeX + me.facing * 0.1 * Math.sin(since * Math.PI);
     }, true);
+  }
+  // 여러 번 때리는 동작. hits마다 한 대씩 들어가고, 마지막 한 대에서 onHit이 불린다.
+  // keys: flow의 자세들, high: 맞는 높이, frame(t): 매 순간 할 일, struck(i): i번째가 닿는 순간 할 일, clear: 끝나거나 도중에 그만둘 때
+  function barrage(me, foe, e, { keys, hits, end, high, size, spread, frame, struck, clear }, onHit) {
+    const { resets } = me, hurtResets = foe.resets, last = hits.length - 1, move = flow(me, keys);
+    const { clock, total } = hitStop(hits.map((at, i) => (i === last ? [at, 90, 190] : [at, 18, 45])));
+    let landed = -1;
+    return tween(end + total, (u) => {
+      if (me.resets !== resets) return clear();
+      const t = clock(u * (end + total));
+      move(t);
+      frame(t);
+      if (landed < last && t >= hits[landed + 1]) {
+        landed += 1;
+        struck(landed, t);
+        if (landed === last) {
+          impact.stop();
+          foe.root.position.x = foe.homeX;
+          onHit();
+        } else if (landBlow(e, landed, (landed - last / 2) * spread)?.crit) blackFlash(me, foe, true, true, high);
+        else impact.start(me.facing, size);
+      }
+      if (u === 1) clear();
+      if (landed < 0 || landed === last || foe.resets !== hurtResets) return;
+      const since = Math.min(1, (t - hits[landed]) / 240), pain = 0.35 + 0.5 * Math.max(0, 1 - since * 1.6);
+      impact.draw(since, foe.homeX - me.facing * 0.24, high, camera);
+      if (!foe.isDummy) foe.setPose(hurtMix(landed % 2 ? 0.25 : -0.25, foe.titan ? pain * 0.3 : pain));
+      foe.root.position.x = foe.homeX + me.facing * 0.07 * Math.sin(since * Math.PI);
+    }, true);
+  }
+  // 우지율의 딱밤. 이마 앞에 손을 대고 새끼손가락부터 검지까지 차례로 튕긴다.
+  const FLICKS = [700, 800, 900, 1020];
+  function flickAll(me, foe, e, onHit) {
+    const { homeX, facing } = me, at = (d) => foe.homeX - facing * d, high = faceOf(foe) + (foe.isDummy || foe.titan ? 0 : 0.08), last = FLICKS[3], end = last + 760, tall = (1.83 - high) * 0.75;
+    const aim = { ...POSES.flickAim, armR: POSES.flickAim.armR + tall }, out = { ...POSES.flickOut, armR: POSES.flickOut.armR + tall };
+    const bends = FLICKS.map((t) => curve([t - 45, t, t + 60, end - 200, end], [1, 0, 0.12, 0.2, 0.6]));
+    me.flick.show(true);
+    return barrage(me, foe, e, {
+      hits: FLICKS, end, high, size: 0.3, spread: 48,
+      keys: [[0, 'idle', homeX], [190, 'stride', at(2.8)], [390, 'guard', at(1.95)], [560, aim, at(1.62)], [FLICKS[0] - 40, aim, at(1.58)], ...FLICKS.map((t) => [t + 12, out, at(1.5)]),
+        [last + 160, out, at(1.5)], [last + 330, 'guard', at(1.85)], [last + 540, 'back', at(3)], [end, 'idle', homeX]],
+      frame(t) {
+        const next = FLICKS.findIndex((hit) => t < hit);
+        me.flick.bend(bends.map((bend) => bend(t)), next < 0 ? 3 : next);
+      },
+      struck() {},
+      clear: () => me.flick.show(false),
+    }, onHit);
+  }
+  // 우지율의 카우벨. 자기 머리에 부딪쳐 울린 다음 달려들어 세 번 내려친다.
+  const resonance = buildResonance(THREE, scene, FRONT);
+  const BELL = { bonk: 520, hits: [1560, 1830, 2130] };
+  function ringBell(me, foe, e, onHit) {
+    const { homeX, facing } = me, { bonk, hits } = BELL, at = (d) => foe.homeX - facing * d, high = faceOf(foe) + 0.05, last = hits[2], end = last + 800, spot = new THREE.Vector3(), { bell } = me;
+    const tilt = curve([0, 300, bonk - 90, bonk, bonk + 110, bonk + 330, 1330], [0, 1, 1.05, 2.05, 2, 1.2, 0]); // 손목을 꺾어 자기 이마에 부딪친다
+    let rung = false, struckAt = -9999;
+    return barrage(me, foe, e, {
+      hits, end, high, size: 0.42, spread: 56,
+      keys: [[0, 'idle', homeX], [280, 'bellUp', homeX], [430, 'bellUp', homeX], [bonk, 'bellBonk', homeX], [bonk + 110, 'bellBonk', homeX], [bonk + 330, 'bellDizzy', homeX], [bonk + 560, 'bellDizzy', homeX], [1330, 'stride', at(2.4)],
+        [hits[0] - 110, 'bellHigh', at(1.6)], ...hits.flatMap((t, i) => [[t, 'bellHit', at(1.42)], [t + 50, 'bellHit', at(1.4)], ...(i < 2 ? [[t + 165, 'bellHigh', at(1.5)]] : [])]),
+        [last + 170, 'bellHit', at(1.42)], [last + 340, 'guard', at(1.8)], [last + 560, 'back', at(3)], [end, 'idle', homeX]],
+      frame(t) {
+        bell.show(Math.min(1, t / 180, (end - t) / 180));
+        const since = t - struckAt;
+        bell.turn(since < 700 ? 0.16 * Math.sin(since * 0.09) * (1 - since / 700) : 0, tilt(t));
+        if (!rung && t >= bonk) { // 댕!
+          rung = true;
+          struckAt = t;
+          me.rig.head.getWorldPosition(spot);
+          resonance.ring(spot, 2.3, 5, t, 900);
+          shake = Math.max(shake, 0.16);
+          hitKick(0.8);
+          popup(men.indexOf(me), '댕~!', '#ffe08a');
+        }
+        resonance.draw(t, camera);
+      },
+      struck(i, t) {
+        struckAt = t;
+        spot.set(foe.homeX - facing * 0.24, high, 0);
+        resonance.ring(spot, i === 2 ? 1.9 : 1.2, i === 2 ? 4 : 2, t, 560);
+      },
+      clear() { bell.show(0); resonance.stop(); },
+    }, onHit);
+  }
+  // 거인의 꿀밤과 밟기. 주먹이나 발이 상대에게 닿는 순간 onHit이 불린다.
+  const GIANT = { knuckle: 820, stomp: 900 };
+  function giantBlow(me, foe, kind, onHit) {
+    const { resets, homeX, facing } = me, foot = kind === 'stomp', hit = GIANT[kind], end = hit + (foot ? 1150 : 1050), spot = new THREE.Vector3();
+    // 닿는 자세를 미리 취해 보고, 손이나 발이 상대에게 닿으려면 얼마나 다가가야 하는지 잰다.
+    me.setPose({ ...POSES[foot ? 'stompDown' : 'knuckleHit'] });
+    me.update(gameNow() / 1000);
+    me.root.updateWorldMatrix(true, true);
+    if (foot) me.rig.feet[1].getWorldPosition(spot);
+    else handOf(me, 1, spot);
+    const near = homeX + foe.homeX - spot.x - facing * (foot ? 0.1 : 0.05), part = (k) => homeX + (near - homeX) * k;
+    const keys = foot
+      ? [[0, 'idle', homeX], [430, 'stompUp', part(0.75)], [hit - 170, 'stompUp', part(0.95)], [hit, 'stompDown', near], [hit + 130, { ...POSES.stompDown, spine: 0.32 }, near], [hit + 520, 'stompDown', near], [hit + 760, 'stompUp', part(0.7)], [end, 'idle', homeX]]
+      : [[0, 'idle', homeX], [430, 'knuckleUp', part(0.6)], [hit - 160, 'knuckleUp', part(0.7)], [hit, 'knuckleHit', near], [hit + 110, 'knuckleTwist', near], [hit + 230, 'knuckleHit', near], [hit + 350, 'knuckleTwist', near], [hit + 520, 'knuckleHit', part(0.9)], [end, 'idle', homeX]];
+    const move = flow(me, keys), { clock, total } = hitStop([[hit, 110, 200]]);
+    move(0);
+    let landed = false;
+    return tween(end + total, (u) => {
+      if (me.resets !== resets) return;
+      const t = clock(u * (end + total));
+      move(t);
+      if (!landed && t >= hit) {
+        landed = true;
+        shake = Math.max(shake, foot ? 0.65 : 0.45);
+        dust(foe.homeX, foot ? 2.6 : 1.7);
+        onHit();
+      }
+    }, true);
+  }
+  // 바닥에 퍼지는 충격의 고리
+  function dust(x, size) {
+    const ring = effect(new THREE.RingGeometry(0.82, 1, 56).rotateX(-Math.PI / 2), 0xffffff, 0.9);
+    ring.position.set(x, 0.05, 0);
+    tween(520, (t) => { ring.scale.setScalar(0.3 + size * t); ring.material.opacity = 0.9 * (1 - t); }).then(() => { if (effects.has(ring)) removeEffect(ring); });
+  }
+  // 커다란 것에 눌려 납작해졌다가 톡 튀어 오르며 돌아온다. low: 눌린 높이의 비율
+  function flatten(foe, alive, low, hold) {
+    const { resets } = foe, body = foe.isDummy ? dummy.root : foe.root, full = foe.isDummy ? 1 : ROSTER[foe.who].look.height, end = hold + 520;
+    const tall = curve([0, 45, hold, hold + 170, hold + 300, end], [1, low, low, 1.16, 0.93, 1]);
+    if (!foe.isDummy) foe.pose('hurtBody', 60);
+    return tween(end, (u) => {
+      if (foe.resets !== resets) return body.scale.setScalar(full);
+      const y = alive || u * end < hold ? tall(u * end) : low + (1 - low) * Math.min(1, (u * end - hold) / 300), wide = 1 + (1 - y) * 0.55;
+      body.scale.set(full * wide, full * y, full * wide);
+    }, true);
+  }
+  // 변신과 되돌아오는 모습
+  const steam = Titan.effects(THREE, scene, FRONT);
+  function letSteam(x, roof) {
+    const from = game;
+    steam.start(x, roof, lowMode || saver >= 2, reducedMotion);
+    return tween(steam.END, (t) => { if (from === game) steam.draw(t * steam.END, camera); }, true).then(() => { if (from === game) steam.stop(); });
+  }
+  // 화면이 하얗게 번쩍인다.
+  function whiteFlash(ms, strength = 1) {
+    const from = game;
+    $('banner').hidden = true;
+    $('burstLight').style.opacity = 0;
+    fx.hidden = false;
+    return tween(ms, (t) => { if (from === game && !cine) $('whiteOut').style.opacity = strength * (reducedMotion ? 0.4 : 1) * (1 - t); }).then(() => { if (from === game && !cine) fx.hidden = true; });
+  }
+  async function playTitan(e) {
+    let man = men[e.player];
+    const { resets } = man, from = game, name = nameOf(e.player), spot = new THREE.Vector3();
+    say(`${josa(name, '이', '가')} 자기 손을 깨문다!`);
+    setShot(man.homeX, { weight: 0.8, in: 0.46, swing: 0.75, up: -0.7, tilt: 0.42 });
+    await man.pose('handToMouth', 420);
+    await wait(260);
+    if (man.resets !== resets) return;
+    man.pose('biteHand', 90);
+    shake = Math.max(shake, 0.16);
+    hitKick(0.9);
+    handOf(man, 1, spot);
+    gnaw.splash(spot.x, spot.y, man.facing, 14);
+    await tween(620, (t) => { if (man.resets === resets) gnaw.draw(t * 620); }, true);
+    gnaw.stop();
+    if (man.resets !== resets) return;
+    // 번개와 함께 천장을 뚫고 솟아오른다
+    setShot(man.homeX, { weight: 0.45, in: 0.02, swing: 0.4, up: -1.3, tilt: 0.5 });
+    say('초대형 거인!!');
+    const flashing = whiteFlash(620);
+    man = changeBody(e.player, true);
+    const grown = man.resets, puffing = letSteam(man.homeX + man.facing * Titan.SHIFT[0], true);
+    man.setPose(POSES.titanCrouch);
+    shake = 0.9;
+    man.pose('titanCrouch', 10);
+    tween(700, (t) => {
+      if (man.resets !== grown) return;
+      man.root.scale.setScalar(Titan.SIZE * (0.35 + 0.65 * t));
+      shake = Math.max(shake, 0.3 * (1 - t));
+    });
+    showStatus(e.players);
+    await wait(560);
+    if (from !== game || man.resets !== grown) return;
+    await man.pose('titanRoar', 520);
+    shake = Math.max(shake, 0.4);
+    await Promise.all([flashing, wait(750)]);
+    if (man.resets !== grown) return;
+    say(`${josa(name, '이', '가')} 초대형 거인으로 변신했다! ${e.turns}턴 동안 꿀밤과 밟기를 쓸 수 있다!`);
+    setShot();
+    await Promise.all([puffing, wait(500).then(() => man.resets === grown && man.pose('idle', 420))]);
+  }
+  // 증기를 뿜으며 원래 모습으로 돌아온다.
+  async function shrinkBack(player) {
+    if (!men[player].titan) return;
+    const from = game, { homeX, facing } = men[player];
+    whiteFlash(420, 0.85);
+    letSteam(homeX + facing * Titan.SHIFT[0], false);
+    changeBody(player, false);
+    shake = Math.max(shake, 0.25);
+    await wait(700);
+    return from === game;
   }
   // 유현민의 어깨빵. 걸어가서 가까이 붙은 다음 어깨를 틀어 친다. 닿는 순간 onHit이 불린다.
   const RAM_NEAR = 760; // 코앞에 다 걸어온 시각
@@ -1007,18 +1240,23 @@
   }
   // who번 캐릭터를 slot 자리에 세울 모형. 처음 필요할 때 만들어 두고 다시 쓴다.
   const made = new Map();
-  function actor(who, slot) {
-    const key = `${who}:${slot}`;
+  function actor(who, slot, titan = false) {
+    const key = `${who}:${slot}:${titan}`;
     if (made.has(key)) return made.get(key);
-    const man = createStickman(slot, who);
+    const man = createStickman(slot, who, titan);
     man.mark.visible = false;
+    if (titan) {
+      man.root.visible = false;
+      man.mark.scale.setScalar(2);
+      man.mark.position.z = Titan.SHIFT[1];
+    }
     drawLate(man.root);
     // 캐릭터가 그려진 자리에 번호(1, 2)를 남긴다. 포식의 이빨이 쓰는 사람을 가리지 않게 할 때 쓴다.
     man.root.traverse((o) => {
       if (!o.isMesh) return;
       for (const material of [o.material].flat()) Object.assign(material, { stencilWrite: true, stencilRef: slot + 1, stencilZPass: THREE.ReplaceStencilOp });
     });
-    if (ROSTER[who].skills?.dempsey) man.echoes = [0, 1].map(() => buildEcho(slot, who));
+    if (ROSTER[who].skills?.dempsey && !titan) man.echoes = [0, 1].map(() => buildEcho(slot, who));
     made.set(key, man);
     return man;
   }
@@ -1037,7 +1275,28 @@
       man.reset();
       man.root.visible = true;
     });
+    openRoof();
     dressStatus();
+  }
+  // 거인이 서 있는 동안에는 천장이 없고 하늘이 보인다.
+  const SKY = new THREE.Color(0xa9d4f2), INDOORS = scene.background;
+  function openRoof() {
+    const on = men.some((man) => man.titan);
+    classroom.openRoof(on);
+    scene.background = on ? SKY : INDOORS;
+  }
+  // slot 자리의 캐릭터를 거인으로 바꾸거나 되돌린다.
+  function changeBody(slot, titan) {
+    const old = men[slot], man = actor(old.who, slot, titan);
+    if (old === man) return man;
+    const seen = old.root.visible;
+    old.reset();
+    old.root.visible = old.mark.visible = false;
+    men[slot] = man;
+    man.reset();
+    man.root.visible = seen;
+    openRoof();
+    return man;
   }
 
   // 홈 화면: 고른 캐릭터가 왼쪽에 서고, 오른쪽에는 유경빈(유경빈을 골랐으면 양형우)이 선다.
@@ -1099,6 +1358,7 @@
   }
   function hitKick(power) { if (!reducedMotion) kick = Math.max(kick, power); }
   const eye = new THREE.Vector3(), aim = new THREE.Vector3();
+  let loom = 0; // 초대형 거인이 있으면(1) 거인까지 담기게 물러난다
   let headroom = 0; // 주사위가 떠 있을 때(1)는 머리를 가리지 않게 조금 물러나서 아래쪽에 담는다
   function placeBattleCamera(now, gap) {
     const goal = viewer === 1 ? 1 : -1;
@@ -1108,18 +1368,22 @@
     for (const k in shot) cam[k] += (shot[k] - cam[k]) * (1 - Math.exp(-gap / (calm ? 280 : 130)));
     kick *= Math.exp(-gap / 130);
     headroom += ((world === 'dice' ? 1 : 0) - headroom) * (1 - Math.exp(-gap / 280));
+    loom += ((men.some((man) => man.titan) ? 1 : 0) - loom) * (reducedMotion ? 1 : 1 - Math.exp(-gap / 260));
+    if (loom < 0.01) loom = Math.round(loom);
     const wave = (period) => (reducedMotion ? 0 : Math.sin(now / period));
     // 한 기기에서 둘이 할 때는 차례가 바뀌면 가운데를 중심으로 반 바퀴 돌아서, 차례인 쪽이 다시 화면 왼쪽에 온다.
     const half = (1 + view) * Math.PI / 2, side = Math.sin(half);
     front = Math.cos(half);
-    aim.set(-front * VIEW.aimX, VIEW.aimY + cam.tilt + headroom * 0.45, 0);
+    aim.set(-front * VIEW.aimX, VIEW.aimY + cam.tilt + headroom * 0.45 + loom * 1.3, 0);
     aim.x += (cam.focus - aim.x) * cam.weight;
     eye.set(VIEW.side * side - VIEW.back * front, VIEW.height, VIEW.back * side + VIEW.side * front).sub(aim);
-    const turn = (cam.swing + wave(2600) * 0.07), c = Math.cos(turn), s = Math.sin(turn);
-    const near = 1 - cam.in - kick * 0.13 + wave(3700) * 0.03 + headroom * 0.12;
+    const turn = (cam.swing + wave(2600) * 0.07 + (men[viewer].titan ? loom * 0.32 * (1 - cam.weight) : 0)), c = Math.cos(turn), s = Math.sin(turn);
+    const near = 1 - cam.in - kick * 0.13 + wave(3700) * 0.03 + headroom * 0.12 + loom * 0.42;
     const x = (eye.x * c + eye.z * s) * near, z = (eye.z * c - eye.x * s) * near;
     const jitter = () => (reducedMotion ? 0 : (Math.random() - 0.5) * shake);
-    camera.position.set(aim.x + x + jitter(), Math.max(0.7, aim.y + eye.y * near + cam.up + wave(1900) * 0.07 + jitter()), z);
+    camera.position.set(aim.x + x + jitter(), Math.max(0.7, aim.y + eye.y * near + cam.up + loom * 1.3 + wave(1900) * 0.07 + jitter()), z);
+    if (loom > 0.01) camera.position.x = Math.max(-6.9, camera.position.x); // 복도 쪽 벽을 뚫고 나가지 않게
+    if (!cine) zoomTo(1 - 0.22 * loom);
     camera.lookAt(aim);
     camera.rotateZ(cam.roll + kick * 0.035);
   }
@@ -1564,7 +1828,7 @@
   const popupBlow = (player, { crit, damage }, shift) => popup(player, `${crit ? '흑섬! ' : ''}-${damage}`, crit ? '#ffe14d' : '#ffffff', damage, shift);
   function popup(player, text, color, damage = 0, shift = 0) {
     if (men[player].isDummy) return showDamage(text, damage);
-    const v = new THREE.Vector3(men[player].homeX, 2.7, 0).project(camera);
+    const v = new THREE.Vector3(men[player].homeX, men[player].titan ? 4.6 : 2.7, 0).project(camera);
     const el = document.createElement('div');
     el.className = 'popup';
     el.textContent = text;
@@ -1641,7 +1905,7 @@
       ui.luck.style.width = (sight ? p.sight / CONFIG.maxSight : p.luck / CONFIG.maxLuck) * 100 + '%';
       ui.luck.classList.toggle('jackpot', p.fever > 0);
       ui.luckText.textContent = sight ? `시력 ${p.sight}%` : `행운 ${p.luck}%`;
-      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.fever && `잭팟 ${p.fever}턴`, backOf(p) && `돌려줄 피해 ${backOf(p)}`, Rules.shieldOf(p) > 0 && `피해 ${Math.round(Rules.shieldOf(p) * 100)}% 감소`, p.confused && `혼돈 ${p.confused}턴`, p.bleed && `출혈 ${p.bleed}턴`, p.sealed && `${FIGHTERS[p.fighter].skills[p.sealed.id].name} 잠김 ${p.sealed.turns}턴`].filter(Boolean).join(' · ');
+      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.giant && `거인 ${p.giant}턴`, p.fever && `잭팟 ${p.fever}턴`, backOf(p) && `돌려줄 피해 ${backOf(p)}`, Rules.shieldOf(p) > 0 && `피해 ${Math.round(Rules.shieldOf(p) * 100)}% 감소`, p.confused && `혼돈 ${p.confused}턴`, p.bleed && `출혈 ${p.bleed}턴`, p.sealed && `${FIGHTERS[p.fighter].skills[p.sealed.id].name} 잠김 ${p.sealed.turns}턴`].filter(Boolean).join(' · ');
       if (!p.domain) dropHeadset(men[i]);
       men[i].halo.on = p.confused > 0 && p.hp > 0;
       men[i].aura?.set(p.fever > 0 && p.hp > 0); // 잭팟 동안
@@ -1662,7 +1926,18 @@
     };
     say(`${nameOf(e.player)}의 ${action.name}!`);
     let returning = null; // 때리고 돌아오는 것까지 한 동작인 공격
-    if (action.kind === 'kick') {
+    if (action.kind === 'flick') {
+      setShot(foe.homeX, { weight: 0.72, in: 0.52, swing: 0.8, up: -0.6, tilt: 0.12, roll: 0.03 });
+      await new Promise((landed) => { returning = flickAll(me, foe, e, landed); });
+    } else if (action.kind === 'cowbell') {
+      setShot(me.homeX, { weight: 0.62, in: 0.36, swing: 0.65, up: -0.6, tilt: 0.2 });
+      wait(BELL.hits[0] - 330).then(() => setShot(foe.homeX, { weight: 0.6, in: 0.36, swing: 0.7, up: -0.75, roll: 0.04 }));
+      await new Promise((landed) => { returning = ringBell(me, foe, e, landed); });
+    } else if (action.titan) {
+      setShot(0, { weight: 0.3, in: 0.1, swing: 0.35, up: -0.9, tilt: 0.1 });
+      wait(GIANT[action.kind] - 200).then(() => setShot(foe.homeX, { weight: 0.55, in: 0.42, swing: 0.45, up: -1.2, tilt: -0.35, roll: 0.04 }));
+      await new Promise((landed) => { returning = giantBlow(me, foe, action.kind, landed); });
+    } else if (action.kind === 'kick') {
       setShot(foe.homeX, { weight: 0.6, in: 0.3, swing: 0.7, up: -0.75, roll: 0.03 });
       await new Promise((landed) => { returning = sideKick(me, foe, landed); });
     } else if (action.kind === 'jab') {
@@ -1719,7 +1994,7 @@
     if (e.crit) await blackFlash(me, foe, false, action.kind !== 'melee', ['jab', 'kick', 'tackle', 'riposte'].includes(action.kind) ? 1.5 : undefined, action.kind === 'ball' && e.hits?.[0].crit ? 2 : 0);
     showStatus(e.recoil ? e.players.map((p, k) => (k === e.player ? { ...p, hp: p.hp + e.recoil } : p)) : e.players);
     if (e.hit) {
-      popupBlow(e.target, e.hits?.at(-1) ?? e, action.kind === 'onetwo' || action.kind === 'ball' && e.hits ? 60 : 0);
+      popupBlow(e.target, e.hits?.at(-1) ?? e, ['onetwo', 'flick', 'cowbell'].includes(action.kind) || action.kind === 'ball' && e.hits ? 60 : 0);
       if (e.luck) {
         const ball = Rules.BALLS.find((b) => b.id === e.ball), { luck } = e.players[e.player], ready = action.rolls && luck >= CONFIG.maxLuck / 2 && luck - e.luck < CONFIG.maxLuck / 2;
         popup(e.player, `행운 +${e.luck}%`, ball ? '#' + BALL_COLORS[ball.id].toString(16) : '#7df08f');
@@ -1734,8 +2009,10 @@
       hitKick(action.kind === 'ultimate' || e.crit || rolling || ram ? 1.6 : 1);
       const big = action.kind === 'ultimate';
       const effects = action.kind === 'sneeze' ? wait(420) : ['bite', 'gnaw'].includes(action.kind) || e.crit ? null
-        : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' || action.kind === 'kick' || action.kind === 'ball' ? 0.45 : action.kind === 'axel' ? 0.8 : 0.65, (rolling || onetwo || action.rolls) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
-      if (returning && !foe.isDummy) {
+        : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' || action.kind === 'kick' || action.kind === 'ball' ? 0.45 : action.kind === 'axel' ? 0.8 : 0.65, (rolling || onetwo || action.rolls || ['flick', 'cowbell'].includes(action.kind)) && !foe.isDummy && !foe.titan ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
+      if (action.titan && !foe.titan) {
+        await Promise.all([flatten(foe, e.players[e.target].hp > 0, action.kind === 'stomp' ? 0.14 : 0.55, action.kind === 'stomp' ? 600 : 260), effects, wait(420).then(() => setShot())]);
+      } else if (returning && !foe.isDummy) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         const alive = e.players[e.target].hp > 0;
         await Promise.all([ram ? flyBack(foe, me.facing, alive) : onetwo ? reel(foe, me.facing, alive, 'hurtHead', 1, 1, hurtMix(0, 0.55)) : rolling ? reel(foe, me.facing, alive, hooked(HOOK_END, 1.3), 1.15, 1.5, hurtMix(-HOOK_END * 0.3, 0.6)) : reel(foe, me.facing, alive, action.kind === 'kick' ? 'hurtSide' : bite || ['jab', 'riposte', 'gnaw'].includes(action.kind) ? 'hurtBody' : 'hurtHead', pace, 1, action.kind === 'gnaw' ? 'grabbed' : 'idle'), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
@@ -2087,6 +2364,14 @@
     if (e.type === 'clash') return playClash(e);
     if (e.type === 'dice') return playDice(e);
     if (e.type === 'jackpot') return playJackpot(e);
+    if (e.type === 'titan') return playTitan(e);
+    if (e.type === 'shrink') {
+      say(`${name}의 거인 몸이 증기가 되어 사라졌다!`);
+      showStatus(e.players);
+      setShot(man.homeX, { weight: 0.4, in: 0.05, swing: 0.2, up: -0.4 });
+      await shrinkBack(e.player);
+      return wait(350);
+    }
     if (e.type === 'slip') {
       say(`${josa(name, '은', '는')} 혼돈에 빠져 있다!`);
       setShot(man.homeX, { weight: 0.5, in: 0.1, swing: 0.3, up: -0.6, tilt: 0.3, roll: 0.05 });
@@ -2166,6 +2451,7 @@
       if (e.healed) popup(e.player, `+${e.healed}`, '#7dffa0');
       await Promise.all(men.map((m) => m.pose('idle', 150)));
     } else if (e.type === 'end') {
+      for (const i of [0, 1]) if (e.players[i].hp <= 0) await shrinkBack(i); // 쓰러지는 거인은 원래 모습으로 돌아온다
       const falling = men.filter((_, i) => e.players[i].hp <= 0);
       falling.forEach(dropHeadset);
       await Promise.all(falling.map(async (m) => {
@@ -2190,7 +2476,7 @@
         await wait(250);
         if (from !== game) return;
       }
-      setShot(men[e.winner].homeX, { weight: 0.75, in: 0.32, swing: 0.55, up: -0.7, tilt: 0.15 });
+      setShot(men[e.winner].homeX, men[e.winner].titan ? { weight: 0.35, in: -0.05, swing: 0.55, up: -0.7, tilt: 0.35 } : { weight: 0.75, in: 0.32, swing: 0.55, up: -0.7, tilt: 0.15 });
       await men[e.winner].pose('win', 300);
     }
   }
@@ -2245,9 +2531,12 @@
     placeDummy(-1);
     showWithRival(picked);
     showDomain(false);
+    if (!cine) fx.hidden = true;
     pongs.forEach((pong) => pong.stop());
     gnaw.stop();
     jar.stop();
+    resonance.stop();
+    steam.stop();
     dice.hide();
     resize();
     $('home').hidden = false;
@@ -2310,10 +2599,12 @@
       '몰입(유현민): 흑섬을 터뜨릴 때마다 주력을 5 얻어요. 연타는 한 대마다 따로 얻어요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
       '출혈: 유경빈의 깨물기에 맞으면 3턴 동안 걸려요. 내 차례가 올 때마다 체력이 7씩 줄어요.',
+      '초대형 거인(우지율): 주력 70으로 변신해요. 내 3턴 동안 스킬이 꿀밤과 밟기로 바뀌고, 끝나면 원래 모습으로 돌아와요.',
       '도촬(임용현): 상대의 스킬 하나를 무작위로 골라 상대 차례 2번 동안 잠가요. 쓰고 나면 내 차례가 3번 지나야 다시 쓸 수 있어요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '새 캐릭터 우지율이 생겼어요! 손가락 네 개로 딱밤을 날리고, 검은 카우벨을 울려서 때리고, 손을 깨물어 초대형 거인으로 변신해요.',
       '이제 천재영으로 대전할 수 있어요! 기본 공격 옆구리 차기와, 캔에 브라우니, 파채, 프로틴파우더, 육포, 사이다를 섞어 던지는 좆채가 생겼어요.',
       '임용현의 도촬을 쓰고 나서 내 차례가 4번이 아니라 3번만 지나면 다시 쓸 수 있어요.',
       '유경빈에게 깨물기 스킬이 생겼어요. 주력 40으로 피해 18을 주고, 상대는 3턴 동안 출혈로 차례마다 7씩 더 다쳐요.',
@@ -2478,6 +2769,8 @@
       endCine();
     }
     showDomain(false);
+    fx.hidden = true;
+    [0, 1].forEach((slot) => changeBody(slot, false));
     room.visible = true;
     effects.forEach(removeEffect);
     impact.stop();
@@ -2496,6 +2789,8 @@
     pongs.forEach((pong) => pong.stop());
     gnaw.stop();
     jar.stop();
+    resonance.stop();
+    steam.stop();
     dice.hide();
     glide = null;
     $('popups').replaceChildren();
@@ -2528,6 +2823,7 @@
       act(1, second);
       battle.players[0].confused = 0;
     }
+    if (action.titan) battle.players[0].giant = 2;
     if (action?.needLuck) battle.players[0].luck = CONFIG.maxLuck;
     if (id === 'luck') { // 네 가지 색의 공을 차례대로 던지는 모습
       for (const ball of Rules.BALLS) act(0, Object.keys(FIGHTERS[who].skills)[0], (e) => e.ball === ball.id && !e.crit);
@@ -2550,6 +2846,11 @@
     if (id === 'skin') { act(1, first); act(1, second); return events; } // 맞고 버티는 모습
     const flashy = take % 2 === 1 && Guide.canCrit(action); // 한 번은 보통, 한 번은 흑섬
     act(0, id, (e) => !!(e.crit || e.hits?.some((hit) => hit.crit)) === flashy && (!action.dice || e.players[0].dice[0] === e.players[0].dice[1]));
+    if (id === 'titan') { // 꿀밤과 밟기를 보여 주고 원래대로 돌아온다
+      act(0, 'knuckle');
+      battle.players[0].giant = 1;
+      act(0, 'stomp');
+    }
     if (action.confuse) act(1, first, (e) => e.type === 'slip'); // 혼돈에 걸려 자기를 때리는 모습
     if (action.bleed) { act(1, first); act(0, Object.keys(FIGHTERS[who].skills)[0]); } // 다음 차례에도 피가 나는 모습
     if (action.dice) { // 주사위를 굴려서 잭팟이 터지는 모습
@@ -2565,6 +2866,7 @@
   // cutScene을 부를 때까지 되풀이한다.
   async function playClip(who, id) {
     for (let take = 0; ; take++) {
+      changeBody(0, !!FIGHTERS[who].skills[id]?.titan);
       men.forEach((man) => man.reset());
       await wait(500);
       for (const e of clipOf(who, id, take)) await play(e);
@@ -2638,7 +2940,7 @@
       el.setAttribute('aria-label', skill);
       img.src = Guide.icon(who, id);
       img.alt = '';
-      el.append(img, make('span', '', label ?? (cost ? `주력 ${cost}` : '기본')));
+      el.append(img, make('span', '', label ?? (FIGHTERS[who].skills[id].titan ? '거인' : cost ? `주력 ${cost}` : '기본')));
       el.onclick = () => showSkill(id);
       return el;
     };
@@ -2851,7 +3153,8 @@
   // 처음 쓸 때 멈칫하지 않게 미리 받고 그려 둔다.
   function warmUp() {
     loadFilm();
-    const fresh = men.filter((m) => m.echoes && !m.ready);
+    men.forEach((m, slot) => { if (ROSTER[m.who].skills?.titan) actor(m.who, slot, true); }); // 거인을 미리 만들어 둔다
+    const fresh = men.filter((m) => (m.echoes || ROSTER[m.who].skills?.titan) && !m.ready);
     fresh.forEach((m) => { m.ready = true; });
     const kinds = men.map((m) => FIGHTERS[m.who]?.skills.domain && worldOf(m.who)); // 이번 대전에 나올 영역
     if (kinds.includes('dice')) new Image().src = 'images/cutin-bill.webp'; // 띠의 무늬를 미리 받아 둔다
@@ -2914,7 +3217,7 @@
     say(facing ? '상대의 영역 안이다! 영역 전개를 쓰면 맞대결을 할 수 있다!' : mine ? '굴릴 주사위를 고르고 1번이나 2번 스킬을 쓰세요!' : practice ? '연습 모드! 주력은 매번 가득 차요. 기술을 마음껏 써보세요.'
       : mode === 'local' ? `${nameOf(player)} 차례! 무엇을 할까?` : '내 차례! 무엇을 할까?');
     // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 회복과 주력 모으기를 빼고 보여 준다.
-    showButtons(Object.entries(practice ? fighterOf(player).skills : Rules.getActions(men[player].who)).map(([id, a]) => ({
+    showButtons(Object.entries(practice ? fighterOf(player).skills : Rules.getActions(men[player].who)).filter(([, a]) => Rules.fits(a, state.players[player])).map(([id, a]) => ({
       title: a.name,
       detail: state.players[player].sealed?.id === id ? `도촬 때문에 ${state.players[player].sealed.turns}턴 잠김` : a.rest && state.players[player].rest ? `${state.players[player].rest}턴 쉬면 다시 쓸 수 있어요` : id === facing ? '상대 영역과 맞대결! 이긴 쪽의 영역만 남아요' : a.needLuck && state.players[player].fever ? '잭팟이 끝난 뒤에 쓸 수 있어요' : a.needLuck && mine ? '영역이 끝난 뒤에 쓸 수 있어요' : a.returns ? `주력 ${a.cost} · ${backOf(state.players[player]) ? `피해 ${backOf(state.players[player])}, 나도 ${Math.round(backOf(state.players[player]) * a.recoil)} 다쳐요` : '맞은 다음에 쓸 수 있어요'}` : `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
       className: state.players[player].sealed?.id === id ? 'sealed' : id === facing ? 'clash' : id === 'heal' ? 'heal' : mine && a.rolls ? 'rolls' : '',

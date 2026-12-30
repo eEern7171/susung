@@ -528,6 +528,8 @@
         for (const m of extras) m.visible = !on;
         notice.material.map = on ? notices.empty : notices.full;
       },
+      // 초대형 거인이 뚫고 나오면 천장과 거기 달린 것들이 사라진다.
+      openRoof(on) { for (const m of [M.ceiling, M.lamp, M.fan, M.blade]) m.visible = !on; },
       setMirror(on) {
         if (mirror) { mirror.visible = on; dullMirror.visible = !on; }
       },

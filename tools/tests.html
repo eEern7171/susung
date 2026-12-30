@@ -252,6 +252,20 @@ const last = (x) => x.events[x.events.length - 1];
     check('다른 캐릭터는 흑섬으로 주력을 얻지 않는다', [[0, 'punch'], [1, 'punch'], [3, 'pingpong']].every(([who, id]) => tries(who, id, 40, (e) => e.energy !== 0 || e.players[0].energy !== 40) === 0));
     check('버프·너프 기록은 모두 있는 종류와 스킬을 가리킨다', R.FIGHTERS.every((f, who) => Patches.of(f.name).length > 0 && Patches.of(f.name).every(([day, rows]) => day && rows.every(([kind, id, text, name]) => Patches.KINDS[kind] && text && (name || f.passives?.[id] || R.getActions(who)[id])))));
     check('기술 순서: 원 투, 뎀프시롤, 어깨빵, 재채기', Object.values(R.FIGHTERS[2].skills).map((a) => a.name).join() === '원 투,뎀프시롤,어깨빵,재채기');
+    { // 우지율
+      const fresh = (energy = 100, giant = 0, seed = 1) => { const s = R.createBattle(seed, [5, 0]); s.current = 0; s.players[0].energy = energy; s.players[0].giant = giant; return s; };
+      const hits = (id, energy, n, power) => { const [e] = R.takeTurn(fresh(energy), id).events; return e.hits.length === n && e.hits.every((h) => h.damage === (h.crit ? Math.round(power * 1.5) : power)) && e.damage === e.hits.reduce((sum, h) => sum + h.damage, 0); };
+      check('딱밤은 3씩 네 번, 카우벨은 주력 40으로 12씩 세 번', hits('flick', 0, 4, 3) && hits('cowbell', 40, 3, 12) && !R.canUse(fresh(39), 0, 'cowbell'));
+      let { state: s, events } = R.takeTurn(fresh(), 'titan');
+      check('초대형 거인은 주력 70으로 3턴 동안 변신한다', events.map((e) => e.type).join() === 'titan,turn' && s.players[0].giant === 3 && s.players[0].energy === 30 && !R.canUse(fresh(69), 0, 'titan'));
+      s.current = 0; s.players[0].energy = 100;
+      check('거인일 때는 꿀밤과 밟기만, 아닐 때는 나머지만 쓴다', ['knuckle', 'stomp', 'charge'].every((id) => R.canUse(s, 0, id)) && !['flick', 'cowbell', 'titan'].some((id) => R.canUse(s, 0, id)) && !['knuckle', 'stomp'].some((id) => R.canUse(fresh(), 0, id)));
+      const left = [];
+      for (const id of ['knuckle', 'stomp', 'knuckle']) { s.current = 0; const r = R.takeTurn(s, id); s = r.state; left.push(s.players[0].giant + r.events.map((e) => e.type[0]).join('')); }
+      check('세 번 움직이면 원래 모습으로 돌아온다', left.join() === '2at,1at,0ast' && R.canUse(Object.assign(s, { current: 0 }), 0, 'flick'));
+      const [e] = R.takeTurn(fresh(30, 2), 'stomp').events;
+      check('밟기는 주력 30으로 피해 55, 꿀밤은 35', e.damage === Math.round(e.crit ? 82.5 : 55) && !R.canUse(fresh(29, 2), 0, 'stomp') && [35, 53].includes(R.takeTurn(fresh(0, 2), 'knuckle').events[0].damage));
+    }
     check('천재영은 옆구리 차기와 좆채를 쓰고 체력은 200', Object.values(R.FIGHTERS[4].skills).map((a) => a.name + a.power).join() === '옆구리 차기12,좆채35' && R.maxHpOf(4) === 200);
   }
   check('유현민의 자동 대전 1500판이 정상 종료', ok);

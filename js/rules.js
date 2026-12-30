@@ -51,6 +51,7 @@
   // returns: 마지막으로 쓴 뒤부터 받은 피해(stored)의 이만큼을 돌려준다, most: 돌려주는 피해의 최대, recoil: 쓴 사람도 이만큼을 입는다 (체력은 1까지만 줄고, 받은 피해로 쌓이지 않는다)
   // seals: 상대의 스킬 하나를 무작위로 골라 상대의 차례로 이만큼 잠근다(players[].sealed), rest: 쓴 다음 내 차례로 이만큼 지나야 다시 쓸 수 있다(players[].rest)
   // sight: 시력 게이지가 가득할 때 흑섬 확률에 더해지는 값. 게이지는 상대에게 준 피해만큼 차고 줄지 않는다
+  // giant: 초대형 거인으로 변신하는 차례 수. titan: true: 거인일 때만 쓰는 기술 (거인일 때는 다른 기술을 쓸 수 없다)
   // luck: true: 행운 게이지가 있는 캐릭터, focus: 흑섬(치명타)을 터뜨릴 때마다 얻는 주력. 연타는 한 대마다 따로 얻는다
   // 여기 숫자를 바꾸면 patches.js(버프·너프 기록)에도 한 줄 적는다
   const FIGHTERS = [
@@ -97,6 +98,16 @@
         mix: { name: '좆채', kind: 'can', cost: 40, power: 35, accuracy: 1, desc: '피해 35' },
       },
     },
+    {
+      name: '우지율',
+      skills: {
+        flick: { name: '딱밤', kind: 'flick', cost: 0, power: 3, blows: 4, accuracy: 1, desc: '피해 3씩 4번' },
+        cowbell: { name: '카우벨', kind: 'cowbell', cost: 40, power: 12, blows: 3, accuracy: 1, desc: '피해 12씩 3번' },
+        titan: { name: '초대형 거인', kind: 'titan', cost: 70, giant: 3, desc: '3턴간 초대형 거인으로 변신' },
+        knuckle: { name: '꿀밤', kind: 'knuckle', titan: true, cost: 0, power: 35, accuracy: 1, desc: '피해 35' },
+        stomp: { name: '밟기', kind: 'stomp', titan: true, cost: 30, power: 55, accuracy: 1, desc: '피해 55' },
+      },
+    },
   ];
 
   const maxHpOf = (fighter) => FIGHTERS[fighter].maxHp ?? CONFIG.maxHp;
@@ -116,7 +127,7 @@
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자
       rng: seed >>> 0,
-      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, stored: 0, domain: 0, dice: null, luck: 0, sight: 0, aid: 0, fever: 0, confused: 0, bleed: 0, sealed: null, rest: 0, heals: CONFIG.healUses })),
+      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, stored: 0, domain: 0, giant: 0, dice: null, luck: 0, sight: 0, aid: 0, fever: 0, confused: 0, bleed: 0, sealed: null, rest: 0, heals: CONFIG.healUses })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
@@ -129,11 +140,15 @@
     return { ...skills, ...COMMON, charge: { ...COMMON.charge, gain, desc: `주력 +${gain}` } };
   }
 
+  // 지금 모습에서 고를 수 있는 기술인지. 거인일 때와 아닐 때 쓰는 기술이 다르다
+  const fits = (action, player) => action.kind === 'charge' || action.kind === 'heal' || !!action.titan === player.giant > 0;
+
   function canUse(state, player, actionId) {
     const actions = getActions(state.players[player].fighter);
     return state.winner === null
       && state.current === player
       && Object.prototype.hasOwnProperty.call(actions, actionId)
+      && fits(actions[actionId], state.players[player])
       && state.players[player].energy >= actions[actionId].cost
       && (!actions[actionId].needLuck || state.players[player].luck >= actions[actionId].needLuck && !state.players[player].fever && !state.players[player].dice) // 주사위 영역이 열려 있거나 잭팟 동안에는 다시 펼칠 수 없다
       && (!actions[actionId].returns || powerOf(actions[actionId], state.players[player]) > 0) // 받은 피해가 있어야 돌려준다
@@ -157,7 +172,7 @@
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
 
-  const isAttack = (action) => !['charge', 'heal', 'snap'].includes(action.kind);
+  const isAttack = (action) => !['charge', 'heal', 'snap', 'titan'].includes(action.kind);
 
   // 가장 많이 나온 눈. 주사위가 없으면 0
   const commonest = (dice) => dice.reduce((best, n) => (dice.filter((d) => d === n).length > dice.filter((d) => d === best).length ? n : best), dice[0] ?? 0);
@@ -223,10 +238,13 @@
       me.heals -= 1;
       emit({ type: 'heal', player, amount });
     } else if (action.kind === 'snap') {
-      const { skills } = FIGHTERS[foe.fighter], ids = Object.keys(skills).filter((id) => !skills[id].rest || !foe.rest); // 어차피 쉬고 있는 스킬은 고르지 않는다
+      const { skills } = FIGHTERS[foe.fighter], ids = Object.keys(skills).filter((id) => fits(skills[id], foe) && (!skills[id].rest || !foe.rest)); // 어차피 쉬고 있는 스킬은 고르지 않는다
       const id = ids[Math.floor(random(state) * ids.length)];
       foe.sealed = { id, turns: action.seals };
       emit({ type: 'snap', player, target, id });
+    } else if (action.kind === 'titan') {
+      me.giant = action.giant;
+      emit({ type: 'titan', player, turns: action.giant });
     } else if (action.kind === 'domain') {
       let won = true;
       if (clash) { // 점수가 똑같으면 남은 체력(%)과 주력을 더한 값이 큰 쪽이 이긴다. 그것도 같으면 먼저 펼친 쪽이 버틴다
@@ -328,6 +346,8 @@
     if (action.rest) me.rest = action.rest;
     else if (me.rest > 0) me.rest -= 1;
 
+    if (me.giant > 0 && action.kind !== 'titan' && --me.giant === 0) emit({ type: 'shrink', player });
+
     if (foe.bleed > 0) { // 출혈: 차례가 올 때마다 다친다
       const damage = weaken(CONFIG.bleedDamage);
       hurt(foe, damage);
@@ -387,6 +407,7 @@
       if (a.kind === 'charge') weight = me.energy >= 80 ? 0 : 3;
       else if (a.kind === 'heal') weight = maxHpOf(me.fighter) - me.hp < a.heal ? 0 : 5 * (1 - me.hp / maxHpOf(me.fighter)); // 많이 다쳤을수록 자주
       else if (a.kind === 'domain') weight = isClash(state, id) ? 14 : me.domain > 0 ? 0 : a.needLuck && me.luck < 80 ? 2 : 8; // 행운이 많이 찰 때까지 되도록 기다린다
+      else if (a.kind === 'titan') weight = 9;
       else if (a.kind === 'snap') weight = foe.energy >= 60 && !me.dice && !me.fever ? 0.4 : 0.05; // 한 차례를 쓰므로, 상대가 큰 기술을 쓸 수 있을 때만 가끔 쓴다
       else {
         const volley = a.balls && me.fever > 0, blows = volley ? CONFIG.feverBalls : a.blows || 1;
@@ -405,7 +426,7 @@
     return options.find((o) => o.weight > 0).id;
   }
 
-  const Rules = { CONFIG, BALLS, FIGHTERS, maxHpOf, powerOf, sightOf, shieldOf, bestRoll, createBattle, getActions, canUse, isClash, takeTurn, createPractice, practiceTurn, chooseAi };
+  const Rules = { CONFIG, BALLS, FIGHTERS, maxHpOf, powerOf, sightOf, shieldOf, bestRoll, createBattle, getActions, fits, canUse, isClash, takeTurn, createPractice, practiceTurn, chooseAi };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

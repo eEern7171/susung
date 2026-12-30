@@ -48,7 +48,7 @@
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴, bleed: 맞은 상대가 출혈에 걸리는 턴(다시 맞으면 처음부터 센다)
   // dice: 주사위 영역. 안에서 rolls 기술을 쓰면 고른 주사위도 굴린다. 3개가 같으면 영역이 깨지고 잭팟(fever)이 터진다
   // balls: 던질 때마다 BALLS에서 하나를 뽑아 행운이 찬다, luck: 쓰면 차는 행운, needLuck: 이만큼 행운이 있어야 쓸 수 있다. 영역이 잭팟 없이 사라지면 행운이 절반이 된다
-  // returns: 마지막으로 쓴 뒤부터 받은 피해(stored)의 이만큼을 돌려준다, most: 돌려주는 피해의 최대, recoil: 쓴 사람도 이만큼을 입는다 (체력은 1까지만 줄고, 받은 피해로 쌓이지 않는다)
+  // returns: 마지막으로 쓴 뒤부터 받은 피해(stored)의 이만큼을 돌려준다, most: 돌려주는 피해의 최대, recoil: 쓴 사람도 이만큼을 입는다 (체력은 1까지만 줄고, 받은 피해로 쌓이지 않는다), selfHurt: 쓴 사람이 늘 입는 피해 (마찬가지로 체력은 1까지만 준다)
   // seals: 상대의 스킬 하나를 무작위로 골라 상대의 차례로 이만큼 잠근다(players[].sealed), rest: 쓴 다음 내 차례로 이만큼 지나야 다시 쓸 수 있다(players[].rest)
   // sight: 시력 게이지가 가득할 때 흑섬 확률에 더해지는 값. 게이지는 상대에게 준 피해만큼 차고, sightCost가 있는 기술을 쓰면 그만큼 줄어든다
   // body: 거인일 때의 최대 체력(maxHp)과 회복량(heal), 변신하는 순간 회복하는 체력(rise)
@@ -97,7 +97,7 @@
       skills: {
         kick: { name: '옆구리 차기', kind: 'kick', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
         mix: { name: '좆채', kind: 'can', cost: 40, power: 35, accuracy: 1, desc: '피해 35' },
-        roller: { name: '인간 롤러', kind: 'roller', cost: 90, power: 70, accuracy: 1, desc: '피해 70' },
+        roller: { name: '인간 롤러', kind: 'roller', cost: 80, power: 70, selfHurt: 15, accuracy: 1, desc: '피해 70, 나도 15 다쳐요' },
       },
     },
     {
@@ -308,6 +308,7 @@
         if (action.recoil) recoil = Math.min(me.hp - 1, Math.round(Math.round(damage) * action.recoil)); // 상대의 영역이 피해를 줄여도 그대로다
         damage = weaken(damage);
         hurt(foe, damage);
+        if (action.selfHurt) recoil = Math.min(me.hp - 1, action.selfHurt);
         me.hp -= recoil;
         if (action.returns) me.stored = 0;
         if (action.absorb) {

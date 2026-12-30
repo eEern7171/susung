@@ -2147,10 +2147,10 @@
     const back = returning ? [returning] : [me.pose('idle', 260), moveTo(me.homeX, 260)];
     if (e.players[e.target].hp > 0) back.push(foe.pose('idle', 260));
     await Promise.all(back);
-    if (e.recoil) { // 대폭발의 충격이 쓴 사람에게도 돌아온다
+    if (e.recoil) { // 대폭발과 인간 롤러의 충격이 쓴 사람에게도 돌아온다
       showStatus(e.players);
       popup(e.player, `-${e.recoil}`, '#ff8a7a');
-      say(`${nameOf(e.player)}도 폭발의 충격으로 ${e.recoil} 다쳤다!`);
+      say(`${nameOf(e.player)}도 ${action.kind === 'roller' ? '머리를 박아서' : '폭발의 충격으로'} ${e.recoil} 다쳤다!`);
       shake = Math.max(shake, 0.2);
       await me.pose('hit', 100);
       await wait(300);
@@ -2719,6 +2719,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '천재영의 인간 롤러에 드는 주력이 90에서 80으로 줄었어요. 대신 쓰면 나도 15 다쳐요.',
       '천재영의 궁극기 인간 롤러가 생겼어요. 우지율이 뒤에서 발목을 잡아 주면 아령으로 굴러가서 박아요. (주력 90, 피해 70)',
       '우지율의 별명이 작은 거인으로 바뀌었어요.',
       '임용현이 잭팟을 터뜨리면 바로 회복하는 체력이 30에서 40으로 늘었어요.',

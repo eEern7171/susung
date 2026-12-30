@@ -280,6 +280,10 @@ const last = (x) => x.events[x.events.length - 1];
       }
       check('밟기는 주력 30으로 피해 55, 꿀밤은 35', e.damage === Math.round(e.crit ? 82.5 : 55) && !R.canUse(fresh(29, 2), 0, 'stomp') && [35, 53].includes(R.takeTurn(fresh(10, 2), 'knuckle').events[0].damage));
     }
+    {
+      const use = (hp, foeHp) => { const s = R.createBattle(3, [4, 0]); s.current = 0; Object.assign(s.players[0], { energy: 80, hp }); s.players[1].hp = foeHp; const x = R.takeTurn(s, 'roller'); return [x.events[0].recoil, x.state.players[0].hp, x.state.winner].join(); };
+      check('인간 롤러는 주력 80을 쓰고 나도 15 다치지만 그 때문에 지지는 않는다', use(200, 300) === '15,185,' && use(10, 300) === '9,1,' && use(1, 5) === '0,1,0');
+    }
     check('천재영은 옆구리 차기, 좆채, 인간 롤러를 쓰고 체력은 200', Object.values(R.FIGHTERS[4].skills).map((a) => a.name + a.power).join() === '옆구리 차기12,좆채35,인간 롤러70' && R.maxHpOf(4) === 200);
   }
   check('유현민의 자동 대전 1500판이 정상 종료', ok);

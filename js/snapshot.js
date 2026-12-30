@@ -76,7 +76,7 @@ function buildSnapshot(THREE, scene) {
     // 상대의 스킬이 갇힌 사진 한 장
     photo(box, src, name, turns) {
       const el = document.createElement('div'), img = document.createElement('img'), lock = document.createElement('i'), text = document.createElement('b');
-      el.className = 'photo';
+      el.className = 'snapshot';
       img.src = src;
       img.alt = '';
       text.textContent = `${name} ${turns}턴 잠김`;

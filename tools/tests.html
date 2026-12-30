@@ -280,7 +280,7 @@ const last = (x) => x.events[x.events.length - 1];
       }
       check('밟기는 주력 30으로 피해 55, 꿀밤은 35', e.damage === Math.round(e.crit ? 82.5 : 55) && !R.canUse(fresh(29, 2), 0, 'stomp') && [35, 53].includes(R.takeTurn(fresh(10, 2), 'knuckle').events[0].damage));
     }
-    check('천재영은 옆구리 차기와 좆채를 쓰고 체력은 200', Object.values(R.FIGHTERS[4].skills).map((a) => a.name + a.power).join() === '옆구리 차기12,좆채35' && R.maxHpOf(4) === 200);
+    check('천재영은 옆구리 차기, 좆채, 인간 롤러를 쓰고 체력은 200', Object.values(R.FIGHTERS[4].skills).map((a) => a.name + a.power).join() === '옆구리 차기12,좆채35,인간 롤러70' && R.maxHpOf(4) === 200);
   }
   check('유현민의 자동 대전 1500판이 정상 종료', ok);
   lines.push(`유현민 승률: 상대 양형우 / 유경빈 = ${wins.map((n) => (n / 7.5).toFixed(0) + '%').join(' / ')}`);

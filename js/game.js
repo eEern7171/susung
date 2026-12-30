@@ -896,6 +896,111 @@
       if (u === 1) gnaw.stop();
     }, true);
   }
+  // 천재영의 인간 롤러. 아령을 바닥에 대고 엎드리면 우지율이 달려와 두 발목을 잡고, 외바퀴 수레처럼 밀고 가서 머리로 박는다. 박는 순간 onHit이 불린다.
+  const roller = buildRoller(THREE, scene, FRONT);
+  const ROLLER = { down: 520, grab: 860, go: 1230, hit: 1760 };
+  const HELPER = FIGHTERS.findIndex(({ name }) => name === '우지율');
+  const helpers = [];
+  // slot 자리의 천재영을 도와주는 우지율. 싸우는 사람과는 다른 모형이라 상대가 우지율이어도 나온다.
+  function helperOf(slot) {
+    if (!helpers[slot]) {
+      const man = helpers[slot] = createStickman(slot, HELPER);
+      scene.remove(man.mark);
+      man.root.visible = false;
+      drawLate(man.root);
+    }
+    return helpers[slot];
+  }
+  const stopRoller = () => {
+    roller.stop();
+    for (const man of helpers) if (man) { man.reset(); man.root.visible = false; }
+  };
+  function rollOver(me, foe, onReady, onHit) {
+    const { resets, homeX, facing } = me, { down, grab, go, hit } = ROLLER, pal = helperOf(facing === 1 ? 0 : 1), end = hit + 1250;
+    pal.reset();
+    const size = me.root.scale.x, tall = pal.root.scale.x, reach = 0.98 * size + 0.3 + (foe.isDummy ? 0.06 : 0);
+    const goal = foe.homeX - facing * reach, start = homeX + facing * 0.1;
+    const down1 = down - 200, up = hit + 330; // 엎드리기 시작하는 때, 다시 일어나는 때
+    const stoop = { turn: 0.05, spine: 1.0, armL: -1.25, foreL: -0.35, armR: -1.25, foreR: -0.35, legL: -1.3, shinL: 1.9, legR: -0.9, shinR: 1.9, head: -0.5 };
+    const before = flow(me, [[0, 'idle', homeX], [down1, stoop, start]]);
+    const after = flow(me, [[up, stoop, goal - facing * 0.25], [up + 260, 'back', homeX + (goal - homeX) * 0.55], [end - 200, 'idle', homeX], [end, 'idle', homeX]]);
+    // 엎드린 몸의 골반 자리. 뒤로 살짝 당겼다가 힘껏 밀고 나간다
+    const x = curve([down1, down, grab, go - 60, hit - 250, hit, hit + 150, up], [start, start, start, start - facing * 0.32, start + (goal - start) * 0.42, goal, goal - facing * 0.2, goal - facing * 0.25]);
+    const lift = curve([down1, down, down + 60, grab - 60, grab + 120, hit, hit + 140, up], [0, 0, 0, 0, 1, 1, 0.55, 0]); // 발이 들린 정도
+    const flat = curve([down1, down, hit, hit + 160, up], [0, 1, 1, 0.9, 0]);
+    // 우지율: 책상을 뛰어넘어 와서 발목을 잡고 밀다가, 박고 나면 만세를 하고 돌아간다
+    const hold = 1.02 * size + 0.55 * tall; // 천재영의 골반에서 우지율까지의 거리
+    const away = homeX - facing * 4.3, spot = start - facing * hold, stopped = goal - facing * (0.25 + hold);
+    const grip = { turn: 0, spine: 0.32, armL: -0.75, foreL: -0.5, armR: -0.75, foreR: -0.5, armLz: 0, armRz: 0, head: -0.15 };
+    const come = flow(pal, [[0, 'stride', away], [170, { ...POSES.back, hop: 0.75 }, away + (spot - away) * 0.3], [370, { ...POSES.back, hop: 0.7 }, away + (spot - away) * 0.62], [540, 'stride', away + (spot - away) * 0.88], [grab - 90, { ...grip, spine: 0.85, legL: -0.7, shinL: 0.8, legR: 0.2, shinR: 0.5 }, spot], [grab, { ...grip, spine: 0.85, legL: -0.7, shinL: 0.8, legR: 0.2, shinR: 0.5 }, spot]]);
+    const cheer = { turn: 0.5, spine: -0.1, armL: -2.7, foreL: -0.4, armR: -2.7, foreR: -0.4, legL: -0.3, shinL: 0.3, legR: 0.25, shinR: 0.2 };
+    const leave = flow(pal, [[hit + 120, { ...grip, legL: -0.7, shinL: 0.6, legR: 0.4, shinR: 0.3 }, stopped], [hit + 330, cheer, stopped], [hit + 560, { ...cheer, hop: 0.16 }, stopped - facing * 0.2], [hit + 760, 'stride', stopped - facing * 0.8], [hit + 960, { ...POSES.back, hop: 0.75 }, away + (stopped - away) * 0.4], [end, { ...POSES.back, hop: 0.5 }, away]]);
+    const palm = new THREE.Vector3(), ankle = new THREE.Vector3(), at = new THREE.Vector3();
+    let last = 0, dusty = 0, landed = false, told = false, free = false;
+    pal.root.visible = true;
+    roller.show(true);
+    // 두 팔을 아래로 뻗어 아령을 쥐고 엎드린 자세. k: 0이면 웅크린 자세, 1이면 완전히 엎드린 자세
+    const lie = (t) => {
+      const k = flat(t), high = lift(t), push = t > go - 60 && t < hit ? Math.sin(t / 26) * 0.012 : 0;
+      const spine = stoop.spine + (1.5 - stoop.spine) * k + (t > hit ? 0.12 * Math.max(0, 1 - (t - hit) / 160) : 0);
+      const shoulder = roller.R / size + 0.83, hipY = shoulder - 0.52 * Math.cos(spine) + push;
+      const foot = high * 0.92 + (1 - high) * 0.12; // 발목의 높이
+      const leg = Math.PI / 2 - Math.asin(Math.max(-0.95, Math.min(0.95, (hipY - foot) / 1.19)));
+      me.setPose({ turn: 0, spine, armL: -spine - 0.05, foreL: 0, armR: -spine - 0.05, foreR: 0, armLz: 0.03, armRz: 0.03, legL: leg * k - 0.9 * (1 - k), shinL: 1.6 * (1 - k), legR: leg * k - 0.9 * (1 - k), shinR: 1.6 * (1 - k), head: -0.75 * k - 0.3 * (1 - k) + (t > hit - 200 && t < hit + 100 ? 0.65 : 0) });
+      me.rig.hips.position.y = hipY;
+      me.rig.feet.forEach((f) => { f.rotation.x = 0.35 * high - 0.5 * (1 - high); });
+      me.root.position.x = x(t);
+    };
+    const legs = (t) => { // 밀면서 달리는 다리
+      const run = t > go - 60 ? Math.min(1, (t - go + 60) / 120) : 0, w = Math.sin((t - go) / 62) * run;
+      return { legL: -0.35 - 0.75 * w, shinL: 0.55 + 0.5 * Math.max(0, w), legR: 0.35 + 0.75 * w, shinR: 0.45 + 0.5 * Math.max(0, -w) };
+    };
+    return tween(end, (u) => {
+      if (me.resets !== resets) return stopRoller();
+      const t = u * end, gap = Math.max(0, t - last) / 1000;
+      last = t;
+      if (t < down1) before(t);
+      else if (t < up) {
+        if (!free) { free = true; me.setFree(true); }
+        lie(t);
+      } else {
+        if (free) { free = false; me.setFree(false); }
+        after(t);
+      }
+      me.update(gameNow() / 1000);
+      me.root.updateWorldMatrix(true, true);
+      // 아령은 두 손을 따라간다. 처음에는 손에 들고 있다가 바닥에 내려놓는다
+      handOf(me, 0, palm);
+      handOf(me, 1, at);
+      if (t < up) roller.place((palm.x + at.x) / 2, Math.max(0, (palm.y + at.y) / 2 - roller.R));
+      else roller.place(goal + facing * (0.3 - 0.0011 * Math.min(700, t - up)));
+      if (t > up + 420) roller.show(false);
+      if (t < grab) come(t);
+      else if (t < hit + 120) {
+        const b = Math.min(1, (t - grab) / 120);
+        pal.setPose({ ...grip, ...legs(t), spine: 0.85 + (0.38 - 0.85) * b });
+        // 발목에 손이 닿게 따라붙는다
+        pal.update(gameNow() / 1000);
+        pal.root.updateWorldMatrix(true, true);
+        me.rig.feet[0].getWorldPosition(ankle);
+        handOf(pal, 0, palm);
+        pal.root.position.x += ankle.x - palm.x;
+      } else {
+        leave(t);
+        pal.root.position.z = -0.8 * front * Math.max(0, Math.min(1, (t - hit - 520) / 240)); // 일어선 천재영을 비켜서 돌아간다
+      }
+      pal.update(gameNow() / 1000);
+      if (!told && t >= grab) { told = true; onReady(); }
+      if (t > go && t < hit && t > dusty) {
+        dusty = t + 55;
+        roller.puff(me.root.position.x + facing * 0.4, (Math.random() - 0.5) * 0.5, -facing);
+        shake = Math.max(shake, 0.06);
+      }
+      roller.draw(gap);
+      if (!landed && t >= hit) { landed = true; onHit(); }
+      if (u === 1) stopRoller();
+    }, true);
+  }
   // 임용현의 도촬. 딴청을 부리다가 패드를 들어 찰칵 찍는다. 찍는 순간 onSnap이 불린다.
   const camcorder = buildSnapshot(THREE, scene);
   function takePhoto(me, onSnap) {
@@ -1970,6 +2075,11 @@
       setShot(me.homeX, { weight: 0.66, in: 0.34, swing: 0.6, up: -0.6, tilt: 0.1 });
       wait(MIX.out - 130).then(() => setShot(foe.homeX, { weight: 0.55, in: 0.26, swing: 0.3, up: -0.6, roll: 0.03 }));
       await new Promise((landed) => { returning = throwMix(me, foe, landed); });
+    } else if (action.kind === 'roller') {
+      setShot(me.homeX - me.facing * 0.5, { weight: 0.5, in: 0.22, swing: 0.45, up: -0.8 });
+      wait(ROLLER.go - 60).then(() => setShot(0, { weight: 0.5, in: 0.12, swing: 0.12, up: -0.65 }));
+      wait(ROLLER.hit - 200).then(() => setShot(foe.homeX, { weight: 0.52, in: 0.24, swing: 0.5, up: -0.85, roll: 0.05 }));
+      await new Promise((landed) => { returning = rollOver(me, foe, () => say('우지율이 발목을 잡았다! 출발!'), landed); });
     } else if (action.kind === 'sneeze') {
       setShot(me.homeX, { weight: 0.6, in: 0.36, swing: 0.55, up: -0.75 });
       wait(ACHOO - 110).then(() => setShot(0, { weight: 0.5, in: 0.14, swing: 0.3, up: -0.7, roll: 0.04 }));
@@ -2008,7 +2118,7 @@
         popup(e.player, `시력 +${e.sight}%`, '#ffffff');
         if (e.players[e.player].sight === CONFIG.maxSight) say('시력이 가득 찼다! 흑섬이 훨씬 잘 보인다!');
       }
-      const rolling = action.kind === 'dempsey', ram = ['tackle', 'sneeze'].includes(action.kind), onetwo = action.kind === 'onetwo';
+      const rolling = action.kind === 'dempsey', ram = ['tackle', 'sneeze', 'roller'].includes(action.kind), onetwo = action.kind === 'onetwo';
       shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : ram ? 0.42 : rolling || ['axel', 'riposte', 'gnaw'].includes(action.kind) ? 0.36 : 0.15);
       hitKick(action.kind === 'ultimate' || e.crit || rolling || ram ? 1.6 : 1);
       const big = action.kind === 'ultimate';
@@ -2539,6 +2649,7 @@
     pongs.forEach((pong) => pong.stop());
     gnaw.stop();
     jar.stop();
+    stopRoller();
     resonance.stop();
     steam.stop();
     dice.hide();
@@ -2608,6 +2719,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '천재영의 궁극기 인간 롤러가 생겼어요. 우지율이 뒤에서 발목을 잡아 주면 아령으로 굴러가서 박아요. (주력 90, 피해 70)',
       '우지율의 별명이 작은 거인으로 바뀌었어요.',
       '임용현이 잭팟을 터뜨리면 바로 회복하는 체력이 30에서 40으로 늘었어요.',
       '유현민의 재채기는 이제 주력 대신 시력 50%를 써요. 상대를 때려서 시력을 모은 다음에 쓰세요.',
@@ -2803,6 +2915,7 @@
     pongs.forEach((pong) => pong.stop());
     gnaw.stop();
     jar.stop();
+    stopRoller();
     resonance.stop();
     steam.stop();
     dice.hide();
@@ -3179,7 +3292,8 @@
   function warmUp() {
     loadFilm();
     men.forEach((m, slot) => { if (ROSTER[m.who].skills?.titan) actor(m.who, slot, true); }); // 거인을 미리 만들어 둔다
-    const fresh = men.filter((m) => (m.echoes || ROSTER[m.who].skills?.titan) && !m.ready);
+    const fresh = men.filter((m) => (m.echoes || ROSTER[m.who].skills?.titan || ROSTER[m.who].skills?.roller) && !m.ready);
+    men.forEach((m, slot) => { if (ROSTER[m.who].skills?.roller) helperOf(slot); }); // 도와줄 우지율도 미리 만들어 둔다
     fresh.forEach((m) => { m.ready = true; });
     const kinds = men.map((m) => FIGHTERS[m.who]?.skills.domain && worldOf(m.who)); // 이번 대전에 나올 영역
     if (kinds.includes('dice')) new Image().src = 'images/cutin-bill.webp'; // 띠의 무늬를 미리 받아 둔다

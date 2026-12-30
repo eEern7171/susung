@@ -39,6 +39,7 @@ const Guide = (() => {
   TEXTS.천재영 = {
     kick: (a) => `파고들어 오른 다리를 크게 돌려서 상대의 *옆구리*를 차요. ${hurt(a.power)} 줘요.`,
     mix: (a) => `캔에 *브라우니, 파채, 프로틴파우더, 육포, 사이다*를 넣고 마구 흔들어 섞은 다음 상대에게 던져요. 맞으면 내용물이 터져 나와서 ${hurt(a.power)} 줘요.`,
+    roller: (a) => `*아령*을 바닥에 대고 엎드리면 *우지율*이 달려와서 뒤에서 발목을 잡아 줘요. 그대로 상대에게 굴러가 머리로 박아서 ${hurt(a.power)} 줘요.`,
   };
   TEXTS.우지율 = {
     flick: () => '한 손을 상대의 이마에 대고 *새끼손가락부터 검지까지* 차례로 튕겨요.',
@@ -165,6 +166,11 @@ const Guide = (() => {
     domain: draw('#7d8796', '#f4f6fa', `<circle cx="32" cy="34" r="22" fill="#ffd34d" ${GLOW} opacity=".8"/>${die(18, 24, 24, -14, 6)}${die(46, 23, 24, 12, 6)}${die(32, 45, 25, -4, 6)}`),
   };
   ART.천재영 = {
+    // 인간 롤러: 아령을 쥐고 엎드려서 굴러가는 사람과 뒤에서 잡은 손
+    roller: draw('#2a0d0a', '#c4552a', `<path d="M3 18h13M2 27h9M4 36h8" stroke="#ffd9a0" stroke-width="3" stroke-linecap="round" opacity=".75"/><path d="M2 56h60" stroke="#1a0806" stroke-width="3"/>`
+      + '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 31l18-3M30 28l14-3M43 26l2 20" stroke="#1a0a08" stroke-width="12"/><path d="M12 31l18-3" stroke="#3b4152" stroke-width="8"/><path d="M30 28l13-3" stroke="#f7f4ec" stroke-width="9"/><path d="M43 27l2 18" stroke="#e8b48e" stroke-width="6"/></g>'
+      + '<circle cx="54" cy="20" r="8.500" fill="#e8b48e" stroke="#1a0a08" stroke-width="2"/><path d="M45 21c-1-9 5-13 11-12 5 1 8 5 7 9-6-3-10-2-13 0z" fill="#5a3320" stroke="#1a0a08" stroke-width="1.500"/><circle cx="10" cy="31" r="5" fill="#e4b08c" stroke="#1a0a08" stroke-width="2"/>'
+      + '<g stroke="#12100f" stroke-width="2"><circle cx="45" cy="47" r="10" fill="#1d1e22"/><circle cx="45" cy="47" r="6.500" fill="#d8321f"/><circle cx="45" cy="47" r="2.500" fill="#c9ccd4"/></g>'),
     // 옆구리 차기: 옆으로 휘둘러 옆구리에 꽂히는 다리
     kick: draw('#0a1626', '#3f6f9c', `<path d="M4 50c8-26 24-36 42-34" fill="none" stroke="#a9d8ff" stroke-width="7" stroke-linecap="round" opacity=".7" ${GLOW}/><polygon points="${star(47, 27, 6, 16, 9)}" fill="#fff" ${GLOW}/>`
       + '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M20 24l4 16M24 40l22-12M24 40l-3 18M20 26l-9 9M21 27l9 4" stroke="#0a1626" stroke-width="10"/><path d="M20 24l4 16" stroke="#f4f6fa" stroke-width="7"/><path d="M24 40l20-11M24 40l-3 16" stroke="#3b4a66" stroke-width="6"/><path d="M45 29l2-5M20 57h5" stroke="#fff" stroke-width="5"/><path d="M20 26l-9 9M21 27l9 4" stroke="#e8b48e" stroke-width="4.500"/></g><circle cx="18" cy="15" r="7.500" fill="#e8b48e" stroke="#0a1626" stroke-width="2"/><path d="M10.500 15a7.500 7.500 0 0 1 15 0q-4-4-7.500-4t-7.500 4z" fill="#6b4024"/>'),

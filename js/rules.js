@@ -86,7 +86,7 @@
       skills: {
         pingpong: { name: '탁구공', kind: 'ball', cost: 0, power: 6, accuracy: 1, rolls: true, balls: true, desc: '색깔에 따라 피해 6~22, 행운이 차요' },
         axel: { name: '트리플악셀', kind: 'axel', cost: 30, power: 20, accuracy: 1, rolls: true, luck: 5, desc: '피해 20, 행운 +5%' },
-        snap: { name: '도촬', kind: 'snap', cost: 10, seals: 2, rest: 4, desc: '상대 스킬 하나를 2턴간 잠금' },
+        snap: { name: '도촬', kind: 'snap', cost: 10, seals: 2, rest: 3, desc: '상대 스킬 하나를 2턴간 잠금' },
         domain: { name: '영역 전개', kind: 'domain', cost: 60, dice: true, turns: 5, needLuck: 50, desc: '행운 50%부터, 5턴간 주사위 영역' },
       },
     },

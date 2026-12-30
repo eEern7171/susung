@@ -140,7 +140,7 @@ const last = (x) => x.events[x.events.length - 1];
       s = R.takeTurn(s, 'charge').state;
     }
     check('도촬당한 스킬은 상대의 2턴 동안 잠긴다', seen.join() === 'true,true,false,false,false,false');
-    check('도촬은 쓰고 나서 4턴 동안 쓸 수 없다', rests.join() === 'false,false,false,false,true,true');
+    check('도촬은 쓰고 나서 3턴 동안 쓸 수 없다', rests.join() === 'false,false,false,true,true,true');
     const ids = new Set(Array.from({ length: 200 }, (_, i) => { const b = R.createBattle(i * 77, [3, 0]); b.current = 0; return R.takeTurn(b, 'snap').state.players[1].sealed.id; }));
     check('도촬은 모든 스킬 중에서 무작위로 고른다', ids.size === Object.keys(R.FIGHTERS[0].skills).length);
   }

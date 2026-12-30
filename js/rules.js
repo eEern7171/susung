@@ -57,8 +57,8 @@
       skills: {
         punch: { name: '매콤 펀치', kind: 'melee', cost: 0, power: 10, accuracy: 1, domainCrit: true, desc: '피해 10' },
         devour: { name: '포식', kind: 'bite', cost: 30, power: 20, accuracy: 1, absorb: 0.05, noCrit: true, desc: '피해 20, 잃은 체력의 5% 회복' },
-        blast: { name: '대폭발', kind: 'ultimate', cost: 80, returns: 0.5, most: 60, recoil: 0.25, accuracy: 1, noCrit: true, desc: '받은 피해의 절반을 돌려주고 나도 조금 다쳐요' },
-        domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 10, accuracy: 1, turns: 3, shield: 0.6, desc: '피해 10, 3턴간 공격 1.5배, 받는 피해 60% 감소' },
+        blast: { name: '대폭발', kind: 'ultimate', cost: 80, returns: 0.25, most: 50, recoil: 0.25, accuracy: 1, noCrit: true, desc: '받은 피해의 25%를 돌려주고 나도 조금 다쳐요' },
+        domain: { name: '영역 전개', kind: 'domain', cost: 100, power: 10, accuracy: 1, turns: 3, shield: 0.5, desc: '피해 10, 3턴간 공격 1.5배, 받는 피해 50% 감소' },
       },
     },
     {

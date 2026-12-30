@@ -49,13 +49,13 @@ const last = (x) => x.events[x.events.length - 1];
   }
 }
 {
-  // 양형우의 영역: 이어지는 동안 받는 피해가 60% 줄어든다.
+  // 양형우의 영역: 이어지는 동안 받는 피해가 50% 줄어든다.
   const s = battle(0); s.players[0].energy = 100; s.players[1].energy = 100;
   const damage = (state, id) => { for (let i = 0; ; i++) { const e = R.takeTurn({ ...state, rng: i * 7919 }, id).events[0]; if (!e.crit) return e.damage; } };
   let x = R.takeTurn(s, 'domain').state;
   const taken = [];
   for (let i = 0; i < 4; i++) { taken.push(damage(x, 'punch')); x = R.takeTurn(R.takeTurn(x, 'charge').state, 'charge').state; }
-  check('영역이 이어지는 3턴 동안 받는 피해가 60% 줄고, 끝나면 그대로다', taken.join() === '5,5,5,12');
+  check('영역이 이어지는 3턴 동안 받는 피해가 50% 줄고, 끝나면 그대로다', taken.join() === '6,6,6,12');
   check('노이즈 캔슬링은 없다', !R.getActions(0).cancel);
 }
 {
@@ -66,8 +66,8 @@ const last = (x) => x.events[x.events.length - 1];
   for (let i = 0; i < 300; i++) {
     let t = JSON.parse(JSON.stringify(x.state)); t.rng = i * 104729;
     for (let k = 0; k < 3; k++) {
-      t = R.takeTurn(t, 'charge').state; Object.assign(t.players[0], { energy: 100, stored: 96 }); t.players[1].hp = R.CONFIG.maxHp;
-      const y = R.takeTurn(t, 'blast'); hits += y.events[0].hit && y.events[0].damage >= 72;
+      t = R.takeTurn(t, 'charge').state; Object.assign(t.players[0], { energy: 100, stored: 192 }); t.players[1].hp = R.CONFIG.maxHp;
+      const y = R.takeTurn(t, 'blast'); hits += y.events[0].hit && y.events[0].damage === 72;
       ends += y.events.some((e) => e.type === 'domainEnd'); t = y.state;
       if (t.winner !== null) break;
     }
@@ -186,7 +186,7 @@ const last = (x) => x.events[x.events.length - 1];
   check('뎀프시롤의 흑섬은 한 대마다 15%로 터진다', count > 1660 && count < 1940);
   s.players[1].domain = 2;
   const rolled = R.takeTurn(s, 'dempsey');
-  check('뎀프시롤은 영역 안의 양형우에게 한 대마다 60% 줄어든다', rolled.events[0].hits.every((h) => h.damage === (h.crit ? 4 : 3)));
+  check('뎀프시롤은 영역 안의 양형우에게 한 대마다 50% 줄어든다', rolled.events[0].hits.every((h) => h.damage === (h.crit ? 5 : 4)));
   s.players[1].domain = 0;
   s.players[0].energy = 39;
   check('주력이 모자라면 뎀프시롤을 쓸 수 없다', !R.canUse(s, 0, 'dempsey'));
@@ -384,19 +384,19 @@ const last = (x) => x.events[x.events.length - 1];
 { // 대폭발: 받은 피해를 모았다가 절반을 돌려준다
   const ready = (stored, extra = {}) => { const s = battle(0); Object.assign(s.players[0], { energy: 100, stored }, extra); return s; };
   const dealt = (s) => R.takeTurn(s, 'blast').events[0].damage;
-  check('받은 피해가 없으면 대폭발을 쓸 수 없다', !R.canUse(ready(0), 0, 'blast') && R.canUse(ready(1), 0, 'blast'));
-  check('받은 피해의 절반을 돌려주고 최대 60이다', dealt(ready(40)) === 20 && dealt(ready(120)) === 60 && dealt(ready(290)) === 60 && dealt(ready(40, { domain: 2 })) === 30);
+  check('받은 피해가 없으면 대폭발을 쓸 수 없다', !R.canUse(ready(0), 0, 'blast') && R.canUse(ready(2), 0, 'blast'));
+  check('받은 피해의 25%를 돌려주고 최대 50이다', dealt(ready(40)) === 10 && dealt(ready(120)) === 30 && dealt(ready(290)) === 50 && dealt(ready(40, { domain: 2 })) === 15);
   let s = battle(1), total = 0;
   for (let i = 0; i < 4; i++) { const { hp } = s.players[0]; s.players[1].energy = 100; s = R.takeTurn(s, i % 2 ? 'frenzy' : 'punch').state; total += hp - s.players[0].hp; s = R.takeTurn(s, i ? 'charge' : 'heal').state; }
   check('맞은 피해가 모두 모이고 회복해도 줄지 않는다', total >= 74 && s.players[0].stored === total);
   s.current = 0; s.players[0].energy = 100; s.players[0].confused = 0;
   const x = R.takeTurn(s, 'blast');
-  check('쓰고 나면 모은 피해가 0이 된다', x.events[0].damage === Math.min(60, Math.round(total / 2)) && x.state.players[0].stored === 0 && !R.canUse({ ...x.state, current: 0 }, 0, 'blast'));
+  check('쓰고 나면 모은 피해가 0이 된다', x.events[0].damage === Math.min(50, Math.round(total / 4)) && x.state.players[0].stored === 0 && !R.canUse({ ...x.state, current: 0 }, 0, 'blast'));
   const walled = ready(0, { domain: 2 }); walled.current = 1; walled.players[1].energy = 100;
   const self = (stored, extra) => { const s = ready(stored, extra), x = R.takeTurn(s, 'blast'); return [x.events[0].recoil, s.players[0].hp - x.state.players[0].hp, x.state.players[0].stored].join(); };
-  check('쓴 사람도 준 피해의 25%를 입고, 이것으로는 쓰러지지 않는다', self(120) === '15,15,0' && self(120, { domain: 2 }) === '23,23,0' && self(120, { hp: 5 }) === '4,4,0' && self(120, { hp: 1 }) === '0,0,0');
-  check('영역으로 줄인 만큼은 모이지 않는다', R.takeTurn(walled, 'frenzy').state.players[0].stored === 10);
-  check('연습에서는 받은 피해가 늘 가득 모여 있다', R.practiceTurn(R.practiceTurn(R.createPractice(0, 5), 'blast').state, 'blast').events[0].damage === 60);
+  check('쓴 사람도 준 피해의 25%를 입고, 이것으로는 쓰러지지 않는다', self(120) === '8,8,0' && self(120, { domain: 2 }) === '11,11,0' && self(120, { hp: 5 }) === '4,4,0' && self(120, { hp: 1 }) === '0,0,0');
+  check('영역으로 줄인 만큼은 모이지 않는다', R.takeTurn(walled, 'frenzy').state.players[0].stored === 13);
+  check('연습에서는 받은 피해가 늘 가득 모여 있다', R.practiceTurn(R.practiceTurn(R.createPractice(0, 5), 'blast').state, 'blast').events[0].damage === 50);
 }
 { // 턴이 많이 지나도 끝나지 않는다
   let s = battle(0);

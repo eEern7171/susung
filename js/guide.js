@@ -20,12 +20,13 @@ const Guide = (() => {
       punch: (a) => `손가락 하나를 곧게 세우고 파고들어 찔러서 ${hurt(a.power)} 줘요.`,
       frenzy: (a) => `날뛰면서 달려들어 마구 두드려요. ${hurt(a.power)} 주고 상대를 *${a.confuse}턴* 동안 혼돈에 빠뜨려요. `
         + `혼돈에 걸리면 공격할 때 ${percent(CONFIG.confuseChance)} 확률로 자기를 때려서, 체력이 *${CONFIG.confuseDamage}* 줄고 차례가 넘어가요.`,
+      riposte: (a) => `우산을 겨누고 다가갔다가 잠깐 뒤로 빠진 다음, 깊이 내디디며 찔러서 ${hurt(a.power)} 줘요.`,
     },
     유현민: {
       onetwo: () => '왼손을 가볍게 뻗고 곧바로 오른손을 꽂아요.',
       dempsey: () => '∞ 모양으로 몸을 흔들며 파고들어서 좌우 훅을 번갈아 꽂아요.',
       tackle: (a) => `걸어가서 가까이 붙은 다음 어깨를 틀어 들이받아요. ${hurt(a.power)} 줘요.`,
-      sneeze: (a) => `숨을 크게 들이마셨다가 온몸으로 재채기를 해요. 거센 바람과 물방울로 상대를 날려 버리고 ${hurt(a.power)} 줘요.`,
+      sneeze: (a) => `고개를 뒤로 확 꺾었다가 바로 재채기를 해요. 거센 바람으로 상대를 날려 버리고 ${hurt(a.power)} 줘요.`,
     },
   };
   TEXTS.임용현 = {
@@ -99,6 +100,12 @@ const Guide = (() => {
       frenzy: draw('#12041f', '#5a1c8f', `<path d="M33 33c2-3 7 0 5 5-3 7-15 6-17-4-2-12 12-20 22-13 13 9 9 28-7 32-19 4-32-14-25-30" fill="none" stroke="#c77dff" stroke-width="7" stroke-linecap="round" ${GLOW}/>`
         + '<path d="M33 33c2-3 7 0 5 5-3 7-15 6-17-4-2-12 12-20 22-13 13 9 9 28-7 32-19 4-32-14-25-30" fill="none" stroke="#f0dcff" stroke-width="4" stroke-linecap="round"/>'
         + sparkle(51, 12, 9, '#ffd83d') + sparkle(12, 50, 7, '#ffd83d') + sparkle(55, 53, 6, '#c77dff')),
+      // 응수: 비스듬히 내지르는 접은 우산
+      riposte: draw('#050b1c', '#2c4c94', `<path d="M6 46L62 4 14 56z" fill="#a9ccff" opacity=".5" ${GLOW}/><g transform="rotate(-38 32 32)">`
+        + '<path d="M9 32H2.500c-6 0-6 9 0 9" fill="none" stroke="#3b1f0c" stroke-width="7" stroke-linecap="round"/><path d="M12 32H2.500c-6 0-6 9 0 9" fill="none" stroke="#c98445" stroke-width="4" stroke-linecap="round"/>'
+        + '<path d="M12 32l5-7.500q20-1 36 7.500-16 8.500-36 7.500z" fill="#3f66c8" stroke="#0a1230" stroke-width="2" stroke-linejoin="round"/><path d="M15 29q18-3 37 3M14 32h38M15 35.500q18 3 37-3.500" fill="none" stroke="#a9c4ff" stroke-width="1.300"/>'
+        + '<path d="M24 24.500q3 7.500 0 15" fill="none" stroke="#0a1230" stroke-width="3"/><path d="M53 30.300L65 32l-12 1.700z" fill="#fff" stroke="#0a1230" stroke-width="1"/></g>'
+        + sparkle(55, 11, 8, '#fff')),
     },
     유현민: {
       focus: draw('#0d0206', '#6a0f22', `<polygon points="${star(32, 32, 9, 31, 11, 0.35)}" fill="#ff2a45" ${GLOW}/><polygon points="${star(32, 32, 9, 30, 11, 0.35)}" fill="#08040a" stroke="#ff3b55" stroke-width="1.6" stroke-linejoin="round"/>`
@@ -113,12 +120,10 @@ const Guide = (() => {
       onetwo: draw('#0a1420', '#37607f', `<path d="M0 14h15M0 22h10M0 46h13M0 54h20" stroke="#d6f1ff" stroke-width="2.500" stroke-linecap="round" opacity=".7"/><g transform="translate(-6 -9) scale(.8)">${fist('#d9a57c', '#22120a')}</g><g transform="translate(15 11) scale(.9)">${fist('url(#skin)', '#3b1f0c')}</g>`),
       dempsey: draw('#041a2b', '#12648f', `<path d="M32 32C24 18 7 18 7 32s17 14 25 0 25-14 25 0-17 14-25 0z" fill="none" stroke="#49bdf5" stroke-width="10" ${GLOW}/><path d="M32 32C24 18 7 18 7 32s17 14 25 0 25-14 25 0-17 14-25 0z" fill="none" stroke="#9adfff" stroke-width="6.500"/><path d="M32 32C24 18 7 18 7 32s17 14 25 0 25-14 25 0-17 14-25 0z" fill="none" stroke="#fff" stroke-width="2.200"/>`
         + '<path d="M36 21l10-7v14zM11 43l10-7v14z" fill="#fff"/>'),
-      // 재채기: 숙인 얼굴에서 바람과 물방울이 뿜어 나간다
-      sneeze: draw('#06141f', '#2f7f9c', `<path d="M25 33L64 12v46z" fill="#e8faff" opacity=".55" ${GLOW}/><path d="M25 33L64 17v36z" fill="#fff" opacity=".45"/>`
-        + '<path d="M31 29q12-3 30-14M32 33h30M31 37q12 3 30 15" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/>'
-        + '<g fill="#9be3ff" stroke="#07344a" stroke-width="1.300"><path d="M58 24q-9-1-9 2.500t9-2.500zM47 21.500q-7 .500-6.500 3t6.500-3zM60 40q-9-3-10 1t10-1zM48 45q-7-3-7.500 0t7.500 0z"/></g>'
-        + '<circle cx="17" cy="31" r="13.500" fill="url(#skin)" stroke="#3b1f0c" stroke-width="2"/><path d="M3 32C1 18 11 13 20 15c7 1 10 5 10 9-6-3-12-1-15 1-1 4-3 5-4 8-2 5-7 5-8-1z" fill="#15161c"/>'
-        + '<path d="M20 28l5 2-5 2" fill="none" stroke="#3b1f0c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="26" cy="37" rx="3.600" ry="3" fill="#6d1420" stroke="#3b1f0c" stroke-width="1.500"/>'),
+      // 재채기: 거세게 휘몰아치는 공기
+      sneeze: draw('#06141f', '#2f7f9c', `<path d="M2 33L64 8v50z" fill="#dff6ff" opacity=".4" ${GLOW}/>`
+        + ['#07344a" stroke-width="7.500', '#fff" stroke-width="4'].map((line) => `<g fill="none" stroke="${line}" stroke-linecap="round"><path d="M5 25h34c9 0 11-13 2-14-5-.500-7 4-4 7M3 34h50c10 0 10-14 1-13-4 .500-5 4-3 6M8 43h30c10 0 11 14 2 14-5 0-6-5-3-7"/></g>`).join('')
+        + '<path d="M10 17h12M48 43h11M14 51h9" stroke="#bfeaff" stroke-width="2.600" stroke-linecap="round"/>'),
       tackle: draw('#1a0f06', '#7a4a1b', `<polygon points="${star(51, 29, 9, 17, 6)}" fill="#ffb63d" ${GLOW}/><polygon points="${star(51, 29, 9, 14, 6)}" fill="#fff0c2"/><path d="M1 20h12M0 29h9M2 38h9" stroke="#ffe0a8" stroke-width="2.500" stroke-linecap="round" opacity=".7"/>`
         + '<g fill="none" stroke="#2a1507" stroke-linecap="round" stroke-linejoin="round"><path d="M36 28L24 44" stroke-width="18"/><path d="M24 45l9 7-3 9M22 45L10 52l-3 9" stroke-width="10"/><circle cx="36" cy="13" r="8" fill="#2a1507" stroke-width="3"/></g>'
         + '<g fill="none" stroke="#fff4e0" stroke-linecap="round" stroke-linejoin="round"><path d="M36 28L24 44" stroke-width="14"/><path d="M24 45l9 7-3 9M22 45L10 52l-3 9" stroke-width="6"/><circle cx="36" cy="13" r="7.500" fill="#ffd9b0" stroke="none"/></g>'),

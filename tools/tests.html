@@ -218,6 +218,11 @@ const last = (x) => x.events[x.events.length - 1];
       check('다른 캐릭터는 시력이 차지 않는다', [[0, 'punch'], [1, 'punch'], [3, 'pingpong']].every(([who, id]) => { const s = R.createBattle(1, [who, 2]); s.current = 0; const x = R.takeTurn(s, id); return x.state.players[0].sight === 0 && !x.events[0].sight; }));
       check('맞거나 모으기를 해도 시력은 줄지 않는다', go(40, 'charge', 1).state.players[0].sight === 40);
     }
+    { // 응수
+      const s = R.createBattle(1, [1, 0]); Object.assign(s, { current: 0 }); s.players[0].energy = 50;
+      const [e] = R.takeTurn(s, 'riposte').events, low = structuredClone(s); low.players[0].energy = 49;
+      check('응수는 주력 50으로 피해 40, 흑섬이면 60', e.damage === (e.crit ? 60 : 40) && e.players[0].energy === 0 && !R.canUse(low, 0, 'riposte'));
+    }
     { // 재채기
       const s = R.createBattle(1, [2, 0]); Object.assign(s, { current: 0 }); s.players[0].energy = 80;
       const [e] = R.takeTurn(s, 'sneeze').events, low = structuredClone(s); low.players[0].energy = 79;

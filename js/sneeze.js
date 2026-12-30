@@ -1,5 +1,5 @@
 'use strict';
-// 유현민의 재채기: 입에서 하얀 바람이 고깔 모양으로 뿜어 나가고, 물방울과 뿌연 김이 함께 날아간다.
+// 유현민의 재채기: 입에서 하얀 바람이 고깔 모양으로 거세게 뿜어 나가고, 공기 고리와 뿌연 김이 함께 날아간다.
 function buildSneeze(THREE, scene, order) {
   const root = new THREE.Group();
   root.visible = false;
@@ -30,31 +30,21 @@ function buildSneeze(THREE, scene, order) {
   })), 1);
 
   // 뿌연 김
-  const mist = Array.from({ length: 16 }, (_, i) => {
+  const mist = Array.from({ length: 26 }, (_, i) => {
     const puff = add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, toneMapped: false, uniforms: { power: { value: 0 } },
       vertexShader: 'varying vec2 at; void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying vec2 at; uniform float power; void main() { gl_FragColor = vec4(0.93, 0.98, 1.0, power * pow(max(0.0, 1.0 - length(at)), 1.5)); }',
     })));
-    return { puff, turn: i * 2.4, wide: 0.25 + (i * 0.37 % 1) * 0.75, late: i * 17, far: 0.45 + (i * 0.29 % 1) * 0.65 };
+    return { puff, turn: i * 2.4, wide: 0.25 + (i * 0.37 % 1) * 0.75, late: i * 11, far: 0.45 + (i * 0.29 % 1) * 0.65 };
   });
 
-  // 물방울: 앞이 둥글고 뒤로 길쭉하다
-  const COUNT = 90, drops = add(new THREE.InstancedMesh(new THREE.SphereGeometry(0.034, 10, 8).scale(1, 1, 1.9),
-    new THREE.MeshStandardMaterial({ color: 0xe4f6ff, emissive: 0x7fbfe6, emissiveIntensity: 0.35, roughness: 0.12, transparent: true, opacity: 0.92 }), COUNT), 2);
-  const seeds = Array.from({ length: COUNT }, (_, i) => ({ turn: i * 2.4, wide: Math.sqrt(i * 0.618 % 1), late: (i * 0.37 % 1) * 190, pace: 0.75 + (i * 0.71 % 1) * 0.6, size: 0.6 + (i * 0.43 % 1) * 1.1 }));
+  // 바람을 따라 퍼지며 날아가는 공기 고리
+  const rings = [0, 70, 140, 210].map((late) => ({ late, ring: add(new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false })), 2) }));
 
-  const from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), here = new THREE.Vector3(), ahead = new THREE.Vector3(), spot = new THREE.Object3D();
+  const from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3();
   let reach = 1;
   const FLY = 190; // 상대에게 닿을 때까지
-  // i번째 물방울이 s초에 있는 자리
-  const dropAt = ({ turn, wide, pace }, s, v) => {
-    const go = pace * s * 1000 / FLY / (1 + s * 1.5), r = wide * 0.8 * Math.min(1.5, go);
-    v.copy(from).addScaledVector(way, reach * Math.min(go, 1.35));
-    v.y = Math.max(0.03, v.y + Math.cos(turn) * r - 3.4 * s * s);
-    v.z += Math.sin(turn) * r;
-    return v;
-  };
   return {
     FLY, END: 900,
     // from: 입, to: 맞는 자리
@@ -81,21 +71,18 @@ function buildSneeze(THREE, scene, order) {
         puff.position.copy(from).addScaledVector(way, reach * go);
         puff.position.y += Math.cos(turn) * wide * go * 0.5 + t * 0.12;
         puff.position.z += Math.sin(turn) * wide * go * 0.5;
-        puff.scale.setScalar(0.12 + 0.62 * out(t));
+        puff.scale.setScalar(0.12 + 0.75 * out(t));
         puff.quaternion.copy(camera.quaternion);
-        puff.material.uniforms.power.value = 0.5 * (1 - t);
+        puff.material.uniforms.power.value = 0.6 * (1 - t);
       }
-      seeds.forEach((seed, i) => {
-        const s = (ms - seed.late) / 1000;
-        dropAt(seed, Math.max(0, s), here);
-        dropAt(seed, Math.max(0, s) + 0.01, ahead);
-        spot.position.copy(here);
-        if (ahead.distanceToSquared(here) > 1e-8) spot.lookAt(ahead);
-        spot.scale.setScalar(s <= 0 ? 0 : seed.size * Math.min(1, s * 25) * clamp((900 - ms) / 260));
-        spot.updateMatrix();
-        drops.setMatrixAt(i, spot.matrix);
-      });
-      drops.instanceMatrix.needsUpdate = true;
+      for (const { ring, late } of rings) {
+        const t = clamp((ms - late) / 340);
+        ring.visible = t > 0 && t < 1;
+        ring.position.copy(from).addScaledVector(way, reach * 1.3 * t);
+        ring.quaternion.copy(cone.quaternion);
+        ring.scale.setScalar(0.12 + 1.05 * t);
+        ring.material.opacity = 0.6 * (1 - t);
+      }
     },
     stop() { root.visible = false; },
   };

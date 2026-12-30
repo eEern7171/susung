@@ -141,13 +141,17 @@
     pitchOut: { ...GUARD, spine: 0.2, twist: 0.45, armR: -2.15, foreR: -0.2, armRz: 0.05, armL: -0.3, foreL: -1.2, legL: -0.75, shinL: 0.65, legR: 0.6, shinR: 0.2, head: -0.12 },
     pitchEnd: { ...GUARD, spine: 0.42, twist: 0.9, armR: -0.85, foreR: -0.35, armRz: -0.1, armL: 0.35, foreL: -1.1, legL: -0.85, shinL: 0.8, legR: 0.8, shinR: 0.25, head: -0.25 },
     // 트리플악셀: 두 걸음 미끄러져 가서 → 왼발로 깊이 앉았다가 → 앞으로 뛰어오르며 → 팔다리를 모으고 세 바퀴 반 → 등을 돌린 채 오른발로 차고 → 한 발로 내려선다.
-    // 재채기: 코가 간질간질 → 숨을 들이마시며 고개를 젖히고(두 번, 두 번째가 더 크다) → 온몸으로 내뿜고 → 코를 훔친다.
-    tickle: { turn: 0.35, spine: -0.02, armL: -0.3, foreL: -0.7, armR: -0.95, foreR: -2.05, armRz: -0.3, legL: -0.3, shinL: 0.35, legR: 0.25, shinR: 0.2, head: -0.12 },
-    inhale: { turn: 0.25, spine: -0.24, armL: -0.55, foreL: -1.35, armR: -0.6, foreR: -1.4, armLz: 0.5, armRz: 0.5, legL: -0.4, shinL: 0.4, legR: 0.2, shinR: 0.35, head: -0.42 },
-    inhaleBig: { turn: 0.15, spine: -0.42, armL: -0.7, foreL: -1.7, armR: -0.75, foreR: -1.75, armLz: 0.75, armRz: 0.75, legL: -0.55, shinL: 0.35, legR: 0.1, shinR: 0.6, head: -0.6, hop: 0.02 },
+    // 재채기: 고개를 뒤로 확 꺾었다가 → 온몸으로 내뿜고 → 코를 훔친다.
+    inhaleBig: { turn: 0.15, spine: -0.42, armL: -0.7, foreL: -1.7, armR: -0.75, foreR: -1.75, armLz: 0.75, armRz: 0.75, legL: -0.55, shinL: 0.35, legR: 0.1, shinR: 0.6, head: -0.85, hop: 0.02 },
     achoo: { turn: 0, spine: 0.95, armL: 0.95, foreL: -0.35, armR: 1.05, foreR: -0.35, armLz: 0.55, armRz: 0.55, legL: -0.95, shinL: 0.95, legR: 0.75, shinR: 0.2, head: -0.62 },
     achooEnd: { turn: 0, spine: 1.12, armL: 1.2, foreL: -0.25, armR: 1.3, foreR: -0.25, armLz: 0.6, armRz: 0.6, legL: -1.0, shinL: 1.05, legR: 0.8, shinR: 0.22, head: -0.5 },
     sniff: { turn: 0.45, spine: 0.16, armL: -0.25, foreL: -0.6, armR: -1.05, foreR: -2.1, armRz: -0.42, legL: -0.4, shinL: 0.5, legR: 0.3, shinR: 0.25, head: 0.12, headY: 0.15 },
+    // 응수: 우산을 겨누고 → 다리를 넓게 벌린 채 몸을 뒤로 빼서 우산을 어깨까지 당겼다가 → 깊이 내디디며 한 팔로 찌른다.
+    enGarde: { ...GUARD, turn: 0.05, spine: 0.08, twist: 0.35, armR: -1.2, foreR: -0.75, armRz: 0.1, armL: 0.25, foreL: -1.5, armLz: 0.45, legL: -0.5, shinL: 0.5, legR: 0.45, shinR: 0.3, head: -0.02 },
+    drawBack: { ...GUARD, turn: 0, spine: -0.2, twist: -0.75, armR: -0.75, foreR: -2.15, armRz: 0.5, armL: -1.35, foreL: -0.95, armLz: -0.05, legL: -0.85, shinL: 0.12, legR: 0.35, shinR: 0.95, head: 0.12 },
+    drawBackEnd: { ...GUARD, turn: 0, spine: -0.28, twist: -0.95, armR: -0.65, foreR: -2.3, armRz: 0.55, armL: -1.4, foreL: -0.85, armLz: -0.05, legL: -0.98, shinL: 0.08, legR: 0.32, shinR: 1.12, head: 0.16 },
+    thrust: { ...GUARD, spine: 0.36, twist: 0.95, armR: -1.98, foreR: 0, armRz: 0, armL: 0.95, foreL: -0.25, armLz: 0.35, legL: -1.3, shinL: 1.2, legR: 0.98, shinR: 0.02, head: -0.2 },
+    thrustEnd: { ...GUARD, spine: 0.42, twist: 1.08, armR: -2.02, foreR: 0, armRz: 0, armL: 1.15, foreL: -0.2, armLz: 0.4, legL: -1.38, shinL: 1.28, legR: 1.04, shinR: 0, head: -0.24 },
     // 배리어 안에서 버티는 자세
     brace: { turn: 0.15, spine: 0.12, armL: -1.0, foreL: -1.7, armR: -0.8, foreR: -1.8, armLz: 0.3, armRz: 0.3, legL: -0.45, shinL: 0.6, legR: 0.35, shinR: 0.45, head: 0.1 },
     // 혼돈: 좌우로 비틀거리다가 → 주먹을 들고 → 자기 얼굴을 때린다.
@@ -570,13 +574,36 @@
       if (!landed && t >= hit) { landed = true; onHit(); }
     }, true);
   }
-  // 유현민의 재채기. 제자리에서 숨을 두 번 들이마셨다가 뿜는다. 바람이 상대에게 닿는 순간 onHit이 불린다.
+  // 유경빈의 응수. 우산을 겨누고 다가갔다가, 잠깐 뒤로 빠진 다음 내지르며 찌른다. 우산 끝이 닿는 순간 onHit이 불린다.
+  const umbrella = buildUmbrella(THREE, scene, FRONT);
+  const RIPOSTE = { back: 620, hit: 1130 };
+  function riposte(me, foe, wall, onHit) {
+    const { resets, homeX, facing } = me, { back, hit } = RIPOSTE, end = hit + 1250, far = wall ? wall.radius - 0.2 : foe.isDummy ? 0.12 : 0;
+    const at = (d) => foe.homeX - facing * (d + far);
+    const move = flow(me, [[0, 'idle', homeX], [200, 'enGarde', at(3.1)], [400, 'enGarde', at(2.75)], [back, 'drawBack', at(3.2)], [hit - 170, 'drawBackEnd', at(3.36)], [hit - 90, 'drawBackEnd', at(3.34)],
+      [hit, 'thrust', at(1.98)], [hit + 90, 'thrustEnd', at(1.84)], [hit + 330, 'thrustEnd', at(1.86)], [hit + 620, 'enGarde', at(2.5)], [hit + 860, 'back', at(3.1)], [end, 'idle', homeX]]);
+    const pitch = curve([0, 200, 400, back, hit - 90, hit, hit + 330, hit + 620, end], [1.1, 0.12, 0.08, 0.02, 0, 0, 0, 0.5, 1.2]);
+    const { clock, total } = hitStop([[hit, 110, 200]]), hand = new THREE.Vector3();
+    let landed = false;
+    return tween(end + total, (u) => {
+      if (me.resets !== resets) return umbrella.stop();
+      const t = clock(u * (end + total));
+      move(t);
+      me.root.updateWorldMatrix(true, true);
+      handOf(me, 1, hand);
+      const size = Math.min(1, t / 160, (end - 60 - t) / 200);
+      umbrella.hold(hand, facing, pitch(t), Math.max(0, size), Math.max(0, t - hit - 330) * 0.012);
+      umbrella.trail(hand, facing, t < hit - 60 ? 0 : t < hit ? (t - hit + 60) / 60 : 1 - (t - hit) / 260, 2.3);
+      if (!landed && t >= hit) { landed = true; onHit(); }
+      if (u === 1) umbrella.stop();
+    }, true);
+  }
+  // 유현민의 재채기. 제자리에서 고개를 뒤로 꺾었다가 바로 뿜는다. 바람이 상대에게 닿는 순간 onHit이 불린다.
   const sneeze = buildSneeze(THREE, scene, FRONT);
-  const ACHOO = 1330;
+  const ACHOO = 600;
   function bigSneeze(me, foe, wall, onSneeze, onHit) {
     const { resets, homeX } = me, at = (d) => homeX + me.facing * d, end = ACHOO + 1500;
-    const move = flow(me, [[0, 'idle', homeX], [230, 'tickle', homeX], [400, 'tickle', homeX], [620, 'inhale', at(-0.05)], [760, { ...POSES.inhale, spine: -0.14, head: -0.28 }, at(-0.03)],
-      [1080, 'inhaleBig', at(-0.16)], [ACHOO - 90, 'inhaleBig', at(-0.18)], [ACHOO, 'achoo', at(0.32)], [ACHOO + 110, 'achooEnd', at(0.4)], [ACHOO + 420, 'achooEnd', at(0.36)],
+    const move = flow(me, [[0, 'idle', homeX], [330, 'inhaleBig', at(-0.16)], [ACHOO - 100, 'inhaleBig', at(-0.18)], [ACHOO, 'achoo', at(0.32)], [ACHOO + 110, 'achooEnd', at(0.4)], [ACHOO + 420, 'achooEnd', at(0.36)],
       [ACHOO + 760, 'sniff', at(0.15)], [ACHOO + 1100, 'sniff', at(0.1)], [end, 'idle', homeX]]);
     const mouth = new THREE.Vector3(), hit = new THREE.Vector3();
     let blown = false, landed = false;
@@ -585,7 +612,7 @@
       const t = u * end, since = t - ACHOO;
       move(t);
       if (since < 0) {
-        shake = Math.max(shake, 0.05 * Math.max(0, t - 800) / (ACHOO - 800)); // 참을수록 떨린다
+        shake = Math.max(shake, 0.05 * Math.max(0, t - 250) / (ACHOO - 250)); // 참을수록 떨린다
         return;
       }
       if (!blown) {
@@ -1536,9 +1563,12 @@
       setShot(me.homeX, { weight: 0.35, in: 0.2, swing: 0.3, up: -0.7 });
       wait(RAM_NEAR * 0.6).then(() => setShot(foe.homeX, { weight: 0.62, in: 0.36, swing: 0.7, up: -0.95, roll: 0.05 }));
       await new Promise((landed) => { returning = shoulderRam(me, foe, wall, landed); });
+    } else if (action.kind === 'riposte') {
+      setShot(me.homeX, { weight: 0.5, in: 0.26, swing: 0.75, up: -0.8 });
+      wait(RIPOSTE.hit - 130).then(() => setShot(foe.homeX, { weight: 0.52, in: 0.3, swing: 0.85, up: -0.85, roll: 0.04 }));
+      await new Promise((landed) => { returning = riposte(me, foe, wall, landed); });
     } else if (action.kind === 'sneeze') {
       setShot(me.homeX, { weight: 0.6, in: 0.36, swing: 0.55, up: -0.75 });
-      wait(480).then(() => { if (returning) say('에… 에에…'); });
       wait(ACHOO - 110).then(() => setShot(0, { weight: 0.5, in: 0.14, swing: 0.3, up: -0.7, roll: 0.04 }));
       await new Promise((landed) => { returning = bigSneeze(me, foe, wall, () => { say('에취!!'); popup(e.player, '에취!', '#dff4ff'); }, landed); });
     } else if (action.kind === 'axel') {
@@ -1562,7 +1592,7 @@
     }
 
     // 치명타는 모두 흑섬이다. 매콤 펀치만 화면을 가리는 장면이 처음부터 다 나온다.
-    if (e.crit) await blackFlash(me, foe, false, action.kind !== 'melee', ['jab', 'tackle'].includes(action.kind) ? 1.5 : undefined, action.kind === 'ball' && e.hits?.[0].crit ? 2 : 0);
+    if (e.crit) await blackFlash(me, foe, false, action.kind !== 'melee', ['jab', 'tackle', 'riposte'].includes(action.kind) ? 1.5 : undefined, action.kind === 'ball' && e.hits?.[0].crit ? 2 : 0);
     showStatus(e.recoil ? e.players.map((p, k) => (k === e.player ? { ...p, hp: p.hp + e.recoil } : p)) : e.players);
     const held = e.hits?.at(-1).blocked === false ? null : wall; // 연타 도중에 배리어가 깨졌으면 마지막 한 대는 몸에 맞는다
     if (e.hit) {
@@ -1577,16 +1607,16 @@
         if (e.players[e.player].sight === CONFIG.maxSight) say('시력이 가득 찼다! 흑섬이 훨씬 잘 보인다!');
       }
       const rolling = action.kind === 'dempsey', ram = ['tackle', 'sneeze'].includes(action.kind), onetwo = action.kind === 'onetwo';
-      shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : ram ? 0.42 : rolling || action.kind === 'axel' ? 0.36 : 0.15);
+      shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : ram ? 0.42 : rolling || ['axel', 'riposte'].includes(action.kind) ? 0.36 : 0.15);
       hitKick(action.kind === 'ultimate' || e.crit || rolling || ram ? 1.6 : 1);
       if (held) held.strike(-me.facing, action.kind === 'ultimate' ? 0.4 : 0.25);
       const big = action.kind === 'ultimate';
-      const effects = held ? wait(420) : action.kind === 'bite' || e.crit ? null
-        : whiteHit(me, foe, action.kind === 'sneeze' ? 0.6 : big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' || action.kind === 'ball' ? 0.45 : action.kind === 'axel' ? 0.8 : 0.65, (rolling || onetwo || action.rolls) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
+      const effects = held || action.kind === 'sneeze' ? wait(420) : action.kind === 'bite' || e.crit ? null
+        : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' || action.kind === 'ball' ? 0.45 : action.kind === 'axel' ? 0.8 : 0.65, (rolling || onetwo || action.rolls) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
       if (returning && !foe.isDummy && !held) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         const alive = e.players[e.target].hp > 0;
-        await Promise.all([ram ? flyBack(foe, me.facing, alive) : onetwo ? reel(foe, me.facing, alive, 'hurtHead', 1, 1, hurtMix(0, 0.55)) : rolling ? reel(foe, me.facing, alive, hooked(HOOK_END, 1.3), 1.15, 1.5, hurtMix(-HOOK_END * 0.3, 0.6)) : reel(foe, me.facing, alive, bite || action.kind === 'jab' ? 'hurtBody' : 'hurtHead', pace), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
+        await Promise.all([ram ? flyBack(foe, me.facing, alive) : onetwo ? reel(foe, me.facing, alive, 'hurtHead', 1, 1, hurtMix(0, 0.55)) : rolling ? reel(foe, me.facing, alive, hooked(HOOK_END, 1.3), 1.15, 1.5, hurtMix(-HOOK_END * 0.3, 0.6)) : reel(foe, me.facing, alive, bite || ['jab', 'riposte'].includes(action.kind) ? 'hurtBody' : 'hurtHead', pace), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
       } else {
         const recoil = foe.homeX + me.facing * (held ? 0.12 : 0.35);
         const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
@@ -2121,6 +2151,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '유경빈에게 응수 스킬이 생겼어요. 주력 50으로 우산을 내질러서 피해 40을 줘요.',
       '유현민에게 재채기 스킬이 생겼어요. 주력 80으로 피해 70을 줘요. 시력은 준 피해 3마다 1%씩 차요.',
       '유현민에게 시력 패시브가 생겼어요. 피해를 줄수록 하얀 게이지가 차고, 가득 차면 흑섬 확률이 10% 더 높아져요.',
       '잭팟 탁구공에서 흑섬이 두 번 터질 때 번개가 하나씩 또렷하게 보여요.',
@@ -2278,6 +2309,7 @@
     payback.stop();
     ballet.stop();
     sneeze.stop();
+    umbrella.stop();
     teeth.root.visible = false;
     streaks.forEach((streak) => streak.stop());
     for (const man of men) {

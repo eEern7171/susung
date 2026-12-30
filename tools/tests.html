@@ -54,11 +54,11 @@ const last = (x) => x.events[x.events.length - 1];
   const x = R.takeTurn(s, 'cancel').state;
   check('노이즈 캔슬링은 주력 40을 쓰고 차례를 넘긴다', x.current === 1 && x.players[0].energy === 60 && x.players[0].guard === 2 && x.players[1].hp === R.CONFIG.maxHp);
   const damage = (state, id) => { for (let i = 0; ; i++) { const e = R.takeTurn({ ...state, rng: i * 7919 }, id).events[0]; if (!e.crit) return e.damage; } };
-  check('배리어가 피해를 70% 줄인다', damage(x, 'punch') === 4 && damage(x, 'frenzy') === 9);
+  check('배리어가 피해를 70% 줄인다', damage(x, 'punch') === 4 && damage(x, 'frenzy') === 8);
   const wait = R.takeTurn(R.takeTurn(x, 'charge').state, 'charge').state; // 서로 한 번씩 주력을 모은다
   check('공격하지 않으면 배리어가 줄지 않는다', wait.players[0].guard === 2 && R.takeTurn({ ...wait, players: [wait.players[0], { ...wait.players[1], hp: 100 }] }, 'heal').state.players[0].guard === 2);
   const y = R.takeTurn(R.takeTurn(wait, 'punch').state, 'charge').state, z = R.takeTurn(R.takeTurn(y, 'punch').state, 'charge').state;
-  check('배리어는 상대의 두 번째 공격까지 막고 사라진다', y.players[0].guard === 1 && damage(y, 'frenzy') === 9 && z.players[0].guard === 0 && damage(z, 'frenzy') === 30);
+  check('배리어는 상대의 두 번째 공격까지 막고 사라진다', y.players[0].guard === 1 && damage(y, 'frenzy') === 8 && z.players[0].guard === 0 && damage(z, 'frenzy') === 25);
   const hit = R.takeTurn(y, 'frenzy');
   check('맞는 순간에는 배리어가 있고 차례가 넘어가면 없다', hit.events[0].players[0].guard === 1 && last(hit).players[0].guard === 0);
   check('배리어 안에서 다시 쓰면 2번으로 채워진다', R.takeTurn({ ...R.takeTurn(x, 'charge').state }, 'cancel').state.players[0].guard === 2);
@@ -137,7 +137,7 @@ const last = (x) => x.events[x.events.length - 1];
   do s = R.createBattle(seed++, [0, 1]); while (s.current !== 1);
   const jab = R.takeTurn(s, 'punch'), wild = R.takeTurn(s, 'frenzy'), hit = jab.events[0];
   check('유경빈의 지건은 피해 12, 주력 0', hit.damage === (hit.crit ? 18 : 12) && jab.state.players[1].energy === s.players[1].energy);
-  check('유경빈의 지랄하기는 피해 30, 주력 30', wild.state.players[0].hp === R.maxHpOf(0) - 30 && wild.state.players[1].energy === s.players[1].energy - 30);
+  check('유경빈의 지랄하기는 피해 25, 주력 30', wild.state.players[0].hp === R.maxHpOf(0) - 25 && wild.state.players[1].energy === s.players[1].energy - 30);
   check('자리마다 캐릭터가 기록되고 다른 캐릭터의 기술은 쓸 수 없다', s.players.map((p) => p.fighter).join() === '0,1' && !R.canUse(s, 1, 'devour') && !R.canUse(s, 1, 'axel'));
   {
     let b = R.createBattle(1, [0, 1]); b.current = 1; b.players.forEach((p) => { p.energy = 100; });
@@ -388,14 +388,14 @@ const last = (x) => x.events[x.events.length - 1];
   check('받은 피해의 절반을 돌려주고 최대 60이다', dealt(ready(40)) === 20 && dealt(ready(120)) === 60 && dealt(ready(290)) === 60 && dealt(ready(40, { domain: 2 })) === 30);
   let s = battle(1), total = 0;
   for (let i = 0; i < 4; i++) { const { hp } = s.players[0]; s.players[1].energy = 100; s = R.takeTurn(s, i % 2 ? 'frenzy' : 'punch').state; total += hp - s.players[0].hp; s = R.takeTurn(s, i ? 'charge' : 'heal').state; }
-  check('맞은 피해가 모두 모이고 회복해도 줄지 않는다', total >= 84 && s.players[0].stored === total);
+  check('맞은 피해가 모두 모이고 회복해도 줄지 않는다', total >= 74 && s.players[0].stored === total);
   s.current = 0; s.players[0].energy = 100; s.players[0].confused = 0;
   const x = R.takeTurn(s, 'blast');
   check('쓰고 나면 모은 피해가 0이 된다', x.events[0].damage === Math.min(60, Math.round(total / 2)) && x.state.players[0].stored === 0 && !R.canUse({ ...x.state, current: 0 }, 0, 'blast'));
   const walled = ready(0, { guard: 2 }); walled.current = 1; walled.players[1].energy = 100;
   const self = (stored, extra) => { const s = ready(stored, extra), x = R.takeTurn(s, 'blast'); return [x.events[0].recoil, s.players[0].hp - x.state.players[0].hp, x.state.players[0].stored].join(); };
   check('쓴 사람도 준 피해의 25%를 입고, 이것으로는 쓰러지지 않는다', self(120) === '15,15,0' && self(120, { domain: 2 }) === '23,23,0' && self(120, { hp: 5 }) === '4,4,0' && self(120, { hp: 1 }) === '0,0,0');
-  check('배리어로 줄인 만큼은 모이지 않는다', R.takeTurn(walled, 'frenzy').state.players[0].stored === 9);
+  check('배리어로 줄인 만큼은 모이지 않는다', R.takeTurn(walled, 'frenzy').state.players[0].stored === 8);
   check('연습에서는 받은 피해가 늘 가득 모여 있다', R.practiceTurn(R.practiceTurn(R.createPractice(0, 5), 'blast').state, 'blast').events[0].damage === 60);
 }
 { // 턴이 많이 지나도 끝나지 않는다

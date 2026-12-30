@@ -49,7 +49,7 @@ const Guide = (() => {
   };
   const COMMON = {
     charge: (a, { regen = CONFIG.energyPerTurn }) => `공격하지 않고 주력을 *${a.gain}* 모아요. 이것과 따로, 내 차례가 올 때마다 주력이 *${regen}*씩 저절로 차요.`,
-    heal: (a, { name }) => `${{ 양형우: '쫀드기를 먹고', 임용현: '황치즈 감자칩을 먹고' }[name] ?? '한쪽 무릎을 꿇고 숨을 골라서'} 체력을 *${a.heal}* 회복해요. 한 판에 *${CONFIG.healUses}번*까지 쓸 수 있어요.`,
+    heal: (a, { name }) => `${{ 양형우: '쫀드기를 먹고', 임용현: '황치즈 감자칩을 먹고', 우지율: '충무 커리를 먹고' }[name] ?? '한쪽 무릎을 꿇고 숨을 골라서'} 체력을 *${a.heal}* 회복해요. 한 판에 *${CONFIG.healUses}번*까지 쓸 수 있어요.`,
   };
   const PASSIVES = {
     skin: ({ maxHp }) => `두꺼운 피부 덕분에 최대 체력이 *${maxHp}*이에요.`,

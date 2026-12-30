@@ -2,7 +2,7 @@
 // 우지율의 초대형 거인: 살가죽 없이 붉은 근육이 드러난 몸과, 변신할 때의 번개, 증기, 천장 조각.
 const Titan = (() => {
   const SIZE = 2.8, SHIFT = [-0.55, -0.72]; // SIZE: 키의 배율, SHIFT: 뒤로, 옆으로 비켜선 거리. 오른발과 오른팔이 상대와 한 줄에 놓인다
-  const LOOK = { skin: 0xb3372f, height: SIZE };
+  const LOOK = { skin: 0xb3372f, height: SIZE, curry: true };
   const pictures = {}; // 한 번 그린 그림은 두 자리가 함께 쓴다
   function picture(THREE, name, w, h, draw) {
     if (pictures[name]) return pictures[name];

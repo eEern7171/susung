@@ -287,7 +287,7 @@
         fringe: [[-0.95, 1.6, 0.05, -0.25], [-0.62, 1.52, 0.05, -0.5], [-0.32, 1.36, 0.048, -0.68], [-0.1, 1.12, 0.044, -0.72],
           [0.1, 1.12, 0.044, 0.72], [0.32, 1.36, 0.048, 0.68], [0.62, 1.52, 0.05, 0.5], [0.95, 1.6, 0.05, 0.25]] } },
     // 이마가 살짝 보이게 갈라진 검은 머리
-    { face: 6, skin: 0xe4b08c, height: 173 / 175, top: 'polo', flick: true, bell: true, hair: { seed: 73, color: [0.024, 0.023, 0.028], length: 1.12, lift: 1.25, flick: 0.35,
+    { face: 6, skin: 0xe4b08c, height: 173 / 175, top: 'polo', flick: true, bell: true, curry: true, hair: { seed: 73, color: [0.024, 0.023, 0.028], length: 1.12, lift: 1.25, flick: 0.35,
       fringe: [[-0.98, 1.58, 0.052, -0.12], [-0.74, 1.44, 0.05, -0.24], [-0.5, 1.3, 0.046, -0.36], [-0.28, 1.16, 0.042, -0.42], [-0.08, 1.02, 0.036, -0.4],
         [0.08, 1.05, 0.038, 0.42], [0.28, 1.2, 0.044, 0.4], [0.5, 1.34, 0.048, 0.32], [0.76, 1.48, 0.05, 0.2], [0.98, 1.58, 0.052, 0.1]] } },
   ];
@@ -431,7 +431,8 @@
       spine.scale.setScalar(1 + (man.breathing ? Math.sin(time * 2.6 + index) * 0.008 : 0));
       outfit.update(time);
       if (man.snack) man.snack.update();
-      if (man.chips) man.chips.update();
+      man.chips?.update();
+      man.curry?.update();
       if (man.headset) {
         man.headset.update();
       }
@@ -453,6 +454,7 @@
     if (look.flick) man.flick = buildFlick(THREE, joints.foreR, skin, facing);
     if (look.bell) man.bell = buildCowbell(THREE, joints.foreR);
     if (look.chips) man.chips = buildChips(THREE, spine, joints.foreL.children[1], joints.foreR.children[1]);
+    if (look.curry) man.curry = buildCurry(THREE, spine, joints.foreL.children[1], joints.foreR.children[1]);
     man.halo = buildHalo(man);
     if (ROSTER[who].luck) man.aura = buildAura(THREE, scene, FRONT, look.height);
     man.shielded = false; // 헤드셋을 쓰고 있는지
@@ -461,7 +463,8 @@
       man.halo.clear();
       man.aura?.clear();
       if (man.snack) man.snack.show(false);
-      if (man.chips) man.chips.show(false);
+      man.chips?.show(false);
+      man.curry?.show(false);
       if (man.finger) man.finger.visible = false;
       man.flick?.show(false);
       man.bell?.show(0);
@@ -1721,16 +1724,16 @@
 
   // 회복: 초록 고리가 발에서 머리까지 올라가고 초록 빛이 떠오른다.
   async function healGlow(man) {
-    const COLOR = 0x4dff88;
-    const rings = [0, 0.22].map((late) => ({ late, ring: effect(new THREE.TorusGeometry(0.75, 0.035, 8, 40), COLOR, 0) }));
+    const COLOR = 0x4dff88, big = man.titan ? 2.1 : 1, x = man.homeX + (man.titan ? man.facing * Titan.SHIFT[0] : 0), z = man.titan ? Titan.SHIFT[1] : 0;
+    const rings = [0, 0.22].map((late) => ({ late, ring: effect(new THREE.TorusGeometry(0.75 * big, 0.035 * big, 8, 40), COLOR, 0) }));
     const sparks = Array.from({ length: 14 }, (_, i) => {
-      const angle = i * 2.4, spark = effect(new THREE.OctahedronGeometry(0.06), COLOR, 0);
-      spark.position.set(man.homeX + Math.cos(angle) * 0.7, 0, Math.sin(angle) * 0.7);
+      const angle = i * 2.4, spark = effect(new THREE.OctahedronGeometry(0.06 * big), COLOR, 0);
+      spark.position.set(x + Math.cos(angle) * 0.7 * big, 0, z + Math.sin(angle) * 0.7 * big);
       return { spark, late: (i % 7) * 0.06 };
     });
     for (const { ring } of rings) {
       ring.rotation.x = Math.PI / 2;
-      ring.position.x = man.homeX;
+      ring.position.set(x, 0, z);
     }
     await tween(900, (t) => {
       const rise = (o, late, top) => {
@@ -1738,8 +1741,8 @@
         o.position.y = 0.1 + k * top;
         o.material.opacity = 0.9 * Math.sin(k * Math.PI);
       };
-      rings.forEach(({ ring, late }) => rise(ring, late, 2.3));
-      sparks.forEach(({ spark, late }) => rise(spark, late, 2.6));
+      rings.forEach(({ ring, late }) => rise(ring, late, 2.3 * big));
+      sparks.forEach(({ spark, late }) => rise(spark, late, 2.6 * big));
     });
     for (const { ring } of rings) removeEffect(ring);
     for (const { spark } of sparks) removeEffect(spark);
@@ -1764,24 +1767,24 @@
     }
   }
 
-  // 감자칩을 봉지에서 두 번 꺼내 먹는다.
+  // 감자칩을 봉지에서 두 번 꺼내 먹는다. 카레는 숟가락으로 두 번 떠먹는다.
   function eatChips(man) {
-    const { chips, homeX, resets } = man, end = 2120, turn = men[viewer] === man ? 2.1 : 0.7;
-    const key = (t, name, change) => [t, { ...POSES[name], turn, ...change }, homeX], dip = { armR: -0.62, foreR: -1.36, armRz: -0.96, spine: 0.16, head: 0.3 }, nod = { head: 0.16, spine: 0.06 };
-    const move = flow(man, [[0, 'idle', homeX], key(340, 'scoop'), key(480, 'scoop', dip), key(820, 'munch'), key(910, 'munch', nod), key(1010, 'munch'), key(1240, 'scoop', dip), key(1330, 'scoop', dip),
-      key(1660, 'munch'), key(1750, 'munch', nod), key(1850, 'munch', nod), key(end, 'scoop', { head: 0 })]);
+    const food = man.chips ?? man.curry, { homeX, resets } = man, end = 2120, turn = men[viewer] === man ? 2.1 : 0.7;
+    const key = (t, name, change) => [t, { ...POSES[name], turn, ...change }, homeX], dip = { armR: -0.62, foreR: -1.36, armRz: -0.96, spine: 0.16, head: 0.3 }, lift = man.curry ? { foreR: -1.56 } : {}, nod = { head: 0.16, spine: 0.06, ...lift };
+    const move = flow(man, [[0, 'idle', homeX], key(340, 'scoop'), key(480, 'scoop', dip), key(820, 'munch', lift), key(910, 'munch', nod), key(1010, 'munch', lift), key(1240, 'scoop', dip), key(1330, 'scoop', dip),
+      key(1660, 'munch', lift), key(1750, 'munch', nod), key(1850, 'munch', nod), key(end, 'scoop', { head: 0 })]);
     // [시각, 그때부터 손에 든 조각의 크기]
     const steps = [[480, 1], [850, 0.6], [980, 0], [1330, 1], [1690, 0.6], [1820, 0]];
     let step = 0;
-    chips.show(true);
+    food.show(true);
     return tween(end, (u) => {
       if (man.resets !== resets) return;
       const t = u * end;
       move(t);
       while (step < steps.length && t >= steps[step][0]) {
         const size = steps[step++][1];
-        chips.hold(size);
-        if (size < 1) crumble(man);
+        food.hold(size);
+        if (size < 1 && man.chips) crumble(man);
       }
     }, true);
   }
@@ -2415,15 +2418,15 @@
       await man.pose('idle', 220);
     } else if (e.type === 'heal') {
       say(e.amount ? `${josa(name, '이', '가')} 체력을 회복했다!` : `${name}의 체력은 이미 가득하다!`);
-      setShot(man.homeX, { weight: 0.65, in: 0.25, swing: 0.15, up: -0.5, tilt: 0.2 });
+      setShot(man.homeX, man.titan ? { weight: 0.4, in: -0.05, swing: 0.3, up: -0.8, tilt: 0.75 } : { weight: 0.65, in: 0.25, swing: 0.15, up: -0.5, tilt: 0.2 });
       if (man.snack) await eatSnack(man);
-      else if (man.chips) await eatChips(man);
+      else if (man.chips || man.curry) await eatChips(man);
       else await man.pose('kneel', 340);
       const glow = healGlow(man);
       showStatus(e.players);
       if (e.amount) popup(e.player, `+${e.amount}`, '#7dffa0');
       await glow;
-      (man.snack ?? man.chips)?.show(false);
+      (man.snack ?? man.chips ?? man.curry)?.show(false);
       await man.pose('idle', 220);
     } else if (e.type === 'snap') {
       const foe = men[e.target], { resets } = man, skill = FIGHTERS[foe.who].skills[e.id], { turns } = e.players[e.target].sealed;
@@ -2604,6 +2607,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '우지율이 이제 충무 커리를 먹고 체력을 회복해요. 거인일 때는 거인만 한 그릇으로 먹어요.',
       '우지율의 프로필 사진이 생겼어요. 비밀번호를 넣고 들어오면 보여요.',
       '새 캐릭터 우지율이 생겼어요! 손가락 네 개로 딱밤을 날리고, 검은 카우벨을 울려서 때리고, 손을 깨물어 초대형 거인으로 변신해요.',
       '이제 천재영으로 대전할 수 있어요! 기본 공격 옆구리 차기와, 캔에 브라우니, 파채, 프로틴파우더, 육포, 사이다를 섞어 던지는 좆채가 생겼어요.',

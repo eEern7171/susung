@@ -2175,6 +2175,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '캐릭터 설명에 버프·너프 칸이 생겼어요. 캐릭터마다 지금까지 세지고 약해진 기록을 볼 수 있어요.',
       '유현민의 어깨빵 피해가 26으로 올랐어요.',
       '유현민의 뎀프시롤이 한 대에 피해 6, 어깨빵이 피해 23으로 줄었어요. 시력은 준 피해 4마다 1%씩 차요.',
       '양형우의 대폭발이 받은 피해의 25%를 최대 50까지 돌려주고, 영역에서 헤드셋이 줄여 주는 피해가 50%가 되었어요.',
@@ -2439,6 +2440,30 @@
     $('guide').querySelector('.cut').getAnimations().forEach((a) => { a.cancel(); a.play(); });
     run();
   }
+  // 캐릭터 설명의 두 화면: 스킬 설명과, 지금까지의 버프·너프·조정 기록
+  function viewPatches(on) {
+    $('guide').classList.toggle('patched', on);
+    $('viewSkills').setAttribute('aria-pressed', !on);
+    $('viewPatches').setAttribute('aria-pressed', on);
+    $('guidePatches').scrollTop = 0;
+  }
+  function listPatches(who) {
+    const { name, passives, skills } = ROSTER[who], days = Patches.of(name), all = days.flatMap(([, rows]) => rows);
+    if (!all.length) return $('guidePatches').replaceChildren(make('p', '', '아직 바뀐 적이 없어요.'));
+    const known = { ...passives, ...(skills && Rules.getActions(who)) };
+    const tag = (kind, text = '') => make('b', kind, Patches.KINDS[kind] + text);
+    const total = make('div', 'total');
+    total.append(...Object.keys(Patches.KINDS).map((kind) => tag(kind, ` ${all.filter(([k]) => k === kind).length}`)));
+    $('guidePatches').replaceChildren(total, ...days.flatMap(([day, rows]) => [make('h4', '', day), ...rows.map(([kind, id, text, label]) => {
+      const row = make('div', 'patch'), img = make('img'), words = make('div');
+      img.src = Guide.icon(who, id);
+      img.alt = '';
+      words.append(make('strong', '', label ?? known[id].name), make('span', '', text));
+      row.append(tag(kind), img, words);
+      return row;
+    })]));
+    $('guidePatches').scrollTop = 0;
+  }
   function showFighter(who) {
     const { name, skills } = ROSTER[who];
     cutScene();
@@ -2450,6 +2475,7 @@
     $('guideName').textContent = name;
     $('guideTitle').textContent = skills ? Guide.title(name) : '스킬 준비 중';
     $('guideSkills').hidden = !skills;
+    listPatches(who);
     if (!skills) {
       $('skillName').textContent = '아직 스킬이 없어요';
       $('skillCost').textContent = '';
@@ -2479,6 +2505,7 @@
     $('sheet').hidden = true;
     $('guide').hidden = false;
     document.body.classList.add('guiding');
+    viewPatches(false);
     showFighter(0); // 늘 첫 캐릭터(양형우)부터 보여 준다
     resize();
     $('closeGuide').focus({ preventScroll: true });
@@ -2510,6 +2537,8 @@
     saved = ['양형우', '', '임용현', '천재영', '유경빈', '유현민'][saved] ?? saved; // 예전에는 번호로 저장했다
     pickFighter(Math.max(0, FIGHTERS.findIndex((fighter) => fighter.name === saved)));
     $('openGuide').onclick = openGuide;
+    $('viewSkills').onclick = () => viewPatches(false);
+    $('viewPatches').onclick = () => viewPatches(true);
     $('closeGuide').onclick = closeGuide;
   }
 

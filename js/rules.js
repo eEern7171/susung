@@ -51,6 +51,7 @@
   // seals: 상대의 스킬 하나를 무작위로 골라 상대의 차례로 이만큼 잠근다(players[].sealed), rest: 쓴 다음 내 차례로 이만큼 지나야 다시 쓸 수 있다(players[].rest)
   // sight: 시력 게이지가 가득할 때 흑섬 확률에 더해지는 값. 게이지는 상대에게 준 피해만큼 차고 줄지 않는다
   // luck: true: 행운 게이지가 있는 캐릭터, focus: 흑섬(치명타)을 터뜨릴 때마다 얻는 주력. 연타는 한 대마다 따로 얻는다
+  // 여기 숫자를 바꾸면 patches.js(버프·너프 기록)에도 한 줄 적는다
   const FIGHTERS = [
     {
       name: '양형우', maxHp: 300, gain: 30, passives: { skin: { name: '두꺼운 피부' } },

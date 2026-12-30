@@ -5,6 +5,7 @@
 <pre id="out"></pre>
 <script src="../js/rules.js"></script>
 <script src="../js/clash.js"></script>
+<script src="../js/patches.js"></script>
 <script>
 const lines = [];
 const check = (name, ok) => lines.push((ok ? '통과  ' : '실패  ') + name);
@@ -235,6 +236,7 @@ const last = (x) => x.events[x.events.length - 1];
     check('몰입: 흑섬을 터뜨리면 주력 5, 아니면 0', tries(2, 'tackle', 40, (e) => e.energy !== (e.crit ? 5 : 0)) === 0);
     check('몰입으로 주력이 100을 넘지 않는다', tries(2, 'onetwo', 98, (e) => e.players[0].energy > 100 || e.energy !== e.players[0].energy - 98) === 0);
     check('다른 캐릭터는 흑섬으로 주력을 얻지 않는다', [[0, 'punch'], [1, 'punch'], [3, 'pingpong']].every(([who, id]) => tries(who, id, 40, (e) => e.energy !== 0 || e.players[0].energy !== 40) === 0));
+    check('버프·너프 기록은 모두 있는 종류와 스킬을 가리킨다', R.FIGHTERS.every((f, who) => Patches.of(f.name).length > 0 && Patches.of(f.name).every(([day, rows]) => day && rows.every(([kind, id, text, name]) => Patches.KINDS[kind] && text && (name || f.passives?.[id] || R.getActions(who)[id])))));
     check('기술 순서: 원 투, 뎀프시롤, 어깨빵, 재채기', Object.values(R.FIGHTERS[2].skills).map((a) => a.name).join() === '원 투,뎀프시롤,어깨빵,재채기');
   }
   check('유현민의 자동 대전 1500판이 정상 종료', ok);

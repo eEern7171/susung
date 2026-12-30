@@ -118,7 +118,29 @@ body { position: relative; }
 #guide h3 small { margin-left: .7em; font-size: .62em; font-weight: 700; color: #79c2ff; }
 #skillText { margin: 0; font-size: max(12px, min(2.15cqh, 1.3cqw)); font-weight: 500; line-height: 1.6; word-break: keep-all; white-space: pre-line; color: #b4b6c0; }
 #skillText em { font-style: normal; font-weight: 700; color: #fff; }
+/* 스킬 설명과 버프·너프 기록을 바꿔 보는 단추 */
+#guideViews { position: absolute; left: var(--left); top: 11.5cqh; display: flex; border: 1px solid var(--line); background: #0a0f1a; }
+#home #guideViews button { width: auto; padding: 0 1em; height: max(32px, 5cqh); text-align: center; font: 700 max(12px, 1.9cqh)/1 "Noto Sans KR", "Malgun Gothic", sans-serif; color: #b9b6aa; white-space: nowrap; }
+#home #guideViews button:hover { color: #fff; }
+#home #guideViews button[aria-pressed="true"] { background: var(--gold); color: #1a1508; }
+#guidePatches { display: none; max-height: 74cqh; padding-right: 10px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #56606f transparent; outline-offset: 3px; }
+.patched #guidePatches { display: block; }
+#guide.patched .info > :not(#guidePatches) { display: none; }
+#guidePatches .total { display: flex; gap: 6px; }
+#guidePatches b { flex: none; padding: .3em .6em; font-size: max(11px, min(1.75cqh, 1cqw)); font-weight: 700; line-height: 1.2; color: #fff; white-space: nowrap; }
+#guidePatches .up { background: #1f7a4a; }
+#guidePatches .down { background: #b23340; }
+#guidePatches .edit { background: #4a5670; }
+#guidePatches h4 { margin: 1.4em 0 0; padding-bottom: .5em; font-size: max(12px, min(2cqh, 1.2cqw)); font-weight: 700; color: var(--gold); border-bottom: 1px solid var(--line); }
+#guidePatches .patch { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #ffffff1a; }
+#guidePatches img { flex: none; width: max(28px, min(5cqh, 2.8cqw)); aspect-ratio: 1; border: 1px solid #56606f; }
+#guidePatches .patch div { min-width: 0; }
+#guidePatches strong { display: block; font-size: max(12.5px, min(2.1cqh, 1.25cqw)); font-weight: 700; line-height: 1.35; color: #fff; }
+#guidePatches span { display: block; margin: 0; font-size: max(12px, min(1.95cqh, 1.15cqw)); font-weight: 500; line-height: 1.45; word-break: keep-all; color: #c3c6d0; }
+#guidePatches p { margin: 0; font-size: max(12px, min(2.15cqh, 1.3cqw)); color: #b4b6c0; }
 @container (max-height: 460px) {
+  #guideViews { left: auto; right: max(1.2cqw, env(safe-area-inset-right)); top: 52px; }
+  #guidePatches { max-height: calc(100cqh - 62px); }
   #guide .info { top: 54px; width: max(42cqw, 306px); }
   #guideSkills { margin-bottom: 6px; padding-bottom: 6px; }
   #skillText { line-height: 1.45; }

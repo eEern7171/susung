@@ -614,7 +614,7 @@
           if (me.resets !== resets) return;
           bounceBall(pongs[i], me, i ? -1 : 1);
           if (i === balls.length - 1) return onHit();
-          if (landBlow(e, i, me, at, -70)?.crit) blackFlash(me, foe, true, true);
+          if (landBlow(e, i, me, at, -70)?.crit) blackFlash(me, foe, !e.crit, true, undefined, e.crit ? 1 : 0);
           else if (!at) whiteHit(me, foe, 0.4, foe.isDummy ? 1.4 : 1.75, 200); // 다음 공이 닿기 전에 끝난다
         });
       });
@@ -1002,7 +1002,8 @@
   let flash = null; // { start, me, foe, release }
   // 화면을 가리는 그림이 끝나면 약속이 풀린다. 그동안 게임 시간은 멈춘다.
   // quick: 연타 도중이라 짧게 멈추고 바로 이어진다
-  function blackFlash(me, foe, quick = false, brief = false, high = 2.02) { // high: 번개가 터지는 높이
+  // pair: 흑섬이 잇달아 두 번 터질 때 몇 번째인지. 첫 번째는 번개가 다 보이게 다음 공이 천천히 날아오고, 두 번째는 화면을 거의 가리지 않는다
+  function blackFlash(me, foe, quick = false, brief = false, high = 2.02, pair = 0) { // high: 번개가 터지는 높이
     stopFlash();
     const { width, height } = renderer.domElement;
     const size = Math.min(1, (lowMode || saver >= 2 ? 800 : 1600) / Math.max(width, height));
@@ -1010,8 +1011,8 @@
     flashCanvas.height = Math.round(height * size);
     flashCanvas.hidden = false;
     return new Promise((release) => {
-      const skip = reducedMotion ? BlackFlash.HOLD : brief ? 210 : 0; // brief: 화면을 가리는 장면의 앞쪽 절반을 건너뛴다
-      flash = { start: performance.now() - skip / (quick ? 1.5 : 1), me, foe, release, quick, high };
+      const skip = reducedMotion ? BlackFlash.HOLD : pair === 2 ? 370 : brief ? 210 : 0; // brief: 화면을 가리는 장면의 앞쪽 절반을 건너뛴다
+      flash = { start: performance.now() - skip / (quick ? 1.5 : 1), me, foe, release, quick, high, pair };
       setPace(BlackFlash.paceAt(reducedMotion ? BlackFlash.HOLD : 0));
     });
   }
@@ -1026,13 +1027,13 @@
   function updateFlash() {
     const T = flashTime();
     if (T > BlackFlash.END) return stopFlash();
-    setPace(flash.quick && T >= BlackFlash.HOLD ? 1 : BlackFlash.paceAt(T));
+    setPace(T >= BlackFlash.HOLD && flash.pair === 1 ? 0.3 : flash.quick && T >= BlackFlash.HOLD ? 1 : BlackFlash.paceAt(T));
     if (T >= BlackFlash.HOLD) flash.release();
   }
   function drawFlash() {
     const { me, foe, high } = flash, spot = (x) => { const v = new THREE.Vector3(x, high, 0).project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };
     const at = spot(foe.homeX - me.facing * 0.2);
-    BlackFlash.draw(flashInk, flashTime(), at, spot(foe.homeX)[0] > spot(me.homeX)[0], renderer.domElement, reducedMotion ? 0 : lowMode || saver >= 2 ? 4 : 9);
+    BlackFlash.draw(flashInk, flashTime(), at, spot(foe.homeX)[0] > spot(me.homeX)[0], renderer.domElement, reducedMotion ? 0 : lowMode || saver >= 2 ? 4 : 9, flash.pair === 2);
   }
 
   let lastNow = gameNow();
@@ -1516,7 +1517,7 @@
     }
 
     // 치명타는 모두 흑섬이다. 매콤 펀치만 화면을 가리는 장면이 처음부터 다 나온다.
-    if (e.crit) await blackFlash(me, foe, false, action.kind !== 'melee', ['jab', 'tackle'].includes(action.kind) ? 1.5 : undefined);
+    if (e.crit) await blackFlash(me, foe, false, action.kind !== 'melee', ['jab', 'tackle'].includes(action.kind) ? 1.5 : undefined, action.kind === 'ball' && e.hits?.[0].crit ? 2 : 0);
     showStatus(e.recoil ? e.players.map((p, k) => (k === e.player ? { ...p, hp: p.hp + e.recoil } : p)) : e.players);
     const held = e.hits?.at(-1).blocked === false ? null : wall; // 연타 도중에 배리어가 깨졌으면 마지막 한 대는 몸에 맞는다
     if (e.hit) {
@@ -2070,6 +2071,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '잭팟 탁구공에서 흑섬이 두 번 터질 때 번개가 하나씩 또렷하게 보여요.',
       '잭팟이 터지면 임용현이 탁구공을 두 개씩 던져요. 공마다 색깔과 흑섬이 따로 정해져요.',
       '임용현의 주사위 영역이 5턴으로 줄고 잭팟이 조금 덜 터져요. 잭팟이 터지면 바로 체력을 30 회복하고, 그 뒤 내 차례마다 10씩 회복해요.',
       '양형우가 대폭발을 쓰면 준 피해의 25%만큼 자신도 다쳐요. 주력 모으기는 30으로 줄었어요.',

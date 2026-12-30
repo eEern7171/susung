@@ -47,7 +47,7 @@
   const lens = (s) => Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, s))), 0.7);
   const spear = (s) => Math.pow(s, 0.65);
   const HOLD = 450; // 이만큼은 화면이 그림으로 바뀌고 시간이 멈춘다
-  function paint(c, W, H, T, p, scene, tilt, layers) {
+  function paint(c, W, H, T, p, scene, tilt, layers, salt) {
     const [px, py] = p, ux = Math.cos(tilt), uy = Math.sin(tilt), far = Math.hypot(W, H) * 1.05;
     const fill = (color) => { c.fillStyle = color; c.fillRect(0, 0, W, H); };
     const white = () => { fill('#fbfafa'); };
@@ -92,7 +92,7 @@
         c.beginPath(); c.ellipse(px, py + 30, 90 + q * 620, 60 + q * 380, tilt > -1.5 ? -0.22 : 0.22, 0, 7); c.stroke(); c.restore();
       }
       const dim = 0.34 * (1 - step(500, 900, t)); if (dim > 0) { c.save(); c.globalAlpha = dim; fill('#12030a'); c.restore(); }
-      const power = 1 - step(480, 800, t), r = seeded(100 + k * 7);
+      const power = 1 - step(480, 800, t), r = seeded(100 + k * 7 + salt);
       if (power > 0.03) {
         // 큰 줄기: 처음에는 곧게 꽂히고, 뒤로 갈수록 마구 꺾인다
         const wild = Math.min(1, k / 3), a = tilt + (r() - 0.5) * 0.9 * wild, l = far * (0.62 + 0.25 * power);
@@ -102,7 +102,7 @@
       }
       const thin = 1 - step(560, 980, t), n = t < 80 ? 0 : 1;
       if (thin > 0.03) for (let i = 0; i < n; i++) zigzag(c, px + (r() - 0.5) * (i ? 420 : 40), py + (r() - 0.5) * (i ? 300 : 40), r() * 6.283, 190 + r() * 270, (8 + r() * 5) * thin, r, 1 + 2.2 * thin, 18 * thin, 1);
-      const q = seeded(77); // 튀는 조각
+      const q = seeded(77 + salt); // 튀는 조각
       for (let i = 0; i < 85; i++) {
         const a = q() < 0.6 ? tilt + (q() - 0.5) * 1.3 : q() * 6.283, v = 150 + q() * 850, life = 500 + q() * 750, size = 3 + q() * 11, spin = q() * 6;
         if (t > life) continue;
@@ -121,9 +121,10 @@
     const f = Math.pow(1 - s / 1100, 1.5), t = s / 1000;
     return [f * (Math.sin(t * 112 + 1.2) * 0.31 + Math.sin(t * 71 + 1) * 0.16), f * (Math.cos(t * 97) * 0.28 + Math.sin(t * 59 + 2) * 0.14), f * Math.sin(t * 83 + 0.9) * 0.055];
   }// 그림판에 한 장면을 그린다. at: 맞은 자리(0~1), right: 주먹이 화면 오른쪽으로 뻗는지, layers: 번지는 화면을 몇 겹 겹칠지(0이면 안 함)
-  function draw(c, T, at, right, scene, layers) {
+  // again: 잇달아 터지는 두 번째. 번개가 다른 쪽으로 뻗고 모양도 다르다
+  function draw(c, T, at, right, scene, layers, again = false) {
     const { width, height } = c.canvas, W = Math.max(800, 720 * width / height), H = W * height / width;
-    const p = [at[0] * W, at[1] * H], tilt = right ? -0.44 : 0.44 - Math.PI;
+    const p = [at[0] * W, at[1] * H], rise = again ? -0.5 : 0.44, tilt = right ? -rise : rise - Math.PI;
     fine = width / W;
     c.setTransform(fine, 0, 0, fine, 0, 0);
     c.clearRect(0, 0, W, H);
@@ -132,7 +133,7 @@
       const t = T / 1000;
       c.translate(W / 2 + Math.sin(t * 120) * 34, H / 2 + Math.cos(t * 101) * 24); c.rotate(Math.sin(t * 87) * 0.022); c.scale(1.16, 1.16); c.translate(-W / 2, -H / 2);
     }
-    paint(c, W, H, T, p, scene, tilt, layers);
+    paint(c, W, H, T, p, scene, tilt, layers, again ? 1000 : 0);
   }
 
   root.BlackFlash = { draw, quake, paceAt, HOLD, END };

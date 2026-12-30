@@ -400,7 +400,7 @@ const last = (x) => x.events[x.events.length - 1];
     check('잭팟이 아니면 하나만 던진다', !again([1, 2, 0], 1, 'pingpong', []).events[0].hits);
   }
   const heals = [100, 290, 300].map((hp) => { let k = 0, x; do x = again([4, 4, 0], k++, 'axel', undefined, { hp }); while (!x.events.some((e) => e.type === 'jackpot')); const e = x.events.find((e) => e.type === 'jackpot'); return e.healed === e.players[0].hp - hp ? e.healed : -1; });
-  check('잭팟이 터지자마자 체력을 30 회복하고 최대 체력을 넘지 않는다', heals.join() === '30,10,0');
+  check('잭팟이 터지자마자 체력을 40 회복하고 최대 체력을 넘지 않는다', heals.join() === '40,10,0');
   const flashes = (fever) => { let n = 0; for (let k = 0; k < 4000; k++) n += again([1, 2, 0], k, 'pingpong', [], { fever, dice: null, domain: 0 }).events[0].crit; return n / 4000; };
   check('잭팟 동안 탁구공의 흑섬 확률은 50%', Math.abs(flashes(3) - 0.5) < 0.03 && Math.abs(flashes(0) - 0.1) < 0.02);
   let dull = structuredClone(open.state), ends = 0;

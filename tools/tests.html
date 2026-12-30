@@ -228,7 +228,7 @@ const last = (x) => x.events[x.events.length - 1];
   check('바로 앞 차례에 상대가 영역을 펼쳤으면 맞대결', R.isClash(s, 'domain') && !R.isClash(s, 'pingpong'));
   const win = R.takeTurn(s, 'domain', null, [3, 7]), lose = R.takeTurn(s, 'domain', null, [7, 3]), even = R.takeTurn(s, 'domain', null, [5, 5]);
   const kinds = (x) => x.events.map((e) => e.type).join();
-  check('맞선 쪽이 이기면 그 영역만 남는다', kinds(win) === 'clash,domain,turn' && win.events[0].winner === 1 && win.events[1].clash && win.state.players[0].domain === 0 && win.state.players[1].domain === 6 && win.state.players[1].dice.length === 3);
+  check('맞선 쪽이 이기면 그 영역만 남는다', kinds(win) === 'clash,domain,turn' && win.events[0].winner === 1 && win.events[1].clash && win.state.players[0].domain === 0 && win.state.players[1].domain === 5 && win.state.players[1].dice.length === 3);
   check('먼저 펼친 쪽이 이기면 상대 영역은 펼쳐지지 않는다', kinds(lose) === 'clash,turn' && lose.events[0].winner === 0 && lose.state.players[0].domain === 3 && lose.state.players[1].domain === 0 && lose.state.players[1].dice === null);
   check('지면 주력을 쓰고 행운이 절반이 된다', lose.state.players[1].energy === 40 && lose.state.players[1].luck === 50 && win.state.players[1].luck === 100 && win.state.players[0].luck === 100 && lose.state.current === 0);
   check('동점이면 남은 체력(%)과 주력을 더한 값이 큰 쪽이 이긴다', even.events[0].winner === 1 && even.events[0].tie.join() === '100,137' && win.events[0].tie === null);
@@ -266,9 +266,9 @@ const last = (x) => x.events[x.events.length - 1];
   check('트리플악셀은 피해 20에 행운 5%', R.takeTurn(set(0), 'axel').events[0].damage % 10 === 0 && R.takeTurn(set(0), 'axel').state.players[0].luck === 5);
   check('영역 전개는 행운 50%부터 쓸 수 있고 펼쳐도 행운이 남아 있다', !R.canUse(set(49), 0, 'domain') && R.canUse(set(50), 0, 'domain') && !R.canUse(set(100, 1, 59), 0, 'domain') && R.takeTurn(set(80), 'domain').state.players[0].luck === 80);
   const pairs = (luck) => { let n = 0; for (let i = 0; i < 4000; i++) { const d = R.takeTurn(set(luck, i), 'domain').state.players[0].dice; n += d[0] === d[1]; } return n / 4000; };
-  const jackpots = (luck) => { let n = 0; for (let i = 0; i < 1500; i++) { let s = R.takeTurn(set(luck, i), 'domain').state; for (let k = 0; k < 6 && s.players[0].dice; k++) { s.current = 0; s = R.takeTurn(s, 'pingpong').state; } n += s.players[0].fever > 0; } return n / 1500; };
+  const jackpots = (luck) => { let n = 0; for (let i = 0; i < 1500; i++) { let s = R.takeTurn(set(luck, i), 'domain').state; for (let k = 0; k < 5 && s.players[0].dice; k++) { s.current = 0; s = R.takeTurn(s, 'pingpong').state; } n += s.players[0].fever > 0; } return n / 1500; };
   const [low, mid, high] = [50, 75, 100].map(pairs), [seldom, often] = [50, 100].map(jackpots);
-  check('행운이 100%에 가까울수록 같은 숫자가 잘 나온다', Math.abs(low - 1 / 6) < 0.03 && mid > low + 0.12 && high > mid + 0.12 && often > seldom + 0.1);
+  check('행운이 100%에 가까울수록 같은 숫자가 잘 나온다', Math.abs(low - 1 / 6) < 0.03 && mid > low + 0.08 && high > mid + 0.08 && often > seldom + 0.1);
   lines.push(`행운 50%와 100%에서 잭팟이 터질 확률: ${(seldom * 100).toFixed(0)}% / ${(often * 100).toFixed(0)}%`);
   check('다른 캐릭터는 행운이 차지 않는다', R.takeTurn(battle(0), 'punch').state.players.every((p) => p.luck === 0));
   check('연습은 행운 50%에서 시작한다', R.canUse(R.createPractice(0, 1, [3, 0]), 0, 'domain'));
@@ -276,7 +276,7 @@ const last = (x) => x.events[x.events.length - 1];
 { // 임용현: 주사위 영역과 잭팟
   const { CONFIG } = R, start = () => { const s = R.createBattle(1, [3, 2]); s.current = 0; Object.assign(s.players[0], { energy: 60, luck: 50 }); return s; };
   const open = R.takeTurn(start(), 'domain'), dice = open.state.players[0].dice;
-  check('주사위 영역은 피해 없이 6턴 열리고 주사위 두 개가 먼저 나온다', open.events[0].damage === 0 && open.state.players[0].domain === 6 && open.state.players[1].hp === 200
+  check('주사위 영역은 피해 없이 5턴 열리고 주사위 두 개가 먼저 나온다', open.events[0].damage === 0 && open.state.players[0].domain === 5 && open.state.players[1].hp === 200
     && dice[0] >= 1 && dice[0] <= 6 && dice[1] >= 1 && dice[1] <= 6 && dice[2] === 0 && open.state.players[0].energy === 0);
   const again = (values, seed, id = 'pingpong', picks, change) => {
     const s = structuredClone(open.state);
@@ -308,19 +308,21 @@ const last = (x) => x.events[x.events.length - 1];
   s.players[0].hp = 50;
   for (let turn = 0; turn < 4; turn++) {
     s = R.takeTurn(s, 'charge').state;
-    strong = strong && !R.canUse(s, 0, 'domain') && s.players[0].luck === 100 && s.players[0].fever === 4 - turn && s.players[0].energy === 100 && s.players[0].hp === 80 + turn * 30;
+    strong = strong && !R.canUse(s, 0, 'domain') && s.players[0].luck === 100 && s.players[0].fever === 4 - turn && s.players[0].energy === 100 && s.players[0].hp === 60 + turn * 10;
     const e = R.takeTurn(s, 'axel');
     strong = strong && e.events[0].damage === (e.events[0].crit ? 45 : 30);
     s = e.state;
     s.players[1].hp = 200;
   }
   const over = R.takeTurn(s, 'charge').state.players[0];
-  check('잭팟 동안 주력이 가득 차고 체력을 30씩 회복하고 1.5배로 때린다', strong && over.fever === 0 && over.luck === 0 && over.hp === 170);
+  check('잭팟 동안 주력이 가득 차고 체력을 10씩 회복하고 1.5배로 때린다', strong && over.fever === 0 && over.luck === 0 && over.hp === 90);
+  const heals = [100, 290, 300].map((hp) => { let k = 0, x; do x = again([4, 4, 0], k++, 'axel', undefined, { hp }); while (!x.events.some((e) => e.type === 'jackpot')); const e = x.events.find((e) => e.type === 'jackpot'); return e.healed === e.players[0].hp - hp ? e.healed : -1; });
+  check('잭팟이 터지자마자 체력을 30 회복하고 최대 체력을 넘지 않는다', heals.join() === '30,10,0');
   const flashes = (fever) => { let n = 0; for (let k = 0; k < 4000; k++) n += again([1, 2, 0], k, 'pingpong', [], { fever, dice: null, domain: 0 }).events[0].crit; return n / 4000; };
   check('잭팟 동안 탁구공의 흑섬 확률은 50%', Math.abs(flashes(3) - 0.5) < 0.03 && Math.abs(flashes(0) - 0.1) < 0.02);
   let dull = structuredClone(open.state), ends = 0;
-  for (let turn = 0; turn < 6; turn++) { dull.current = 0; const x = R.takeTurn(dull, 'charge'); dull = x.state; ends += x.events.some((k) => k.type === 'domainEnd'); }
-  check('6턴이 지나면 주사위가 사라진다', ends === 1 && dull.players[0].domain === 0 && dull.players[0].dice === null);
+  for (let turn = 0; turn < 5; turn++) { dull.current = 0; const x = R.takeTurn(dull, 'charge'); dull = x.state; ends += x.events.some((k) => k.type === 'domainEnd'); }
+  check('5턴이 지나면 주사위가 사라진다', ends === 1 && dull.players[0].domain === 0 && dull.players[0].dice === null);
   { // 잭팟 없이 끝나면 행운이 절반
     const last = (id, luck) => R.takeTurn(Object.assign(structuredClone(open.state), { current: 0, rng: 3, players: open.state.players.map((p, i) => (i ? { ...p } : { ...p, dice: [1, 2, 3], domain: 1, luck, energy: 100 })) }), id, []);
     const quit = last('charge', 75), add = last('axel', 60);
@@ -328,7 +330,7 @@ const last = (x) => x.events[x.events.length - 1];
     check('주사위 영역이 열려 있는 동안에는 다시 펼칠 수 없다', !R.canUse(Object.assign(structuredClone(open.state), { current: 0, players: [{ ...open.state.players[0], luck: 100, energy: 100 }, open.state.players[1]] }), 0, 'domain'));
   }
   let slips = 0, still = true;
-  for (let k = 0; k < 300; k++) { const x = again([1, 2, 0], k, 'pingpong', [0], { confused: 2 }); if (x.events[0].type === 'slip') { slips++; still = still && x.state.players[0].dice.join() === '1,2,0' && x.state.players[0].domain === 5; } }
+  for (let k = 0; k < 300; k++) { const x = again([1, 2, 0], k, 'pingpong', [0], { confused: 2 }); if (x.events[0].type === 'slip') { slips++; still = still && x.state.players[0].dice.join() === '1,2,0' && x.state.players[0].domain === 4; } }
   check('헷갈려서 자기를 때리면 주사위를 굴리지 못한다', slips > 0 && still);
   let ok = true;
   const won = [0, 0, 0];

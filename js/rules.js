@@ -18,11 +18,12 @@
     confuseChance: 0.2, // 혼돈에 걸린 채 공격하면 헷갈려서 자신을 때릴 확률
     confuseDamage: 10,  // 그때 스스로 입는 피해
     maxLuck: 100,       // 행운 최대치
-    luckyDice: 0.5,     // 행운이 가득할 때 영역을 펼치면, 굴린 주사위가 이 확률로 남겨 둔 주사위와 같은 숫자로 나온다
+    luckyDice: 0.3,     // 행운이 가득할 때 영역을 펼치면, 굴린 주사위가 이 확률로 남겨 둔 주사위와 같은 숫자로 나온다
     feverTurns: 4,      // 잭팟이 이어지는 내 차례의 수
     feverPower: 1.5,    // 잭팟 동안 공격이 세지는 배수
     feverCrit: 0.5,     // 잭팟 동안 탁구공의 흑섬 확률
-    feverHeal: 30,      // 잭팟 동안 내 차례가 올 때마다 회복하는 체력
+    jackpotHeal: 30,    // 잭팟이 터지자마자 회복하는 체력
+    feverHeal: 10,      // 잭팟 동안 내 차례가 올 때마다 회복하는 체력
   };
 
   const COMMON = {
@@ -77,7 +78,7 @@
       skills: {
         pingpong: { name: '탁구공', kind: 'ball', cost: 0, power: 6, accuracy: 1, rolls: true, balls: true, desc: '색깔에 따라 피해 6~22, 행운이 차요' },
         axel: { name: '트리플악셀', kind: 'axel', cost: 30, power: 20, accuracy: 1, rolls: true, luck: 5, desc: '피해 20, 행운 +5%' },
-        domain: { name: '영역 전개', kind: 'domain', cost: 60, dice: true, turns: 6, needLuck: 50, desc: '행운 50%부터, 6턴간 주사위 영역' },
+        domain: { name: '영역 전개', kind: 'domain', cost: 60, dice: true, turns: 5, needLuck: 50, desc: '행운 50%부터, 5턴간 주사위 영역' },
       },
     },
   ];
@@ -267,9 +268,10 @@
       if (rolled.length) emit({ type: 'dice', player, rolled, won });
     }
     if (won) {
-      const number = me.dice[0];
+      const number = me.dice[0], healed = Math.min(CONFIG.jackpotHeal, maxHpOf(me.fighter) - me.hp);
+      me.hp += healed;
       Object.assign(me, { domain: 0, dice: null, fever: CONFIG.feverTurns, energy: CONFIG.maxEnergy, luck: CONFIG.maxLuck });
-      emit({ type: 'jackpot', player, number });
+      emit({ type: 'jackpot', player, number, healed });
     } else {
       if (inDomain && (slipped || action.kind !== 'domain')) {
         me.domain -= 1;

@@ -25,6 +25,7 @@ const Guide = (() => {
       onetwo: () => '왼손을 가볍게 뻗고 곧바로 오른손을 꽂아요.',
       dempsey: () => '∞ 모양으로 몸을 흔들며 파고들어서 좌우 훅을 번갈아 꽂아요.',
       tackle: (a) => `걸어가서 가까이 붙은 다음 어깨를 틀어 들이받아요. ${hurt(a.power)} 줘요.`,
+      sneeze: (a) => `숨을 크게 들이마셨다가 온몸으로 재채기를 해요. 거센 바람과 물방울로 상대를 날려 버리고 ${hurt(a.power)} 줘요.`,
     },
   };
   TEXTS.임용현 = {
@@ -112,6 +113,12 @@ const Guide = (() => {
       onetwo: draw('#0a1420', '#37607f', `<path d="M0 14h15M0 22h10M0 46h13M0 54h20" stroke="#d6f1ff" stroke-width="2.500" stroke-linecap="round" opacity=".7"/><g transform="translate(-6 -9) scale(.8)">${fist('#d9a57c', '#22120a')}</g><g transform="translate(15 11) scale(.9)">${fist('url(#skin)', '#3b1f0c')}</g>`),
       dempsey: draw('#041a2b', '#12648f', `<path d="M32 32C24 18 7 18 7 32s17 14 25 0 25-14 25 0-17 14-25 0z" fill="none" stroke="#49bdf5" stroke-width="10" ${GLOW}/><path d="M32 32C24 18 7 18 7 32s17 14 25 0 25-14 25 0-17 14-25 0z" fill="none" stroke="#9adfff" stroke-width="6.500"/><path d="M32 32C24 18 7 18 7 32s17 14 25 0 25-14 25 0-17 14-25 0z" fill="none" stroke="#fff" stroke-width="2.200"/>`
         + '<path d="M36 21l10-7v14zM11 43l10-7v14z" fill="#fff"/>'),
+      // 재채기: 숙인 얼굴에서 바람과 물방울이 뿜어 나간다
+      sneeze: draw('#06141f', '#2f7f9c', `<path d="M25 33L64 12v46z" fill="#e8faff" opacity=".55" ${GLOW}/><path d="M25 33L64 17v36z" fill="#fff" opacity=".45"/>`
+        + '<path d="M31 29q12-3 30-14M32 33h30M31 37q12 3 30 15" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/>'
+        + '<g fill="#9be3ff" stroke="#07344a" stroke-width="1.300"><path d="M58 24q-9-1-9 2.500t9-2.500zM47 21.500q-7 .500-6.500 3t6.500-3zM60 40q-9-3-10 1t10-1zM48 45q-7-3-7.500 0t7.500 0z"/></g>'
+        + '<circle cx="17" cy="31" r="13.500" fill="url(#skin)" stroke="#3b1f0c" stroke-width="2"/><path d="M3 32C1 18 11 13 20 15c7 1 10 5 10 9-6-3-12-1-15 1-1 4-3 5-4 8-2 5-7 5-8-1z" fill="#15161c"/>'
+        + '<path d="M20 28l5 2-5 2" fill="none" stroke="#3b1f0c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="26" cy="37" rx="3.600" ry="3" fill="#6d1420" stroke="#3b1f0c" stroke-width="1.500"/>'),
       tackle: draw('#1a0f06', '#7a4a1b', `<polygon points="${star(51, 29, 9, 17, 6)}" fill="#ffb63d" ${GLOW}/><polygon points="${star(51, 29, 9, 14, 6)}" fill="#fff0c2"/><path d="M1 20h12M0 29h9M2 38h9" stroke="#ffe0a8" stroke-width="2.500" stroke-linecap="round" opacity=".7"/>`
         + '<g fill="none" stroke="#2a1507" stroke-linecap="round" stroke-linejoin="round"><path d="M36 28L24 44" stroke-width="18"/><path d="M24 45l9 7-3 9M22 45L10 52l-3 9" stroke-width="10"/><circle cx="36" cy="13" r="8" fill="#2a1507" stroke-width="3"/></g>'
         + '<g fill="none" stroke="#fff4e0" stroke-linecap="round" stroke-linejoin="round"><path d="M36 28L24 44" stroke-width="14"/><path d="M24 45l9 7-3 9M22 45L10 52l-3 9" stroke-width="6"/><circle cx="36" cy="13" r="7.500" fill="#ffd9b0" stroke="none"/></g>'),

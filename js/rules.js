@@ -18,7 +18,7 @@
     confuseChance: 0.2, // 혼돈에 걸린 채 공격하면 헷갈려서 자신을 때릴 확률
     confuseDamage: 10,  // 그때 스스로 입는 피해
     maxSight: 100,      // 시력 최대치
-    sightFill: 0.5,     // 상대에게 준 피해 1마다 차는 시력
+    sightFill: 1 / 3,   // 상대에게 준 피해 1마다 차는 시력
     maxLuck: 100,       // 행운 최대치
     luckyDice: 0.3,     // 행운이 가득할 때 영역을 펼치면, 굴린 주사위가 이 확률로 남겨 둔 주사위와 같은 숫자로 나온다
     feverTurns: 4,      // 잭팟이 이어지는 내 차례의 수
@@ -75,6 +75,7 @@
         onetwo: { name: '원 투', kind: 'onetwo', cost: 0, power: 6, blows: 2, critChance: 0.15, accuracy: 1, desc: '피해 6씩 2번' },
         dempsey: { name: '뎀프시롤', kind: 'dempsey', cost: 40, power: 7, blows: 6, critChance: 0.2, accuracy: 1, desc: '피해 7씩 6번' },
         tackle: { name: '어깨빵', kind: 'tackle', cost: 20, power: 28, critChance: 0.15, accuracy: 1, desc: '피해 28' },
+        sneeze: { name: '재채기', kind: 'sneeze', cost: 80, power: 70, critChance: 0.15, accuracy: 1, desc: '피해 70' },
       },
     },
     {

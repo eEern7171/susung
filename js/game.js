@@ -797,6 +797,7 @@
       shake = Math.max(shake, 0.3 * (1 - t));
     });
     showStatus(e.players);
+    if (e.healed) wait(300).then(() => { if (from === game) popup(e.player, `+${e.healed}`, '#7dffa0'); });
     await wait(560);
     if (from !== game || man.resets !== grown) return;
     await man.pose('titanRoar', 520);
@@ -1896,7 +1897,7 @@
   function showStatus(players) {
     players.forEach((p, i) => {
       const ui = uiOf(i);
-      const ratio = p.hp / Rules.maxHpOf(p.fighter);
+      const ratio = p.hp / Rules.maxHpOf(p.fighter, p.giant);
       ui.fill.style.width = ratio * 100 + '%';
       ui.fill.classList.toggle('low', ratio <= 0.3);
       ui.energy.style.width = p.energy / CONFIG.maxEnergy * 100 + '%';
@@ -2607,6 +2608,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '우지율의 새 패시브 이형의 신체! 평소에는 최대 체력이 175지만, 거인이 되면 250으로 늘고 바로 20을 회복해요. 거인일 때 커리를 먹으면 35를 회복해요.',
       '천재영의 주력 모으기가 40에서 30으로 줄었어요.',
       '우지율이 이제 충무 커리를 먹고 체력을 회복해요. 거인일 때는 거인만 한 그릇으로 먹어요.',
       '우지율의 프로필 사진이 생겼어요. 비밀번호를 넣고 들어오면 보여요.',
@@ -2847,6 +2849,14 @@
       battle.players[0].sight = CONFIG.maxSight - 20;
       act(0, combo, (e) => e.hits.every((hit) => !hit.crit));
       act(0, quick, (e) => e.hits.every((hit) => hit.crit));
+      return events;
+    }
+    if (id === 'body') { // 변신하면서 회복하고, 거인일 때 커리를 먹고, 원래대로 돌아오는 모습
+      battle.players[0].hp = 60;
+      act(0, 'titan');
+      act(0, 'heal');
+      battle.players[0].giant = 1;
+      act(0, 'knuckle');
       return events;
     }
     if (id === 'skin') { act(1, first); act(1, second); return events; } // 맞고 버티는 모습
@@ -3225,7 +3235,7 @@
     // 연습에서는 주력이 늘 가득하고 더미가 때리지 않으므로 회복과 주력 모으기를 빼고 보여 준다.
     showButtons(Object.entries(practice ? fighterOf(player).skills : Rules.getActions(men[player].who)).filter(([, a]) => Rules.fits(a, state.players[player])).map(([id, a]) => ({
       title: a.name,
-      detail: state.players[player].sealed?.id === id ? `도촬 때문에 ${state.players[player].sealed.turns}턴 잠김` : a.rest && state.players[player].rest ? `${state.players[player].rest}턴 쉬면 다시 쓸 수 있어요` : id === facing ? '상대 영역과 맞대결! 이긴 쪽의 영역만 남아요' : a.needLuck && state.players[player].fever ? '잭팟이 끝난 뒤에 쓸 수 있어요' : a.needLuck && mine ? '영역이 끝난 뒤에 쓸 수 있어요' : a.returns ? `주력 ${a.cost} · ${backOf(state.players[player]) ? `피해 ${backOf(state.players[player])}, 나도 ${Math.round(backOf(state.players[player]) * a.recoil)} 다쳐요` : '맞은 다음에 쓸 수 있어요'}` : `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
+      detail: state.players[player].sealed?.id === id ? `도촬 때문에 ${state.players[player].sealed.turns}턴 잠김` : id === 'heal' && state.players[player].giant ? `체력 +${Rules.healOf(state.players[player])} · ${state.players[player].heals}번 남음` : a.rest && state.players[player].rest ? `${state.players[player].rest}턴 쉬면 다시 쓸 수 있어요` : id === facing ? '상대 영역과 맞대결! 이긴 쪽의 영역만 남아요' : a.needLuck && state.players[player].fever ? '잭팟이 끝난 뒤에 쓸 수 있어요' : a.needLuck && mine ? '영역이 끝난 뒤에 쓸 수 있어요' : a.returns ? `주력 ${a.cost} · ${backOf(state.players[player]) ? `피해 ${backOf(state.players[player])}, 나도 ${Math.round(backOf(state.players[player]) * a.recoil)} 다쳐요` : '맞은 다음에 쓸 수 있어요'}` : `${a.cost ? `주력 ${a.cost} · ` : ''}${a.desc}${id === 'heal' ? ` · ${state.players[player].heals}번 남음` : ''}${mine && a.rolls ? ' · 주사위 굴리기' : ''}`,
       className: state.players[player].sealed?.id === id ? 'sealed' : id === facing ? 'clash' : id === 'heal' ? 'heal' : mine && a.rolls ? 'rolls' : '',
       disabled: !Rules.canUse(state, player, id),
       onClick: () => {

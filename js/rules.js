@@ -43,7 +43,7 @@
   ];
 
   // regen: 내 차례가 올 때마다 회복하는 주력, gain: 주력 모으기로 얻는 주력 (없으면 모두와 같다)
-  // passives: 늘 켜져 있는 능력. 효과는 옆의 값으로 낸다(skin은 maxHp, luck은 luck, focus는 focus, sight는 sight). 없으면 설명 화면에 '준비 중'으로 나온다
+  // passives: 늘 켜져 있는 능력. 효과는 옆의 값으로 낸다(skin은 maxHp, luck은 luck, focus는 focus, sight는 sight, body는 body). 없으면 설명 화면에 '준비 중'으로 나온다
   // shield: 영역이 이어지는 동안 받는 피해가 이만큼 줄어든다
   // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴, bleed: 맞은 상대가 출혈에 걸리는 턴(다시 맞으면 처음부터 센다)
   // dice: 주사위 영역. 안에서 rolls 기술을 쓰면 고른 주사위도 굴린다. 3개가 같으면 영역이 깨지고 잭팟(fever)이 터진다
@@ -51,6 +51,7 @@
   // returns: 마지막으로 쓴 뒤부터 받은 피해(stored)의 이만큼을 돌려준다, most: 돌려주는 피해의 최대, recoil: 쓴 사람도 이만큼을 입는다 (체력은 1까지만 줄고, 받은 피해로 쌓이지 않는다)
   // seals: 상대의 스킬 하나를 무작위로 골라 상대의 차례로 이만큼 잠근다(players[].sealed), rest: 쓴 다음 내 차례로 이만큼 지나야 다시 쓸 수 있다(players[].rest)
   // sight: 시력 게이지가 가득할 때 흑섬 확률에 더해지는 값. 게이지는 상대에게 준 피해만큼 차고 줄지 않는다
+  // body: 거인일 때의 최대 체력(maxHp)과 회복량(heal), 변신하는 순간 회복하는 체력(rise)
   // giant: 초대형 거인으로 변신하는 차례 수. titan: true: 거인일 때만 쓰는 기술 (거인일 때는 다른 기술을 쓸 수 없다)
   // luck: true: 행운 게이지가 있는 캐릭터, focus: 흑섬(치명타)을 터뜨릴 때마다 얻는 주력. 연타는 한 대마다 따로 얻는다
   // 여기 숫자를 바꾸면 patches.js(버프·너프 기록)에도 한 줄 적는다
@@ -99,7 +100,7 @@
       },
     },
     {
-      name: '우지율',
+      name: '우지율', maxHp: 175, body: { maxHp: 250, heal: 35, rise: 20 }, passives: { body: { name: '이형의 신체' } },
       skills: {
         flick: { name: '딱밤', kind: 'flick', cost: 0, power: 3, blows: 4, accuracy: 1, desc: '피해 3씩 4번' },
         cowbell: { name: '카우벨', kind: 'cowbell', cost: 40, power: 12, blows: 3, accuracy: 1, desc: '피해 12씩 3번' },
@@ -110,7 +111,10 @@
     },
   ];
 
-  const maxHpOf = (fighter) => FIGHTERS[fighter].maxHp ?? CONFIG.maxHp;
+  // giant: 거인으로 남은 차례 수. 거인일 때는 최대 체력과 회복량이 달라진다
+  const maxHpOf = (fighter, giant = 0) => (giant > 0 && FIGHTERS[fighter].body?.maxHp) || (FIGHTERS[fighter].maxHp ?? CONFIG.maxHp);
+  const maxOf = (player) => maxHpOf(player.fighter, player.giant);
+  const healOf = (player) => (player.giant > 0 && FIGHTERS[player.fighter].body?.heal) || COMMON.heal.heal;
   // 이 기술 한 대의 기본 피해. 받은 피해를 돌려주는 기술은 모은 만큼이다
   const powerOf = (action, player) => (action.returns ? Math.min(action.most, Math.round(player.stored * action.returns)) : action.power);
 
@@ -233,7 +237,7 @@
       me.energy = Math.min(CONFIG.maxEnergy, me.energy + action.gain);
       emit({ type: 'charge', player });
     } else if (action.kind === 'heal') {
-      const amount = Math.min(action.heal, maxHpOf(me.fighter) - me.hp); // 최대 체력을 넘지 않는다
+      const amount = Math.min(healOf(me), maxOf(me) - me.hp); // 최대 체력을 넘지 않는다
       me.hp += amount;
       me.heals -= 1;
       emit({ type: 'heal', player, amount });
@@ -244,12 +248,14 @@
       emit({ type: 'snap', player, target, id });
     } else if (action.kind === 'titan') {
       me.giant = action.giant;
-      emit({ type: 'titan', player, turns: action.giant });
+      const healed = Math.min(FIGHTERS[me.fighter].body.rise, maxOf(me) - me.hp);
+      me.hp += healed;
+      emit({ type: 'titan', player, turns: action.giant, healed });
     } else if (action.kind === 'domain') {
       let won = true;
       if (clash) { // 점수가 똑같으면 남은 체력(%)과 주력을 더한 값이 큰 쪽이 이긴다. 그것도 같으면 먼저 펼친 쪽이 버틴다
         const points = [0, 1].map((i) => (Number.isFinite(scores?.[i]) ? scores[i] : random(state)));
-        const tie = points[0] === points[1] ? state.players.map((p) => Math.round(p.hp / maxHpOf(p.fighter) * 100) + p.energy) : null;
+        const tie = points[0] === points[1] ? state.players.map((p) => Math.round(p.hp / maxOf(p) * 100) + p.energy) : null;
         won = (tie ?? points)[player] > (tie ?? points)[target];
         const loser = won ? foe : me;
         if (won ? foe.dice : action.dice) halve(loser);
@@ -300,7 +306,7 @@
         me.hp -= recoil;
         if (action.returns) me.stored = 0;
         if (action.absorb) {
-          absorbed = Math.round((maxHpOf(me.fighter) - me.hp) * action.absorb);
+          absorbed = Math.round((maxOf(me) - me.hp) * action.absorb);
           me.hp += absorbed;
         }
         if (action.confuse) foe.confused = action.confuse;
@@ -326,7 +332,7 @@
       if (rolled.length) emit({ type: 'dice', player, rolled, won });
     }
     if (won) {
-      const number = me.dice[0], healed = Math.min(CONFIG.jackpotHeal, maxHpOf(me.fighter) - me.hp);
+      const number = me.dice[0], healed = Math.min(CONFIG.jackpotHeal, maxOf(me) - me.hp);
       me.hp += healed;
       Object.assign(me, { domain: 0, dice: null, fever: CONFIG.feverTurns, energy: CONFIG.maxEnergy, luck: CONFIG.maxLuck });
       emit({ type: 'jackpot', player, number, healed });
@@ -346,7 +352,10 @@
     if (action.rest) me.rest = action.rest;
     else if (me.rest > 0) me.rest -= 1;
 
-    if (me.giant > 0 && action.kind !== 'titan' && --me.giant === 0) emit({ type: 'shrink', player });
+    if (me.giant > 0 && action.kind !== 'titan' && --me.giant === 0) {
+      me.hp = Math.min(me.hp, maxOf(me)); // 원래 몸의 최대 체력을 넘는 체력은 사라진다
+      emit({ type: 'shrink', player });
+    }
 
     if (foe.bleed > 0) { // 출혈: 차례가 올 때마다 다친다
       const damage = weaken(CONFIG.bleedDamage);
@@ -363,7 +372,7 @@
     let healed = 0;
     if (foe.fever > 0) { // 잭팟: 주력이 가득 차고 체력도 회복한다
       foe.energy = CONFIG.maxEnergy;
-      healed = Math.min(CONFIG.feverHeal, maxHpOf(foe.fighter) - foe.hp);
+      healed = Math.min(CONFIG.feverHeal, maxOf(foe) - foe.hp);
       foe.hp += healed;
     }
     emit({ type: 'turn', turn: state.turn, player: target, healed });
@@ -374,7 +383,7 @@
   function readyPractice(state, player) {
     state.turn = 1;
     state.current = player;
-    Object.assign(state.players[player], { energy: CONFIG.maxEnergy, hp: maxHpOf(state.players[player].fighter), rest: 0, stored: 2 * CONFIG.maxHp }); // 더미는 때리지 않으니 받은 피해도 늘 가득 모여 있다
+    Object.assign(state.players[player], { energy: CONFIG.maxEnergy, hp: maxOf(state.players[player]), rest: 0, stored: 2 * CONFIG.maxHp }); // 더미는 때리지 않으니 받은 피해도 늘 가득 모여 있다
     const dummy = state.players[1 - player];
     Object.assign(dummy, { hp: maxHpOf(dummy.fighter), energy: 0 });
     return state;
@@ -405,7 +414,7 @@
       const a = actions[id];
       let weight;
       if (a.kind === 'charge') weight = me.energy >= 80 ? 0 : 3;
-      else if (a.kind === 'heal') weight = maxHpOf(me.fighter) - me.hp < a.heal ? 0 : 5 * (1 - me.hp / maxHpOf(me.fighter)); // 많이 다쳤을수록 자주
+      else if (a.kind === 'heal') weight = maxOf(me) - me.hp < healOf(me) ? 0 : 5 * (1 - me.hp / maxOf(me)); // 많이 다쳤을수록 자주
       else if (a.kind === 'domain') weight = isClash(state, id) ? 14 : me.domain > 0 ? 0 : a.needLuck && me.luck < 80 ? 2 : 8; // 행운이 많이 찰 때까지 되도록 기다린다
       else if (a.kind === 'titan') weight = 9;
       else if (a.kind === 'snap') weight = foe.energy >= 60 && !me.dice && !me.fever ? 0.4 : 0.05; // 한 차례를 쓰므로, 상대가 큰 기술을 쓸 수 있을 때만 가끔 쓴다
@@ -426,7 +435,7 @@
     return options.find((o) => o.weight > 0).id;
   }
 
-  const Rules = { CONFIG, BALLS, FIGHTERS, maxHpOf, powerOf, sightOf, shieldOf, bestRoll, createBattle, getActions, fits, canUse, isClash, takeTurn, createPractice, practiceTurn, chooseAi };
+  const Rules = { CONFIG, BALLS, FIGHTERS, maxHpOf, healOf, powerOf, sightOf, shieldOf, bestRoll, createBattle, getActions, fits, canUse, isClash, takeTurn, createPractice, practiceTurn, chooseAi };
   if (typeof module !== 'undefined' && module.exports) module.exports = Rules;
   else root.Rules = Rules;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

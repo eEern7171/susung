@@ -52,6 +52,7 @@ const Guide = (() => {
     heal: (a, { name }) => `${{ 양형우: '쫀드기를 먹고', 임용현: '황치즈 감자칩을 먹고', 우지율: '충무 커리를 먹고' }[name] ?? '한쪽 무릎을 꿇고 숨을 골라서'} 체력을 *${a.heal}* 회복해요. 한 판에 *${CONFIG.healUses}번*까지 쓸 수 있어요.`,
   };
   const PASSIVES = {
+    body: ({ maxHp, body }) => `평소에는 최대 체력이 *${maxHp}*지만, *초대형 거인*으로 변신하면 *${body.maxHp}*으로 늘고 바로 체력을 *${body.rise}* 회복해요. 거인일 때 충무 커리를 먹으면 체력을 *${body.heal}* 회복해요. 거인이 끝나면 최대 체력이 원래대로 돌아와요.`,
     skin: ({ maxHp }) => `두꺼운 피부 덕분에 최대 체력이 *${maxHp}*이에요.`,
     focus: ({ focus, skills }) => `흑섬을 터뜨릴 때마다 주력을 *${focus}* 얻어요. 여러 번 때리는 기술은 한 대마다 따로 얻어서, 뎀프시롤 한 번으로 *${focus * skills.dempsey.blows}*까지 얻을 수 있어요.`,
     sight: ({ sight }) => `상대에게 준 피해 *${1 / CONFIG.sightFill}*마다 하얀 시력 게이지가 *1%*씩 차요. 한번 찬 시력은 줄지 않아요. 시력이 찰수록 앞이 잘 보여서 흑섬이 더 자주 터지고, 가득 차면 모든 스킬의 흑섬 확률이 *${percent(sight)}* 더 높아져요.`,
@@ -174,6 +175,12 @@ const Guide = (() => {
   };
   const RED = '#b3372f', CREAM = '#ead2bd', DEEP = '#4a0f0d';
   ART.우지율 = {
+    // 이형의 신체: 왼쪽 반은 우지율, 오른쪽 반은 거인의 얼굴
+    body: draw('#1a0a14', '#a8542e', `<clipPath id="l"><path d="M0 0h32v64H0z"/></clipPath><clipPath id="r"><path d="M32 0h32v64H32z"/></clipPath><circle cx="32" cy="32" r="25" fill="#ffd9a0" opacity=".6" ${GLOW}/>`
+      + '<g clip-path="url(#l)" stroke="#2a1206" stroke-width="2" stroke-linejoin="round"><path d="M8 64c0-9 8-12 24-12v12z" fill="#fbf7ee"/><path d="M25 44h14v12H25z" fill="#d98c55"/><path d="M25 50l7 9-10 4-6-8z" fill="#17181d"/><circle cx="32" cy="30" r="20" fill="url(#skin)"/>'
+      + '<path d="M12 38C6 18 16 3 32 3v11l-3 9-4-6-3 11-4-7-2 12-3-5z" fill="#1b1a20"/><path d="M29 7c-6 2-10 7-11 13M24 7c-5 3-8 8-8 14" fill="none" stroke="#6a6878" stroke-width="1.500" stroke-linecap="round"/></g>'
+      + `<g clip-path="url(#r)"><g transform="translate(-4.800 -3.500) scale(1.150)"><g stroke="${DEEP}" stroke-width="2" stroke-linejoin="round"><path d="M22 44h20l8 20H14z" fill="${RED}"/><path d="M15 27C15 13 22 6 32 6s17 7 17 21c0 14-6 25-17 25S15 41 15 27z" fill="${RED}"/><path d="M15 25C15 12 22 6 32 6s17 6 17 19l-7-3H22z" fill="${CREAM}"/><path d="M21 38h22l-3 9H24z" fill="#fff6e4"/></g>`
+      + `<path d="M21 42.500h22M34.500 38v9M39 38v9" stroke="${DEEP}" stroke-width="1.300"/><path d="M45 25l-11 3 2 5 8-1z" fill="#1a0504"/><circle cx="38.500" cy="29.500" r="1.900" fill="#ffe08a"/></g></g><path d="M32 2v60" stroke="#fff" stroke-width="2" opacity=".9"/>`),
     // 딱밤: 네 손가락이 차례로 튕겨 나간다
     flick: draw('#1a1030', '#6a54b8', `<polygon points="${star(47, 17, 8, 17, 8)}" fill="#ffe27a" ${GLOW}/><polygon points="${star(47, 17, 7, 11, 5)}" fill="#fff"/><g stroke="#2a1538" stroke-width="2" stroke-linejoin="round" fill="url(#skin)">`
       + '<rect x="24" y="10" width="8.500" height="28" rx="4.200" transform="rotate(28 28 38)"/><rect x="19" y="13" width="8.500" height="26" rx="4.200" transform="rotate(8 23 39)"/><rect x="13" y="18" width="8" height="22" rx="4" transform="rotate(-10 17 40)"/><rect x="8" y="25" width="7.500" height="18" rx="3.700" transform="rotate(-28 12 42)"/>'

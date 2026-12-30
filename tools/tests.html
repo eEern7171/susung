@@ -223,6 +223,20 @@ const last = (x) => x.events[x.events.length - 1];
       check('다른 캐릭터는 시력이 차지 않는다', [[0, 'punch'], [1, 'punch'], [3, 'pingpong']].every(([who, id]) => { const s = R.createBattle(1, [who, 2]); s.current = 0; const x = R.takeTurn(s, id); return x.state.players[0].sight === 0 && !x.events[0].sight; }));
       check('맞거나 모으기를 해도 시력은 줄지 않는다', go(40, 'charge', 1).state.players[0].sight === 40);
     }
+    { // 깨물기와 출혈
+      const fresh = (lineup, seed = 1) => { const s = R.createBattle(seed, lineup); s.current = 0; s.players[0].energy = 40; return s; };
+      let s = R.takeTurn(fresh([1, 2]), 'gnaw'); const kinds = s.events.map((e) => e.type).join(), hp = [s.state.players[1].hp];
+      check('깨물기는 주력 40으로 피해 18, 흑섬은 없다', s.events[0].damage === 18 && s.events[0].players[0].energy === 0 && tries(1, 'gnaw', 40, (e) => e.crit) === 0);
+      check('물린 사람의 차례가 오면 바로 출혈로 다친다', kinds === 'attack,bleed,turn' && s.events[1].player === 1 && s.state.players[1].bleed === 2);
+      for (let k = 0; k < 6; k++) { s = R.takeTurn(s.state, 'charge'); if (s.state.current === 1) hp.push(s.state.players[1].hp); }
+      check('출혈은 차례마다 7씩 세 번이고 저절로 멎는다', hp.join() === '175,168,161,161' && s.state.players[1].bleed === 0);
+      const again = R.takeTurn(fresh([1, 2]), 'gnaw').state; again.current = 0; again.players[0].energy = 40;
+      check('다시 물면 3턴부터 다시 센다', R.takeTurn(again, 'gnaw').events[0].players[1].bleed === 3);
+      const weak = fresh([1, 2]); weak.players[1].hp = 20; const last = R.takeTurn(weak, 'gnaw');
+      check('출혈로도 질 수 있다', last.state.winner === 0 && last.state.players[1].hp === 0 && last.events.map((e) => e.type).join() === 'attack,bleed,end');
+      const set = fresh([1, 0]); set.players[1].domain = 3; const shy = R.takeTurn(set, 'gnaw');
+      check('헤드셋은 출혈 피해도 줄이고, 출혈도 받은 피해로 쌓인다', shy.events[0].damage === 9 && shy.events[1].damage === 4 && shy.state.players[1].stored === 13);
+    }
     { // 응수
       const s = R.createBattle(1, [1, 0]); Object.assign(s, { current: 0 }); s.players[0].energy = 50;
       const [e] = R.takeTurn(s, 'riposte').events, low = structuredClone(s); low.players[0].energy = 49;

@@ -20,6 +20,7 @@
     sightFill: 1 / 4,   // 상대에게 준 피해 1마다 차는 시력
     maxLuck: 100,       // 행운 최대치
     luckyDice: 0.3,     // 행운이 가득할 때 영역을 펼치면, 굴린 주사위가 이 확률로 남겨 둔 주사위와 같은 숫자로 나온다
+    bleedDamage: 7,     // 출혈에 걸린 사람의 차례가 올 때마다 입는 피해
     feverTurns: 4,      // 잭팟이 이어지는 내 차례의 수
     feverPower: 1.5,    // 잭팟 동안 공격이 세지는 배수
     feverBalls: 2,      // 잭팟 동안 한 번에 던지는 탁구공의 수
@@ -44,7 +45,7 @@
   // regen: 내 차례가 올 때마다 회복하는 주력, gain: 주력 모으기로 얻는 주력 (없으면 모두와 같다)
   // passives: 늘 켜져 있는 능력. 효과는 옆의 값으로 낸다(skin은 maxHp, luck은 luck, focus는 focus, sight는 sight). 없으면 설명 화면에 '준비 중'으로 나온다
   // shield: 영역이 이어지는 동안 받는 피해가 이만큼 줄어든다
-  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴
+  // accuracy: 맞을 확률(1이면 꼭 맞는다), absorb: 맞히면 내가 잃은 체력에서 회복하는 비율, noCrit: 치명타가 터지지 않는다, domainCrit: 내 영역 안에서는 꼭 터진다, blows: 때리는 횟수(한 대마다 피해와 치명타를 따로 정한다), critChance: 이 기술만의 치명타 확률, confuse: 맞은 상대가 혼돈에 걸리는 턴, bleed: 맞은 상대가 출혈에 걸리는 턴(다시 맞으면 처음부터 센다)
   // dice: 주사위 영역. 안에서 rolls 기술을 쓰면 고른 주사위도 굴린다. 3개가 같으면 영역이 깨지고 잭팟(fever)이 터진다
   // balls: 던질 때마다 BALLS에서 하나를 뽑아 행운이 찬다, luck: 쓰면 차는 행운, needLuck: 이만큼 행운이 있어야 쓸 수 있다. 영역이 잭팟 없이 사라지면 행운이 절반이 된다
   // returns: 마지막으로 쓴 뒤부터 받은 피해(stored)의 이만큼을 돌려준다, most: 돌려주는 피해의 최대, recoil: 쓴 사람도 이만큼을 입는다 (체력은 1까지만 줄고, 받은 피해로 쌓이지 않는다)
@@ -67,6 +68,7 @@
       skills: {
         punch: { name: '지건', kind: 'jab', cost: 0, power: 12, accuracy: 1, desc: '피해 12' },
         frenzy: { name: '지랄하기', kind: 'frenzy', cost: 30, power: 25, accuracy: 1, noCrit: true, confuse: 2, desc: '피해 25, 2턴간 혼돈' },
+        gnaw: { name: '깨물기', kind: 'gnaw', cost: 40, power: 18, accuracy: 1, noCrit: true, bleed: 3, desc: '피해 18, 3턴간 출혈' },
         riposte: { name: '응수', kind: 'riposte', cost: 50, power: 40, accuracy: 1, desc: '피해 40' },
       },
     },
@@ -107,7 +109,7 @@
       current: 0,   // 지금 행동할 플레이어
       winner: null, // null: 진행 중, 0 또는 1: 승자
       rng: seed >>> 0,
-      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, stored: 0, domain: 0, dice: null, luck: 0, sight: 0, aid: 0, fever: 0, confused: 0, sealed: null, rest: 0, heals: CONFIG.healUses })),
+      players: lineup.map((fighter) => ({ fighter, hp: maxHpOf(fighter), energy: CONFIG.startEnergy, stored: 0, domain: 0, dice: null, luck: 0, sight: 0, aid: 0, fever: 0, confused: 0, bleed: 0, sealed: null, rest: 0, heals: CONFIG.healUses })),
     };
     state.current = random(state) < 0.5 ? 0 : 1; // 선공은 무작위
     state.players[1 - state.current].energy += CONFIG.secondBonus;
@@ -277,6 +279,7 @@
           me.hp += absorbed;
         }
         if (action.confuse) foe.confused = action.confuse;
+        if (action.bleed) foe.bleed = action.bleed;
       }
       const { luck, energy } = me;
       if (crit) focusUp();
@@ -317,6 +320,14 @@
     if (me.sealed && --me.sealed.turns === 0) me.sealed = null;
     if (action.rest) me.rest = action.rest;
     else if (me.rest > 0) me.rest -= 1;
+
+    if (foe.bleed > 0) { // 출혈: 차례가 올 때마다 다친다
+      const damage = weaken(CONFIG.bleedDamage);
+      hurt(foe, damage);
+      foe.bleed -= 1;
+      emit({ type: 'bleed', player: target, damage });
+      if (foe.hp <= 0) return finish();
+    }
 
     // 상대 차례 시작: 상대가 주력을 회복한다.
     state.turn += 1;
@@ -373,7 +384,7 @@
       else {
         const volley = a.balls && me.fever > 0, blows = volley ? CONFIG.feverBalls : a.blows || 1;
         const power = (volley ? BALLS.reduce((sum, b) => sum + b.chance * b.power, 0) : powerOf(a, me)) * blows, shield = shieldOf(foe);
-        weight = 1 + power / 10;
+        weight = 1 + (power + (a.bleed ? (a.bleed - foe.bleed) * CONFIG.bleedDamage : 0)) / 10; // 이미 출혈 중이면 덜 쓴다
         if (shield && a.cost) weight *= 0.4; // 피해가 줄어드는 동안에는 주력을 아낀다
         if (a.returns && power < a.most * 0.6) weight *= 0.2; // 되도록 많이 모은 다음에 돌려준다
         if (power * (1 - shield) >= foe.hp) weight += 12;

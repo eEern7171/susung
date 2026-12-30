@@ -19,6 +19,7 @@ const Guide = (() => {
       punch: (a) => `손가락 하나를 곧게 세우고 파고들어 찔러서 ${hurt(a.power)} 줘요.`,
       frenzy: (a) => `날뛰면서 달려들어 마구 두드려요. ${hurt(a.power)} 주고 상대를 *${a.confuse}턴* 동안 혼돈에 빠뜨려요. `
         + `혼돈에 걸리면 공격할 때 ${percent(CONFIG.confuseChance)} 확률로 자기를 때려서, 체력이 *${CONFIG.confuseDamage}* 줄고 차례가 넘어가요.`,
+      gnaw: (a) => `와락 달려들어 어깨를 깨물고 고개를 마구 흔들어서 ${hurt(a.power)} 줘요. 상대는 *${a.bleed}턴* 동안 *출혈*에 걸려서, 자기 차례가 올 때마다 체력이 *${CONFIG.bleedDamage}*씩 줄어요. 출혈 중에 또 깨물면 *${a.bleed}턴*부터 다시 세요.`,
       riposte: (a) => `우산을 명치에 당겨 쥐고 뒤로 빠졌다가, 한 번에 파고들어 찔러서 ${hurt(a.power)} 줘요.`,
     },
     유현민: {
@@ -97,6 +98,10 @@ const Guide = (() => {
       frenzy: draw('#12041f', '#5a1c8f', `<path d="M33 33c2-3 7 0 5 5-3 7-15 6-17-4-2-12 12-20 22-13 13 9 9 28-7 32-19 4-32-14-25-30" fill="none" stroke="#c77dff" stroke-width="7" stroke-linecap="round" ${GLOW}/>`
         + '<path d="M33 33c2-3 7 0 5 5-3 7-15 6-17-4-2-12 12-20 22-13 13 9 9 28-7 32-19 4-32-14-25-30" fill="none" stroke="#f0dcff" stroke-width="4" stroke-linecap="round"/>'
         + sparkle(51, 12, 9, '#ffd83d') + sparkle(12, 50, 7, '#ffd83d') + sparkle(55, 53, 6, '#c77dff')),
+      // 깨물기: 앙 다문 이빨과 떨어지는 방울
+      gnaw: draw('#1c0308', '#8f1626', `<ellipse cx="32" cy="28" rx="25" ry="19" fill="#ff2a45" opacity=".6" ${GLOW}/>`
+        + '<g fill="#fff" stroke="#2a050b" stroke-width="1.600" stroke-linejoin="round"><path d="M7 27C9 9 55 9 57 27L52 24 48 33 43 23 38 34 32 22 26 34 21 23 16 33 12 24z"/><path d="M9 32C12 50 52 50 55 32L49 37 45 30 40 40 35 31 29 31 24 40 19 30 15 37z"/></g>'
+        + '<g fill="#ff3048" stroke="#2a050b" stroke-width="1.200"><path d="M20 47c4 6 5 8 5 10a5 5 0 0 1-10 0c0-2 1-4 5-10z"/><path d="M43 49c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z"/></g>'),
       // 응수: 비스듬히 내지르는 접은 우산
       riposte: draw('#050b1c', '#2c4c94', `<path d="M6 46L62 4 14 56z" fill="#a9ccff" opacity=".5" ${GLOW}/><g transform="rotate(-38 32 32)">`
         + '<path d="M9 32H2.500c-6 0-6 9 0 9" fill="none" stroke="#3b1f0c" stroke-width="7" stroke-linecap="round"/><path d="M12 32H2.500c-6 0-6 9 0 9" fill="none" stroke="#c98445" stroke-width="4" stroke-linecap="round"/>'

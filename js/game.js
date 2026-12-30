@@ -156,6 +156,13 @@
     drawBackEnd: { ...GUARD, turn: 0, spine: -0.26, twist: -0.52, armR: -0.2, foreR: -2.45, armRz: 0, bendR: 0.8, armL: -1.4, foreL: -0.85, armLz: -0.05, legL: -0.98, shinL: 0.08, legR: 0.32, shinR: 1.12, head: 0.16 },
     thrust: { ...GUARD, spine: 0.36, twist: 0.95, armR: -1.98, foreR: 0, armRz: 0, armL: 0.95, foreL: -0.25, armLz: 0.35, legL: -1.3, shinL: 1.2, legR: 0.98, shinR: 0.02, head: -0.2 },
     thrustEnd: { ...GUARD, spine: 0.42, twist: 1.08, armR: -2.02, foreR: 0, armRz: 0, armL: 1.15, foreL: -0.2, armLz: 0.4, legL: -1.38, shinL: 1.28, legR: 1.04, shinR: 0, head: -0.24 },
+    // 깨물기: 두 팔을 벌리고 뛰어들어 → 어깨를 붙잡고 물어서 → 고개를 좌우로 흔들고 → 확 뜯으며 떨어진다. grabbed: 물려서 버둥거린다.
+    hug: { turn: 0, spine: 0.3, armL: -1.75, foreL: -0.45, armR: -1.75, foreR: -0.45, armLz: 0.75, armRz: 0.75, legL: -0.95, shinL: 1.0, legR: 0.55, shinR: 0.9, head: -0.4, hop: 0.16 },
+    cling: { turn: 0, spine: 0.5, twist: 0.22, armL: -1.75, foreL: -0.85, armR: -1.75, foreR: -0.85, armLz: 0.12, armRz: 0.12, legL: -0.75, shinL: 0.8, legR: 0.65, shinR: 0.3, head: 0.12, headY: 0.4 },
+    clingTo: { turn: 0, spine: 0.56, twist: -0.24, armL: -1.7, foreL: -0.95, armR: -1.8, foreR: -0.8, armLz: 0.12, armRz: 0.12, legL: -0.78, shinL: 0.85, legR: 0.68, shinR: 0.3, head: 0.2, headY: -0.45 },
+    rip: { turn: 0.05, spine: -0.1, twist: -0.3, armL: -1.1, foreL: -0.8, armR: -1.0, foreR: -0.9, armLz: 0.5, armRz: 0.5, legL: -0.7, shinL: 0.6, legR: 0.35, shinR: 0.6, head: -0.45, headY: -0.3 },
+    grabbed: { turn: 0.15, spine: -0.16, twist: 0.2, armL: -1.5, foreL: -1.1, armR: -0.9, foreR: -1.5, armLz: 0.5, armRz: 0.6, legL: -0.5, shinL: 0.55, legR: 0.25, shinR: 0.6, head: -0.25, headY: 0.3 },
+    grabbedTo: { turn: 0.15, spine: -0.24, twist: -0.22, armL: -1.0, foreL: -1.5, armR: -1.5, foreR: -1.1, armLz: 0.65, armRz: 0.5, legL: -0.35, shinL: 0.6, legR: 0.35, shinR: 0.45, head: -0.35, headY: -0.25 },
     // 헤드셋을 쓰고 버티는 자세
     brace: { turn: 0.15, spine: 0.12, armL: -1.0, foreL: -1.7, armR: -0.8, foreR: -1.8, armLz: 0.3, armRz: 0.3, legL: -0.45, shinL: 0.6, legR: 0.35, shinR: 0.45, head: 0.1 },
     // 혼돈: 좌우로 비틀거리다가 → 주먹을 들고 → 자기 얼굴을 때린다.
@@ -596,6 +603,40 @@
       umbrella.trail(hand, facing, t < hit - 60 ? 0 : t < hit ? (t - hit + 60) / 60 : 1 - (t - hit) / 260, 2.3);
       if (!landed && t >= hit) { landed = true; onHit(); }
       if (u === 1) umbrella.stop();
+    }, true);
+  }
+  // 유경빈의 깨물기. 뛰어들어 어깨를 물고 고개를 흔들다가, 확 뜯으며 떨어진다. 뜯는 순간 onHit이 불린다.
+  const gnaw = buildGnaw(THREE, scene, FRONT);
+  const GNAW = { bite: 560, rip: 1150 };
+  function gnawAt(me, foe, onHit) {
+    const { resets, homeX, facing } = me, hurtResets = foe.resets, { bite, rip } = GNAW, end = rip + 950, far = foe.isDummy ? 0.12 : 0;
+    const at = (d) => foe.homeX - facing * (d + far), chews = [bite, bite + 200, bite + 400], high = foe.isDummy ? 1.42 : faceOf(foe) - 0.28;
+    const move = flow(me, [[0, 'idle', homeX], [180, 'stride', at(3)], [330, 'crouch', at(2.2)], [bite - 80, 'hug', at(1.05)], [bite, 'cling', at(0.72)], [bite + 130, 'clingTo', at(0.7)], [bite + 260, 'cling', at(0.72)],
+      [bite + 390, 'clingTo', at(0.7)], [rip - 80, 'cling', at(0.7)], [rip, 'rip', at(0.98)], [rip + 170, 'rip', at(1.25)], [rip + 560, 'back', at(2.9)], [end, 'idle', homeX]]);
+    const struggle = foe.isDummy ? null : flow(foe, [[bite - 20, 'idle', foe.homeX], [bite + 60, 'grabbed', foe.homeX + facing * 0.08], [bite + 190, 'grabbedTo', foe.homeX + facing * 0.05], [bite + 320, 'grabbed', foe.homeX + facing * 0.08],
+      [bite + 450, 'grabbedTo', foe.homeX + facing * 0.05], [rip, 'grabbed', foe.homeX]]);
+    const open = curve([bite - 190, bite - 70, ...chews.flatMap((t) => [t, t + 110]), rip - 60, rip, rip + 200], [0.4, 1, 0, 0.4, 0, 0.4, 0, 0, 0, 0.15, 0.7]);
+    let chewed = 0, landed = false;
+    return tween(end, (u) => {
+      if (me.resets !== resets) return gnaw.stop();
+      const t = u * end;
+      move(t);
+      if (struggle && t >= bite && !landed && foe.resets === hurtResets) struggle(t);
+      gnaw.bite(foe.homeX - facing * 0.22, high + 0.08, open(t), Math.max(0, Math.min(1, (t - bite + 190) / 90, (rip + 200 - t) / 160)), camera);
+      if (chewed < chews.length && t >= chews[chewed]) { // 앙, 앙, 앙
+        chewed += 1;
+        shake = Math.max(shake, 0.16);
+        hitKick(0.4);
+        gnaw.splash(foe.homeX - facing * 0.2, high, -facing, 7);
+      }
+      if (!landed && t >= rip) {
+        landed = true;
+        gnaw.splash(foe.homeX - facing * 0.2, high, -facing, 16);
+        onHit();
+      }
+      if (landed) gnaw.draw(t - rip);
+      else if (chewed) gnaw.draw(t - chews[chewed - 1]);
+      if (u === 1) gnaw.stop();
     }, true);
   }
   // 임용현의 도촬. 딴청을 부리다가 패드를 들어 찰칵 찍는다. 찍는 순간 onSnap이 불린다.
@@ -1534,7 +1575,7 @@
       ui.luck.style.width = (sight ? p.sight / CONFIG.maxSight : p.luck / CONFIG.maxLuck) * 100 + '%';
       ui.luck.classList.toggle('jackpot', p.fever > 0);
       ui.luckText.textContent = sight ? `시력 ${p.sight}%` : `행운 ${p.luck}%`;
-      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.fever && `잭팟 ${p.fever}턴`, backOf(p) && `돌려줄 피해 ${backOf(p)}`, Rules.shieldOf(p) > 0 && `피해 ${Math.round(Rules.shieldOf(p) * 100)}% 감소`, p.confused && `혼돈 ${p.confused}턴`, p.sealed && `${FIGHTERS[p.fighter].skills[p.sealed.id].name} 잠김 ${p.sealed.turns}턴`].filter(Boolean).join(' · ');
+      ui.effects.textContent = [p.domain && `영역 ${p.domain}턴`, p.fever && `잭팟 ${p.fever}턴`, backOf(p) && `돌려줄 피해 ${backOf(p)}`, Rules.shieldOf(p) > 0 && `피해 ${Math.round(Rules.shieldOf(p) * 100)}% 감소`, p.confused && `혼돈 ${p.confused}턴`, p.bleed && `출혈 ${p.bleed}턴`, p.sealed && `${FIGHTERS[p.fighter].skills[p.sealed.id].name} 잠김 ${p.sealed.turns}턴`].filter(Boolean).join(' · ');
       if (!p.domain) dropHeadset(men[i]);
       men[i].halo.on = p.confused > 0 && p.hp > 0;
       men[i].aura?.set(p.fever > 0 && p.hp > 0); // 잭팟 동안
@@ -1574,6 +1615,9 @@
       setShot(me.homeX, { weight: 0.5, in: 0.26, swing: 0.75, up: -0.8 });
       wait(RIPOSTE.hit - 190).then(() => setShot(foe.homeX, { weight: 0.52, in: 0.3, swing: 0.85, up: -0.85, roll: 0.04 }));
       await new Promise((landed) => { returning = riposte(me, foe, landed); });
+    } else if (action.kind === 'gnaw') {
+      setShot(foe.homeX, { weight: 0.55, in: 0.32, swing: 0.85, up: -0.7, roll: 0.04 });
+      await new Promise((landed) => { returning = gnawAt(me, foe, landed); });
     } else if (action.kind === 'sneeze') {
       setShot(me.homeX, { weight: 0.6, in: 0.36, swing: 0.55, up: -0.75 });
       wait(ACHOO - 110).then(() => setShot(0, { weight: 0.5, in: 0.14, swing: 0.3, up: -0.7, roll: 0.04 }));
@@ -1613,15 +1657,15 @@
         if (e.players[e.player].sight === CONFIG.maxSight) say('시력이 가득 찼다! 흑섬이 훨씬 잘 보인다!');
       }
       const rolling = action.kind === 'dempsey', ram = ['tackle', 'sneeze'].includes(action.kind), onetwo = action.kind === 'onetwo';
-      shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : ram ? 0.42 : rolling || ['axel', 'riposte'].includes(action.kind) ? 0.36 : 0.15);
+      shake = Math.max(shake, action.kind === 'ultimate' ? 0.5 : ram ? 0.42 : rolling || ['axel', 'riposte', 'gnaw'].includes(action.kind) ? 0.36 : 0.15);
       hitKick(action.kind === 'ultimate' || e.crit || rolling || ram ? 1.6 : 1);
       const big = action.kind === 'ultimate';
-      const effects = action.kind === 'sneeze' ? wait(420) : action.kind === 'bite' || e.crit ? null
+      const effects = action.kind === 'sneeze' ? wait(420) : ['bite', 'gnaw'].includes(action.kind) || e.crit ? null
         : whiteHit(me, foe, big || ram ? 1 : rolling ? 0.8 : action.kind === 'jab' || action.kind === 'ball' ? 0.45 : action.kind === 'axel' ? 0.8 : 0.65, (rolling || onetwo || action.rolls) && !foe.isDummy ? 1.75 : 1.4); // 포식은 이빨만, 흑섬이 터지면 검은 번개만 보인다
       if (returning && !foe.isDummy) {
         const bite = action.kind === 'bite', pace = bite ? BITE_PACE : 1;
         const alive = e.players[e.target].hp > 0;
-        await Promise.all([ram ? flyBack(foe, me.facing, alive) : onetwo ? reel(foe, me.facing, alive, 'hurtHead', 1, 1, hurtMix(0, 0.55)) : rolling ? reel(foe, me.facing, alive, hooked(HOOK_END, 1.3), 1.15, 1.5, hurtMix(-HOOK_END * 0.3, 0.6)) : reel(foe, me.facing, alive, bite || ['jab', 'riposte'].includes(action.kind) ? 'hurtBody' : 'hurtHead', pace), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
+        await Promise.all([ram ? flyBack(foe, me.facing, alive) : onetwo ? reel(foe, me.facing, alive, 'hurtHead', 1, 1, hurtMix(0, 0.55)) : rolling ? reel(foe, me.facing, alive, hooked(HOOK_END, 1.3), 1.15, 1.5, hurtMix(-HOOK_END * 0.3, 0.6)) : reel(foe, me.facing, alive, bite || ['jab', 'riposte', 'gnaw'].includes(action.kind) ? 'hurtBody' : 'hurtHead', pace, 1, action.kind === 'gnaw' ? 'grabbed' : 'idle'), effects, wait(230 * pace).then(() => setShot())]); // 물러날 때 카메라도 같이 물러난다
       } else {
         const recoil = foe.homeX + me.facing * 0.35;
         const knock = tween(300, (t) => { foe.root.position.x = foe.homeX + (recoil - foe.homeX) * Math.sin(t * Math.PI); });
@@ -1661,6 +1705,11 @@
     if (e.hit && action.confuse && e.players[e.target].hp > 0) {
       if (!foe.isDummy) popup(e.target, '혼돈!', '#c77dff');
       say(`${josa(nameOf(e.target), '이', '가')} 혼돈에 빠졌다!`);
+      await wait(500);
+    }
+    if (e.hit && action.bleed && e.players[e.target].hp > 0) {
+      if (!foe.isDummy) popup(e.target, '출혈!', '#ff5264');
+      say(`${josa(nameOf(e.target), '은', '는')} ${action.bleed}턴 동안 출혈에 걸렸다!`);
       await wait(500);
     }
     await wait(350);
@@ -1977,6 +2026,20 @@
       });
       return wait(450);
     }
+    if (e.type === 'bleed') { // 차례가 올 때 출혈로 다친다
+      const { resets } = man, high = man.isDummy ? 1.42 : faceOf(man) - 0.28;
+      setShot(man.homeX, { weight: 0.5, in: 0.14, swing: 0.25, up: -0.55, tilt: 0.15 });
+      say(`${josa(name, '은', '는')} 출혈로 체력이 ${e.damage} 줄었다!`);
+      showStatus(e.players);
+      popup(e.player, `-${e.damage}`, '#ff5264', e.damage);
+      shake = Math.max(shake, 0.1);
+      gnaw.splash(man.homeX + man.facing * 0.2, high, man.facing, 12);
+      man.pose('hit', 100);
+      await tween(gnaw.END, (t) => { if (man.resets === resets) gnaw.draw(t * gnaw.END); }, true);
+      gnaw.stop();
+      if (man.resets === resets && e.players[e.player].hp > 0) await man.pose('idle', 220);
+      return;
+    }
     if (e.type === 'domainEnd') {
       const lucky = FIGHTERS[e.players[e.player].fighter].luck;
       say(`${name}의 영역이 사라졌다!${lucky ? ` 행운은 절반인 ${e.players[e.player].luck}%만 남았다!` : ''}`);
@@ -2110,6 +2173,7 @@
     showWithRival(picked);
     showDomain(false);
     pongs.forEach((pong) => pong.stop());
+    gnaw.stop();
     dice.hide();
     resize();
     $('home').hidden = false;
@@ -2171,10 +2235,12 @@
       '시력(유현민): 상대에게 준 피해 4마다 하얀 게이지가 1%씩 차고 줄지 않아요. 시력이 좋을수록 흑섬이 잘 터져서, 가득 차면 모든 스킬의 흑섬 확률이 10% 더 높아요.',
       '몰입(유현민): 흑섬을 터뜨릴 때마다 주력을 5 얻어요. 연타는 한 대마다 따로 얻어요.',
       '혼돈: 유경빈의 지랄하기에 맞으면 2턴 동안 걸려요. 공격할 때 20% 확률로 자기를 때려서 체력이 10 줄고 차례가 넘어가요.',
+      '출혈: 유경빈의 깨물기에 맞으면 3턴 동안 걸려요. 내 차례가 올 때마다 체력이 7씩 줄어요.',
       '도촬(임용현): 상대의 스킬 하나를 무작위로 골라 상대 차례 2번 동안 잠가요. 쓰고 나면 내 차례가 4번 지나야 다시 쓸 수 있어요.',
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '유경빈에게 깨물기 스킬이 생겼어요. 주력 40으로 피해 18을 주고, 상대는 3턴 동안 출혈로 차례마다 7씩 더 다쳐요.',
       '캐릭터를 고를 때 프로필 사진이 기울어지고 작아지던 문제를 고쳤어요.',
       '캐릭터 설명에 버프·너프 칸이 생겼어요. 캐릭터마다 지금까지 세지고 약해진 기록을 볼 수 있어요.',
       '유현민의 어깨빵 피해가 26으로 올랐어요.',
@@ -2352,6 +2418,7 @@
     }
     $('shards').hidden = true;
     pongs.forEach((pong) => pong.stop());
+    gnaw.stop();
     dice.hide();
     glide = null;
     $('popups').replaceChildren();
@@ -2407,6 +2474,7 @@
     const flashy = take % 2 === 1 && Guide.canCrit(action); // 한 번은 보통, 한 번은 흑섬
     act(0, id, (e) => !!(e.crit || e.hits?.some((hit) => hit.crit)) === flashy && (!action.dice || e.players[0].dice[0] === e.players[0].dice[1]));
     if (action.confuse) act(1, first, (e) => e.type === 'slip'); // 혼돈에 걸려 자기를 때리는 모습
+    if (action.bleed) { act(1, first); act(0, Object.keys(FIGHTERS[who].skills)[0]); } // 다음 차례에도 피가 나는 모습
     if (action.dice) { // 주사위를 굴려서 잭팟이 터지는 모습
       act(0, Object.keys(FIGHTERS[who].skills)[0], (e, all) => !e.crit && all.some((x) => x.type === 'jackpot'));
     } else if (action.kind === 'domain') { // 헤드셋을 쓰고 맞은 다음, 영역 안에서 때리고, 영역이 깨지는 모습

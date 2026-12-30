@@ -316,6 +316,24 @@ const last = (x) => x.events[x.events.length - 1];
   }
   const over = R.takeTurn(s, 'charge').state.players[0];
   check('잭팟 동안 주력이 가득 차고 체력을 10씩 회복하고 1.5배로 때린다', strong && over.fever === 0 && over.luck === 0 && over.hp === 90);
+  { // 잭팟 동안 탁구공 두 개
+    let two = true, mixed = false;
+    const guards = [];
+    for (let k = 0; k < 400; k++) {
+      const s = structuredClone(open.state);
+      Object.assign(s, { current: 0, rng: k * 7919 });
+      Object.assign(s.players[0], { fever: 3, dice: null, domain: 0, luck: 100 });
+      s.players[1].guard = k % 3;
+      const x = R.takeTurn(s, 'pingpong'), [e] = x.events;
+      two = two && e.hits.length === 2 && e.damage === e.hits[0].damage + e.hits[1].damage && s.players[1].hp - x.state.players[1].hp === e.damage && x.state.players[0].luck === 100
+        && e.hits.every((h, i) => h.blocked === (i < k % 3) && h.damage === Math.round(R.BALLS.find((b) => b.id === h.ball).power * 1.5 * (h.crit ? CONFIG.critMultiplier : 1) * (h.blocked ? 1 - CONFIG.guardBlock : 1)));
+      mixed = mixed || e.hits[0].ball !== e.hits[1].ball;
+      guards[k % 3] = x.state.players[1].guard;
+    }
+    check('잭팟 동안 탁구공을 두 개 던지고, 공마다 색과 피해가 따로 정해진다', two && mixed);
+    check('두 공이 배리어를 한 번씩 줄인다', guards.join() === '0,0,0');
+    check('잭팟이 아니면 하나만 던진다', !again([1, 2, 0], 1, 'pingpong', []).events[0].hits);
+  }
   const heals = [100, 290, 300].map((hp) => { let k = 0, x; do x = again([4, 4, 0], k++, 'axel', undefined, { hp }); while (!x.events.some((e) => e.type === 'jackpot')); const e = x.events.find((e) => e.type === 'jackpot'); return e.healed === e.players[0].hp - hp ? e.healed : -1; });
   check('잭팟이 터지자마자 체력을 30 회복하고 최대 체력을 넘지 않는다', heals.join() === '30,10,0');
   const flashes = (fever) => { let n = 0; for (let k = 0; k < 4000; k++) n += again([1, 2, 0], k, 'pingpong', [], { fever, dice: null, domain: 0 }).events[0].crit; return n / 4000; };

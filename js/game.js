@@ -571,40 +571,53 @@
   }
   // 유경빈의 지랄하기. 제자리에서 발광하다가 달려들어 팔다리를 마구 휘두르고, 마지막 한 방에 onHit이 불린다.
   // 손에서 떠난 공이 상대에게 맞을 때까지. from: 공이 떠나는 자리
-  const pong = buildBall(THREE, scene, FRONT);
+  const pongs = Array.from({ length: CONFIG.feverBalls }, () => buildBall(THREE, scene, FRONT));
   const handOf = (man, i, out) => man.rig.fores[i].children[1].getWorldPosition(out);
-  function flyBall(me, foe, wall, from, ms, arc) {
+  function flyBall(pong, me, foe, wall, from, ms, arc) {
     const to = new THREE.Vector3(foe.homeX - me.facing * (wall ? wall.radius : foe.isDummy ? 0.3 : 0.24), faceOf(foe, wall), 0), { resets } = me;
     return tween(ms, (t) => { if (me.resets === resets) pong.fly(from, to, t, arc); }, true);
   }
   // 맞고 튕겨 나온 공이 바닥에 두 번 튀고 사라진다.
-  function bounceBall(me) {
+  function bounceBall(pong, me, side = 1) {
     const from = pong.position.clone(), { resets } = me;
     tween(950, (t) => {
       if (me.resets !== resets) return;
       const s = t * 0.95, hop = s < 0.5 ? from.y + 2.2 * s - (from.y - 0.1 + 1.1) * 4 * s * s : 0.1 + Math.abs(Math.sin((s - 0.5) / 0.45 * Math.PI)) * 0.4;
-      pong.position.set(from.x - me.facing * 2.6 * t, Math.max(0.1, hop), from.z + 0.9 * t * front);
+      pong.position.set(from.x - me.facing * 2.6 * t, Math.max(0.1, hop), from.z + 0.9 * t * front * side);
       pong.show(t < 0.75 ? 1 : (1 - t) / 0.25);
     }, true).then(() => { if (me.resets === resets) pong.stop(); });
   }
-  // 임용현의 탁구공. 공이 맞는 순간 onHit이 불린다. ball: 공의 색
-  function throwBall(me, foe, wall, onHit, ball) {
-    pong.paint(ball);
+  // 임용현의 탁구공. 공이 맞는 순간 onHit이 불린다. 잭팟 동안(e.hits)에는 두 개를 함께 던지고, 높이 뜬 공이 조금 늦게 맞는다.
+  function throwBall(me, foe, wall, e, onHit) {
+    const balls = e.hits?.map((h) => h.ball) ?? [e.ball], stop = () => pongs.forEach((pong) => pong.stop());
+    balls.forEach((ball, i) => pongs[i].paint(ball));
     const { resets, homeX } = me, out = 470, end = 1180, at = (d) => homeX + me.facing * d, hand = new THREE.Vector3();
     const move = flow(me, [[0, 'idle', homeX], [250, 'pitch', at(-0.1)], [370, 'pitch', at(-0.05)], [out, 'pitchOut', at(0.45)], [600, 'pitchEnd', at(0.6)], [850, 'guard', at(0.35)], [end, 'idle', homeX]]);
     let thrown = false;
     return tween(end, (u) => {
-      if (me.resets !== resets) return pong.stop();
+      if (me.resets !== resets) return stop();
       const t = u * end;
       move(t);
       if (thrown) return;
       handOf(me, 1, hand);
       hand.y += 0.1;
-      pong.position.copy(hand);
-      pong.show(Math.min(1, Math.max(0, (t - 60) / 120)));
+      balls.forEach((_, i) => {
+        pongs[i].position.copy(hand);
+        pongs[i].position.y += i * 0.17;
+        pongs[i].show(Math.min(1, Math.max(0, (t - 60) / 120)));
+      });
       if (t < out) return;
       thrown = true;
-      flyBall(me, foe, wall, hand.clone(), 230, 0.12).then(() => { if (me.resets === resets) { bounceBall(me); onHit(); } });
+      balls.forEach((_, i) => {
+        const at = e.hits && !e.hits[i].blocked ? null : wall; // 앞의 공에 배리어가 깨졌으면 몸에 맞는다
+        flyBall(pongs[i], me, foe, at, pongs[i].position.clone(), 230 + i * 230, 0.12 + i * 0.75).then(() => {
+          if (me.resets !== resets) return;
+          bounceBall(pongs[i], me, i ? -1 : 1);
+          if (i === balls.length - 1) return onHit();
+          if (landBlow(e, i, me, at, -70)?.crit) blackFlash(me, foe, true, true);
+          else if (!at) whiteHit(me, foe, 0.4, foe.isDummy ? 1.4 : 1.75, 200); // 다음 공이 닿기 전에 끝난다
+        });
+      });
     }, true);
   }
   // 임용현의 트리플악셀. 발레하듯 다가가 뛰어올라 세 바퀴 반을 돌고, 등을 돌린 채 뒤로 길게 뻗은 다리로 찬다. 닿는 순간 onHit이 불린다.
@@ -1254,9 +1267,9 @@
     for (const k in idle) mix[k] = idle[k] + (hurt[k] - idle[k]) * pain;
     return mix;
   }
-  async function whiteHit(me, foe, size, y = 1.4) {
+  async function whiteHit(me, foe, size, y = 1.4, ms = 420) {
     impact.start(me.facing, size);
-    await tween(420, (t) => impact.draw(t, foe.isDummy ? foe.homeX : foe.root.position.x, y, camera), true);
+    await tween(ms, (t) => impact.draw(t, foe.isDummy ? foe.homeX : foe.root.position.x, y, camera), true);
     impact.stop();
   }
 
@@ -1490,7 +1503,7 @@
     } else if (action.kind === 'ball') {
       setShot(me.homeX, { weight: 0.45, in: 0.28, swing: 0.4, up: -0.7 });
       wait(400).then(() => setShot(foe.homeX, { weight: 0.6, in: 0.32, swing: 0.2, up: -0.45, roll: 0.03 }));
-      await new Promise((landed) => { returning = throwBall(me, foe, wall, landed, e.ball); });
+      await new Promise((landed) => { returning = throwBall(me, foe, wall, e, landed); });
     } else if (action.kind === 'melee') {
       setShot(foe.homeX, { weight: 0.55, in: 0.3, swing: 0.4, up: -0.75, roll: 0.03 });
       await new Promise((landed) => { returning = straightPunch(me, foe, landed); });
@@ -1507,7 +1520,7 @@
     showStatus(e.recoil ? e.players.map((p, k) => (k === e.player ? { ...p, hp: p.hp + e.recoil } : p)) : e.players);
     const held = e.hits?.at(-1).blocked === false ? null : wall; // 연타 도중에 배리어가 깨졌으면 마지막 한 대는 몸에 맞는다
     if (e.hit) {
-      popupBlow(e.target, e.hits?.at(-1) ?? e, action.kind === 'onetwo' ? 60 : 0);
+      popupBlow(e.target, e.hits?.at(-1) ?? e, action.kind === 'onetwo' || action.kind === 'ball' && e.hits ? 60 : 0);
       if (e.luck) {
         const ball = Rules.BALLS.find((b) => b.id === e.ball), { luck } = e.players[e.player], ready = action.rolls && luck >= CONFIG.maxLuck / 2 && luck - e.luck < CONFIG.maxLuck / 2;
         popup(e.player, `행운 +${e.luck}%`, ball ? '#' + BALL_COLORS[ball.id].toString(16) : '#7df08f');
@@ -1992,7 +2005,7 @@
     placeDummy(-1);
     showWithRival(picked);
     showDomain(false);
-    pong.stop();
+    pongs.forEach((pong) => pong.stop());
     dice.hide();
     resize();
     $('home').hidden = false;
@@ -2049,7 +2062,7 @@
       '노이즈 캔슬링(양형우): 배리어를 둘러서, 상대의 다음 공격 2번의 피해를 70% 줄여요. 연타는 한 대를 한 번으로 세요.',
       '대폭발(양형우): 맞을 때마다 모인 피해의 절반을 돌려줘요. 한 번에 최대 60이고, 쓰고 나면 0부터 다시 모아요. 준 피해의 25%만큼 나도 다치지만, 이것 때문에 쓰러지지는 않아요. 지금 돌려줄 피해는 체력바 아래에 나와요.',
       '행운(임용현): 탁구공을 던질 때마다 차요. 하얀 공은 피해 6에 행운 5%, 노란 공은 9에 10%, 빨간 공은 14에 20%, 초록 공은 22에 40%예요. 좋은 공일수록 드물게 나와요. 트리플악셀은 행운이 5% 차요.',
-      '주사위 영역(임용현): 행운이 50%부터 쓸 수 있어요. 영역 안에서도 행운이 그대로 차고, 잭팟 없이 영역이 사라지면 행운이 절반만 남아요. 100%에 가까울 때 쓸수록 같은 숫자가 잘 나와요. 5턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 잭팟 보상(4턴): 행운 100%, 주력 늘 가득, 공격력 1.5배, 탁구공 흑섬 확률 50%, 터지자마자 체력 30 회복, 그 뒤 내 차례마다 10 회복.',
+      '주사위 영역(임용현): 행운이 50%부터 쓸 수 있어요. 영역 안에서도 행운이 그대로 차고, 잭팟 없이 영역이 사라지면 행운이 절반만 남아요. 100%에 가까울 때 쓸수록 같은 숫자가 잘 나와요. 5턴 동안 1번이나 2번 스킬을 쓸 때마다 고른 주사위를 굴려요. 3개가 모두 같으면 잭팟! 잭팟 보상(4턴): 행운 100%, 주력 늘 가득, 공격력 1.5배, 탁구공을 2개씩 던지고 흑섬 확률 50%, 터지자마자 체력 30 회복, 그 뒤 내 차례마다 10 회복.',
       '영역 맞대결: 상대의 영역이 펼쳐져 있을 때 나도 영역 전개를 쓰면 시작돼요. 두 영역이 함께 펼쳐져 있을 수는 없어요. 5초 동안 표시가 파란 칸을 지나갈 때 누르세요. 가운데 하늘색에 맞으면 3점, 파란색이면 1점이에요. 칸은 쉬지 않고 왔다갔다하고, 지나갈 때마다 아무 데로나 옮겨 가요. 칸은 시간이 갈수록 작아지고, 칸마다 한 번만 누를 수 있어요. 점수가 높은 사람의 영역만 펼쳐져요. 동점이면 남은 체력(%)과 주력을 더한 값이 큰 사람이 이겨요.',
       '맞대결 누르기: 화면을 누르거나 스페이스바. 한 기기에서 둘이 할 때는 화면의 왼쪽과 오른쪽 반이나 A와 L 키를 써요.',
       '몰입(유현민): 흑섬을 터뜨릴 때마다 주력을 5 얻어요. 연타는 한 대마다 따로 얻어요.',
@@ -2057,6 +2070,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '잭팟이 터지면 임용현이 탁구공을 두 개씩 던져요. 공마다 색깔과 흑섬이 따로 정해져요.',
       '임용현의 주사위 영역이 5턴으로 줄고 잭팟이 조금 덜 터져요. 잭팟이 터지면 바로 체력을 30 회복하고, 그 뒤 내 차례마다 10씩 회복해요.',
       '양형우가 대폭발을 쓰면 준 피해의 25%만큼 자신도 다쳐요. 주력 모으기는 30으로 줄었어요.',
       '상대의 영역이 펼쳐져 있을 때 영역 전개를 쓰면 언제든 영역 맞대결을 해요. 두 영역이 함께 펼쳐지는 일은 이제 없어요.',
@@ -2216,7 +2230,7 @@
       man.reset();
     }
     $('shards').hidden = true;
-    pong.stop();
+    pongs.forEach((pong) => pong.stop());
     dice.hide();
     glide = null;
     $('popups').replaceChildren();

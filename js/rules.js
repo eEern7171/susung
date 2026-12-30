@@ -21,6 +21,7 @@
     luckyDice: 0.3,     // 행운이 가득할 때 영역을 펼치면, 굴린 주사위가 이 확률로 남겨 둔 주사위와 같은 숫자로 나온다
     feverTurns: 4,      // 잭팟이 이어지는 내 차례의 수
     feverPower: 1.5,    // 잭팟 동안 공격이 세지는 배수
+    feverBalls: 2,      // 잭팟 동안 한 번에 던지는 탁구공의 수
     feverCrit: 0.5,     // 잭팟 동안 탁구공의 흑섬 확률
     jackpotHeal: 30,    // 잭팟이 터지자마자 회복하는 체력
     feverHeal: 10,      // 잭팟 동안 내 차례가 올 때마다 회복하는 체력
@@ -159,6 +160,8 @@
     const hurt = (who, damage) => { who.stored += Math.min(who.hp, damage); who.hp = Math.max(0, who.hp - damage); }; // stored: 받은 피해가 쌓인다
     const halve = (who) => { who.luck = Math.floor(who.luck / 2); }; // 잭팟 없이 주사위 영역이 사라지면 행운이 절반만 남는다
     const focusUp = () => { me.energy = Math.min(CONFIG.maxEnergy, me.energy + (FIGHTERS[me.fighter].focus ?? 0)); };
+    const drawBall = () => { const pull = random(state); let sum = 0; return BALLS.find((b) => pull < (sum += b.chance)) ?? BALLS[0]; };
+    let volley = false; // 공을 여러 개 던졌는지. 그러면 배리어는 이미 공마다 줄었다
     const finish = () => {
       state.winner = foe.hp <= 0 ? player : target;
       emit({ type: 'end', winner: state.winner });
@@ -214,6 +217,19 @@
       }
       hurt(foe, damage);
       if (won) emit({ type: 'domain', player, target, damage, clash }); // clash: 맞대결에서 이겨서 펼쳐진 영역
+    } else if (action.balls && me.fever > 0) { // 잭팟: 탁구공을 여러 개 던진다. 공마다 색과 흑섬이 따로 정해진다
+      const hits = [];
+      for (let i = 0; i < CONFIG.feverBalls; i++) {
+        const ball = drawBall(), crit = random(state) < CONFIG.feverCrit;
+        const damage = weaken(powerOf(ball, me) * (crit ? CONFIG.critMultiplier : 1) * boost);
+        const blocked = foe.guard > 0;
+        if (blocked) foe.guard -= 1;
+        hurt(foe, damage);
+        hits.push({ damage, crit, blocked, hp: foe.hp, guard: foe.guard, energy: me.energy, ball: ball.id });
+      }
+      const last = hits[hits.length - 1];
+      volley = true;
+      emit({ type: 'attack', player, target, actionId, hit: true, crit: last.crit, damage: hits.reduce((sum, h) => sum + h.damage, 0), absorbed: 0, hits, ball: last.ball, luck: 0, energy: 0 }); // 행운은 이미 가득하다
     } else if (action.blows) {
       const hits = [], { energy } = me;
       for (let i = 0; i < action.blows; i++) {
@@ -228,11 +244,9 @@
       const damage = hits.reduce((sum, h) => sum + h.damage, 0);
       emit({ type: 'attack', player, target, actionId, hit: true, crit: hits[hits.length - 1].crit, damage, absorbed: 0, hits, energy: me.energy - energy }); // energy: 몰입으로 얻은 주력
     } else {
-      const pull = action.balls ? random(state) : 0;
-      let sum = 0;
-      const ball = action.balls && (BALLS.find((b) => pull < (sum += b.chance)) ?? BALLS[0]); // 이번에 나온 공
+      const ball = action.balls && drawBall(); // 이번에 나온 공
       const hit = random(state) < action.accuracy || inDomain;
-      const lucky = hit && random(state) < (ball && me.fever > 0 ? CONFIG.feverCrit : action.critChance ?? CONFIG.critChance);
+      const lucky = hit && random(state) < (action.critChance ?? CONFIG.critChance);
       const crit = lucky && !action.noCrit || inDomain && !!action.domainCrit;
       let damage = 0, absorbed = 0, recoil = 0;
       if (hit) {
@@ -285,7 +299,7 @@
     }
 
     // 상대 차례 시작: 내 공격을 막은 배리어의 횟수가 줄고(연타는 위에서 이미 줄었다), 상대가 주력을 회복한다.
-    if (isAttack(action) && !action.blows && !slipped) foe.guard = Math.max(0, foe.guard - 1);
+    if (isAttack(action) && !action.blows && !volley && !slipped) foe.guard = Math.max(0, foe.guard - 1);
     state.turn += 1;
     state.current = target;
     foe.energy = Math.min(CONFIG.maxEnergy, foe.energy + (FIGHTERS[foe.fighter].regen ?? CONFIG.energyPerTurn));
@@ -339,7 +353,8 @@
       else if (a.kind === 'domain') weight = isClash(state, id) ? 14 : me.domain > 0 ? 0 : a.needLuck && me.luck < 80 ? 2 : 8; // 행운이 많이 찰 때까지 되도록 기다린다
       else if (a.kind === 'guard') weight = foe.energy >= 70 && me.guard === 0 ? 3 : 0; // 상대가 큰 기술을 쓸 수 있을 때만 막는다
       else {
-        const blows = a.blows || 1, power = powerOf(a, me) * blows, blocked = Math.min(foe.guard, blows) / blows; // blocked: 배리어에 막히는 비율
+        const volley = a.balls && me.fever > 0, blows = volley ? CONFIG.feverBalls : a.blows || 1;
+        const power = (volley ? BALLS.reduce((sum, b) => sum + b.chance * b.power, 0) : powerOf(a, me)) * blows, blocked = Math.min(foe.guard, blows) / blows; // blocked: 배리어에 막히는 비율
         weight = 1 + power / 10;
         if (blocked > 0.5 && a.cost) weight *= 0.2; // 배리어에는 주력을 아낀다
         if (a.returns && power < a.most * 0.6) weight *= 0.2; // 되도록 많이 모은 다음에 돌려준다

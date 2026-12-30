@@ -31,7 +31,7 @@ const Guide = (() => {
     pingpong: () => `탁구공을 힘껏 던져요. 피해는 공 색깔에 따라 ${Rules.BALLS.map((b) => `${b.name} 공 *${b.power}*`).join(', ')}이에요. 영역 안에서 쓰면 주사위도 굴려요.`,
     axel: (a) => `발레하듯 사뿐히 다가가 뛰어올라요. 두 팔을 머리 위로 모아 *세 바퀴 반*을 돌고, 다리를 뒤로 길게 뻗어 차요. ${hurt(a.power)} 주고 행운이 *${a.luck}%* 차요. 영역 안에서 쓰면 주사위도 굴려요.`,
     domain: (a) => `행운이 *${a.needLuck}%* 이상일 때 *${a.turns}턴* 동안 주사위 영역을 펼쳐요. 1번이나 2번 스킬을 쓸 때마다 내가 고른 주사위를 굴려요. 3개가 모두 같은 숫자면 *잭팟*!\n`
-      + `*잭팟 보상 (${CONFIG.feverTurns}턴)*\n· 행운 *${CONFIG.maxLuck}%*, 주력 늘 가득\n· 공격력 *${CONFIG.feverPower}배*, 탁구공 흑섬 확률 ${percent(CONFIG.feverCrit)}\n· 터지자마자 체력 *${CONFIG.jackpotHeal}*, 내 차례마다 *${CONFIG.feverHeal}* 회복\n잭팟 없이 끝나면 행운이 *절반*만 남아요.`,
+      + `*잭팟 보상 (${CONFIG.feverTurns}턴)*\n· 행운 *${CONFIG.maxLuck}%*, 주력 늘 가득\n· 공격력 *${CONFIG.feverPower}배*, 탁구공을 *${CONFIG.feverBalls}개*씩 던지고 흑섬 확률 ${percent(CONFIG.feverCrit)}\n· 터지자마자 체력 *${CONFIG.jackpotHeal}*, 내 차례마다 *${CONFIG.feverHeal}* 회복\n잭팟 없이 끝나면 행운이 *절반*만 남아요.`,
   };
   const COMMON = {
     charge: (a, { regen = CONFIG.energyPerTurn }) => `공격하지 않고 주력을 *${a.gain}* 모아요. 이것과 따로, 내 차례가 올 때마다 주력이 *${regen}*씩 저절로 차요.`,

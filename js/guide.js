@@ -20,7 +20,7 @@ const Guide = (() => {
       punch: (a) => `손가락 하나를 곧게 세우고 파고들어 찔러서 ${hurt(a.power)} 줘요.`,
       frenzy: (a) => `날뛰면서 달려들어 마구 두드려요. ${hurt(a.power)} 주고 상대를 *${a.confuse}턴* 동안 혼돈에 빠뜨려요. `
         + `혼돈에 걸리면 공격할 때 ${percent(CONFIG.confuseChance)} 확률로 자기를 때려서, 체력이 *${CONFIG.confuseDamage}* 줄고 차례가 넘어가요.`,
-      riposte: (a) => `우산을 겨누고 다가갔다가 잠깐 뒤로 빠진 다음, 깊이 내디디며 찔러서 ${hurt(a.power)} 줘요.`,
+      riposte: (a) => `우산을 명치에 당겨 쥐고 뒤로 빠졌다가, 한 번에 파고들어 찔러서 ${hurt(a.power)} 줘요.`,
     },
     유현민: {
       onetwo: () => '왼손을 가볍게 뻗고 곧바로 오른손을 꽂아요.',

@@ -146,10 +146,10 @@
     achoo: { turn: 0, spine: 0.95, armL: 0.95, foreL: -0.35, armR: 1.05, foreR: -0.35, armLz: 0.55, armRz: 0.55, legL: -0.95, shinL: 0.95, legR: 0.75, shinR: 0.2, head: -0.62 },
     achooEnd: { turn: 0, spine: 1.12, armL: 1.2, foreL: -0.25, armR: 1.3, foreR: -0.25, armLz: 0.6, armRz: 0.6, legL: -1.0, shinL: 1.05, legR: 0.8, shinR: 0.22, head: -0.5 },
     sniff: { turn: 0.45, spine: 0.16, armL: -0.25, foreL: -0.6, armR: -1.05, foreR: -2.1, armRz: -0.42, legL: -0.4, shinL: 0.5, legR: 0.3, shinR: 0.25, head: 0.12, headY: 0.15 },
-    // 응수: 우산을 겨누고 → 다리를 넓게 벌린 채 몸을 뒤로 빼서 우산을 어깨까지 당겼다가 → 깊이 내디디며 한 팔로 찌른다.
+    // 응수: 바로 다리를 넓게 벌리고 몸을 뒤로 빼면서 우산 쥔 손을 명치에 붙였다가 → 깊이 내디디며 한 팔로 찌른다.
     enGarde: { ...GUARD, turn: 0.05, spine: 0.08, twist: 0.35, armR: -1.2, foreR: -0.75, armRz: 0.1, armL: 0.25, foreL: -1.5, armLz: 0.45, legL: -0.5, shinL: 0.5, legR: 0.45, shinR: 0.3, head: -0.02 },
-    drawBack: { ...GUARD, turn: 0, spine: -0.2, twist: -0.75, armR: -0.75, foreR: -2.15, armRz: 0.5, armL: -1.35, foreL: -0.95, armLz: -0.05, legL: -0.85, shinL: 0.12, legR: 0.35, shinR: 0.95, head: 0.12 },
-    drawBackEnd: { ...GUARD, turn: 0, spine: -0.28, twist: -0.95, armR: -0.65, foreR: -2.3, armRz: 0.55, armL: -1.4, foreL: -0.85, armLz: -0.05, legL: -0.98, shinL: 0.08, legR: 0.32, shinR: 1.12, head: 0.16 },
+    drawBack: { ...GUARD, turn: 0, spine: -0.18, twist: -0.4, armR: -0.2, foreR: -2.4, armRz: 0, bendR: 0.8, armL: -1.35, foreL: -0.95, armLz: -0.05, legL: -0.85, shinL: 0.12, legR: 0.35, shinR: 0.95, head: 0.12 },
+    drawBackEnd: { ...GUARD, turn: 0, spine: -0.26, twist: -0.52, armR: -0.2, foreR: -2.45, armRz: 0, bendR: 0.8, armL: -1.4, foreL: -0.85, armLz: -0.05, legL: -0.98, shinL: 0.08, legR: 0.32, shinR: 1.12, head: 0.16 },
     thrust: { ...GUARD, spine: 0.36, twist: 0.95, armR: -1.98, foreR: 0, armRz: 0, armL: 0.95, foreL: -0.25, armLz: 0.35, legL: -1.3, shinL: 1.2, legR: 0.98, shinR: 0.02, head: -0.2 },
     thrustEnd: { ...GUARD, spine: 0.42, twist: 1.08, armR: -2.02, foreR: 0, armRz: 0, armL: 1.15, foreL: -0.2, armLz: 0.4, legL: -1.38, shinL: 1.28, legR: 1.04, shinR: 0, head: -0.24 },
     // 배리어 안에서 버티는 자세
@@ -574,15 +574,16 @@
       if (!landed && t >= hit) { landed = true; onHit(); }
     }, true);
   }
-  // 유경빈의 응수. 우산을 겨누고 다가갔다가, 잠깐 뒤로 빠진 다음 내지르며 찌른다. 우산 끝이 닿는 순간 onHit이 불린다.
+  // 유경빈의 응수. 제자리에서 바로 뒤로 빠졌다가, 한 번에 파고들어 내지르며 찌른다. 우산 끝이 닿는 순간 onHit이 불린다.
   const umbrella = buildUmbrella(THREE, scene, FRONT);
-  const RIPOSTE = { back: 620, hit: 1130 };
+  const RIPOSTE = { back: 300, hit: 860 };
   function riposte(me, foe, wall, onHit) {
     const { resets, homeX, facing } = me, { back, hit } = RIPOSTE, end = hit + 1250, far = wall ? wall.radius - 0.2 : foe.isDummy ? 0.12 : 0;
     const at = (d) => foe.homeX - facing * (d + far);
-    const move = flow(me, [[0, 'idle', homeX], [200, 'enGarde', at(3.1)], [400, 'enGarde', at(2.75)], [back, 'drawBack', at(3.2)], [hit - 170, 'drawBackEnd', at(3.36)], [hit - 90, 'drawBackEnd', at(3.34)],
+    const move = flow(me, [[0, 'idle', homeX], [back, 'drawBack', homeX - facing * 0.42], [hit - 230, 'drawBackEnd', homeX - facing * 0.6], [hit - 170, 'drawBackEnd', homeX - facing * 0.58],
+      [hit - 80, { ...POSES.drawBack, spine: 0.22, twist: 0, legL: -1.05, shinL: 0.9, legR: 0.7, shinR: 0.35, hop: 0.04 }, at(3.1)],
       [hit, 'thrust', at(1.98)], [hit + 90, 'thrustEnd', at(1.84)], [hit + 330, 'thrustEnd', at(1.86)], [hit + 620, 'enGarde', at(2.5)], [hit + 860, 'back', at(3.1)], [end, 'idle', homeX]]);
-    const pitch = curve([0, 200, 400, back, hit - 90, hit, hit + 330, hit + 620, end], [1.1, 0.12, 0.08, 0.02, 0, 0, 0, 0.5, 1.2]);
+    const pitch = curve([0, back, hit - 90, hit, hit + 330, hit + 620, end], [1.1, 0.04, 0, 0, 0, 0.5, 1.2]);
     const { clock, total } = hitStop([[hit, 110, 200]]), hand = new THREE.Vector3();
     let landed = false;
     return tween(end + total, (u) => {
@@ -1565,7 +1566,7 @@
       await new Promise((landed) => { returning = shoulderRam(me, foe, wall, landed); });
     } else if (action.kind === 'riposte') {
       setShot(me.homeX, { weight: 0.5, in: 0.26, swing: 0.75, up: -0.8 });
-      wait(RIPOSTE.hit - 130).then(() => setShot(foe.homeX, { weight: 0.52, in: 0.3, swing: 0.85, up: -0.85, roll: 0.04 }));
+      wait(RIPOSTE.hit - 190).then(() => setShot(foe.homeX, { weight: 0.52, in: 0.3, swing: 0.85, up: -0.85, roll: 0.04 }));
       await new Promise((landed) => { returning = riposte(me, foe, wall, landed); });
     } else if (action.kind === 'sneeze') {
       setShot(me.homeX, { weight: 0.6, in: 0.36, swing: 0.55, up: -0.75 });
@@ -2151,6 +2152,7 @@
       '상대 체력을 0으로 만들면 이겨요.',
     ]],
     log: ['업데이트 로그', [
+      '유경빈이 응수를 쓰면 바로 뒤로 빠지면서 우산을 명치에 당겨 쥐었다가 찔러요.',
       '유경빈에게 응수 스킬이 생겼어요. 주력 50으로 우산을 내질러서 피해 40을 줘요.',
       '유현민에게 재채기 스킬이 생겼어요. 주력 80으로 피해 70을 줘요. 시력은 준 피해 3마다 1%씩 차요.',
       '유현민에게 시력 패시브가 생겼어요. 피해를 줄수록 하얀 게이지가 차고, 가득 차면 흑섬 확률이 10% 더 높아져요.',
